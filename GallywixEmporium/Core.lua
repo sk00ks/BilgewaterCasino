@@ -145,7 +145,14 @@ function ns.SetSeatLimits(s, base, risk)
   risk = tonumber(risk)
   if risk then s.risk = risk else s.risk = ns.RiskFromBase(s.maxBet) end
 end
-function ns.SeatGameMax(s, game) return ns.GameMaxBet(game, ns.SeatRisk(s), s and s.cap) end
+function ns.SeatGameMax(s, game)
+  -- a player-vs-player game risks none of the house's gold: only its max-bet cap (and your balance) limit a stake
+  if ns.GAMES[game] and ns.GAMES[game].pvp then
+    local cap = s and s.cap or 0
+    return cap > 0 and cap or ns.BET_LADDER[#ns.BET_LADDER]
+  end
+  return ns.GameMaxBet(game, ns.SeatRisk(s), s and s.cap)
+end
 -- Games playable at this risk: those whose max bet reaches the smallest stake.
 -- Returns how many, and the list of game ids (in lobby order).
 function ns.PlayableGames(risk, cap)

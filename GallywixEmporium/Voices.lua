@@ -686,6 +686,27 @@ local V = {
       synth = "eruption",
     },
   },
+  pit = {                                                                -- Gadgetzan Deathroll: goblins at the pit
+    hello = {
+      { 550835, 550840, 550842, 550844, 550848, 550854, 550856, 550858 }, -- the goblin bookie
+    },
+    feature = {
+      { 550870, 550872, 550878, 550880 },                                -- the crowd, excited
+      { 1052983, 1052985, 1052987 },
+    },
+    bigwin = {
+      { 550817, 550818, 550870, 550880 },
+      { 1052993, 1052994, 1052995 },
+    },
+    bye = {
+      { 550875, 550876, 550881, 550884, 550885, 550890, 550891, 550897 }, -- goblin farewells
+    },
+    lose = {
+      { 550873, 550874, 550877, 550883, 550887, 550888, 550892, 550896, 550903, 550905 },
+      synth = "grunt",
+    },
+  },
+
 }
 -- Sound effects from the game's own files, layered on the addon's sounds (see THEME below).
 local SFX = {
@@ -752,6 +773,7 @@ local THEME = {
   lunar = { feature = { "firework", 1 }, freespins = { "launch", 0.8 }, win_big = { "firework", 0.4 }, gong = { "templegong", 0.5 } },
   smokywood = { feature = { "jingle", 1 }, freespins = { "jingle", 0.7 }, win_big = { "jingle", 0.4 } },
   arena = { feature = { "roar", 1 }, freespins = { "roar", 0.8 }, win_big = { "roar", 0.5 }, slam = { "punch", 0.6 } },
+  pit = { dice_throw = { "tavern", 0.12 }, chips_win = { "coins", 0.6 }, slam = { "grunt", 0.4 } },
   booty = { feature = { "parrot", 1 }, freespins = { "gull", 0.8 }, win_big = { "cannon", 0.4 }, spin_start = { "gull", 0.04 }, slam = { "cannon", 0.3 } },
 }
 ns.SoundTheme, ns.SoundFx = THEME, SFX
@@ -793,7 +815,7 @@ ns.VoiceLines = V
 local lastVoice = -100
 local VOICE_GAP = 3.5 -- seconds between voice lines so they never pile up
 
--- game: "kettles" / "wolves" / "worgen" / "faire" / "bass" / "heist" / "crew" / "anubis" / "boars" / "murlocs" / "winds" / "treats" / "wanted" / "booty" / "onyxia" / "kodo" / "azshara" / "vault" / "roulette" / "keno" / "dice" / "blackjack" / "firelands" / "smokywood" / "lunar" / "plinko" / "arena"; cue: hello, feature, bigwin, bye, or a creature cue (howl, grunt, gurgle, gust, thunder, laugh, gunshot).
+-- game: "kettles" / "wolves" / "worgen" / "faire" / "bass" / "heist" / "crew" / "anubis" / "boars" / "murlocs" / "winds" / "treats" / "wanted" / "booty" / "onyxia" / "kodo" / "azshara" / "vault" / "roulette" / "keno" / "dice" / "blackjack" / "firelands" / "smokywood" / "lunar" / "plinko" / "arena" / "pit"; cue: hello, feature, bigwin, bye, or a creature cue (howl, grunt, gurgle, gust, thunder, laugh, gunshot).
 -- Returns true if something played.
 function FX.Voice(game, cue, force)
   if ns.db and (ns.db.mute or ns.db.noVoice) then return false end

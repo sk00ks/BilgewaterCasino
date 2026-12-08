@@ -148,19 +148,65 @@ function G.Settle(stake, n, res, rake)
   return pay, cut, pot
 end
 
+-- Rail bets: players at the table who aren't in a Last Man round can back one seat. The
+-- rail pool is shared out among everyone who backed the winner, in proportion to what they
+-- put in, less the same rake; odd coppers go one each to the first backers by name. If
+-- nobody backed the winner (or the round is void) every rail bet is handed back, no rake.
+-- bets: { { name, seat, amount } ... } sorted by name. Returns pays[k] (by bet), rake.
+G.RAIL_MODES = { last = true }
+function G.SortBets(bets)
+  table.sort(bets, function(a, b) return a.name < b.name end)
+  return bets
+end
+function G.SettleRail(bets, res, rake)
+  local pays, pool, backed = {}, 0, 0
+  for k, b in ipairs(bets) do
+    pays[k] = 0
+    pool = pool + b.amount
+    if res.winners[b.seat] then backed = backed + b.amount end
+  end
+  if res.void or backed == 0 then
+    for k, b in ipairs(bets) do pays[k] = b.amount end
+    return pays, 0, pool
+  end
+  local cut = floor(pool * G.CleanRake(rake) / 100)
+  local left, given = pool - cut, 0
+  local win = {}
+  for k, b in ipairs(bets) do
+    if res.winners[b.seat] then
+      -- in floating point: left * amount can pass 2^31 (the harness's integers wrap there)
+      local share = floor((left + 0.0) * b.amount / backed)
+      pays[k] = share
+      given = given + share
+      win[#win + 1] = k
+    end
+  end
+  local odd = left - given
+  local i = 1
+  while odd > 0 and #win > 0 do
+    pays[win[i]] = pays[win[i]] + 1
+    odd = odd - 1
+    i = i % #win + 1
+  end
+  return pays, cut, pool
+end
+
 -- The text the house signs when a round locks: every term of the round and every seat's
--- commitment. Each client rebuilds it and checks the house's signature, and that its own
+-- commitment (and every rail bet). Each client rebuilds it and checks the house's signature, and that its own
 -- commitment is in it, before revealing its secret.
-function G.LockText(host, rid, mode, start, stake, rake, seats)
+function G.LockText(host, rid, mode, start, stake, rake, seats, bets)
   local parts = { "GALLYWIX-PIT-LOCK", tostring(host), tostring(rid), tostring(mode), ("%.0f"):format(start),
     ("%.0f"):format(stake), tostring(rake) }
   for i = 1, #seats do parts[#parts + 1] = seats[i].name .. ":" .. seats[i].commit end
+  for _, b in ipairs(bets or {}) do parts[#parts + 1] = ("R:%s:%d:%.0f"):format(b.name, b.seat, b.amount) end
   return table.concat(parts, "|")
 end
 
 -- The text the house signs when a round is settled (its result and every payout).
-function G.ResultText(host, rid, lockHash, pays, rake)
-  local p = {}
+function G.ResultText(host, rid, lockHash, pays, rake, railPays, railRake)
+  local p, q = {}, {}
   for i = 1, #pays do p[i] = ("%.0f"):format(pays[i]) end
-  return table.concat({ "GALLYWIX-PIT-RESULT", tostring(host), tostring(rid), tostring(lockHash), table.concat(p, ","), ("%.0f"):format(rake) }, "|")
+  for i = 1, #(railPays or {}) do q[i] = ("%.0f"):format(railPays[i]) end
+  return table.concat({ "GALLYWIX-PIT-RESULT", tostring(host), tostring(rid), tostring(lockHash), table.concat(p, ","), ("%.0f"):format(rake),
+    table.concat(q, ","), ("%.0f"):format(railRake or 0) }, "|")
 end

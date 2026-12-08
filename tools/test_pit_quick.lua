@@ -64,7 +64,7 @@ local function seatPlayer(name)
   host.ns.HouseSeat(p.name)
   pump()
   p.ns.RequestDeposit(20 * GOLD)
-  pump()
+  pump() run(0.3, true) -- (the house accepts the offer, then the gold goes in)
   T.completeTrade()
   pump()
   check(p.session().balance == 20 * GOLD and host.acct(p).balance == 20 * GOLD, name .. " seated with 20g on both books")
@@ -163,6 +163,64 @@ for _, p in ipairs(players) do
   if b - before[p] > 0 then check(b - before[p] == 14 * GOLD, p.short .. " won 16g back on a 2g stake (+14g)") end
 end
 check(sum == 0, "no rake: the players' total is unchanged")
+
+print("3b. rail bets: three watchers back seats in a 3-seat Last Man round; the winner's backers share the pool")
+for _, p in ipairs(players) do before[p] = p.session().balance end
+local p4, p5, p6, p7 = players[4], players[5], players[6], players[7]
+a1.ns.Pit.Open("last", 100, GOLD, 3)
+pump()
+a2.ns.Pit.Join() pump()
+a3.ns.Pit.Join() pump() -- full: it locks at once, so bet before the third seat
+check(view(a1).result, "(that one locked before anyone bet)")
+for _, p in ipairs(players) do before[p] = p.session().balance end
+a1.ns.Pit.Open("last", 100, GOLD, 3)
+pump()
+a2.ns.Pit.Join() pump()
+check(p4.ns.Pit.Bet(a1.name, GOLD), "Gizmo backs Pitboss for 1g")
+check(p5.ns.Pit.Bet(a2.name, 2 * GOLD), "Nixxa backs Sprocket for 2g")
+check(p6.ns.Pit.Bet(a1.name, GOLD), "Rivvet backs Pitboss for 1g")
+check(p7.ns.Pit.Bet(a3.name, GOLD), "Kezzle backs Fizzlebang (not seated yet) for 1g")
+pump()
+check(said(p7, "isn't in the round"), "a bet on someone not in the round is refused")
+check(view(p4).myBet and view(p4).myBet.amount == GOLD and view(p4).railPool == 4 * GOLD, "the house confirms Gizmo's bet; the pool is 4g")
+check(not a1.ns.Pit.Bet(a2.name, GOLD), "a player in the round can't bet from the rail")
+-- the third seat goes in by hand so Kezzle can back it before it fills
+host.ns.Pit.HouseState().round.max = 4
+host.ns.Pit.HouseBroadcast(host.house())
+pump()
+a3.ns.Pit.Join() pump()
+p7.ns.Pit.Bet(a3.name, GOLD) pump()
+a1.ns.Pit.Go() pump()
+v = view(p4)
+check(v.result and #v.rail == 4, "locked with four rail bets, played")
+local winSeat
+for i = 1, 3 do if v.result.res.winners[i] then winSeat = i end end
+local function gain(p) return p.session().balance - before[p] end
+for _, p in ipairs({ p4, p5, p6, p7 }) do
+  local b, hb = bal(p)
+  assert(b == hb, p.short .. " books differ")
+  assert(not view(p).fault, p.short .. ": " .. tostring(view(p).fault))
+end
+if winSeat == 1 then
+  check(gain(p4) == 15000 and gain(p6) == 15000 and gain(p5) == -2 * GOLD and gain(p7) == -GOLD, "Pitboss won: his two backers split the 5g pool (+1.5g each)")
+elseif winSeat == 2 then
+  check(gain(p5) == 3 * GOLD and gain(p4) == -GOLD and gain(p7) == -GOLD, "Sprocket won: Nixxa takes the 5g pool (+3g)")
+else
+  check(gain(p7) == 4 * GOLD and gain(p5) == -2 * GOLD, "Fizzlebang won: Kezzle takes the 5g pool (+4g)")
+end
+sum = 0
+for _, p in ipairs(players) do sum = sum + gain(p) end
+check(sum == 0, "no rake: every copper went back to the players")
+local G2 = host.ns.PitEngine
+local rp, rc = G2.SettleRail(G2.SortBets({ { name = "b", seat = 1, amount = 300 }, { name = "a", seat = 1, amount = 100 }, { name = "c", seat = 2, amount = 601 } }), { winners = { [1] = true } }, 3)
+check(rc == 30 and rp[1] + rp[2] == 971 and rp[3] == 0 and rp[1] == 243, "rail with 3% rake: 1001c pool, 30c rake, backers split 971c 1:3")
+a2.ns.Pit.Open("sudden", 100, GOLD, 3)
+pump()
+p4.ns.Pit.Bet(a2.name, GOLD)
+pump()
+check(said(p4, "Last Man Standing"), "no rail bets on Sudden Death")
+a2.ns.Pit.Leave()
+pump()
 
 print("4. the opener starts a 3-of-8 round early; a seat that never reveals is out and its stake stays in the pot")
 for _, p in ipairs(players) do before[p] = p.session().balance end
@@ -269,5 +327,49 @@ check(said(a1, "less than the stake"), "a 100g stake on a ~20g balance is refuse
 local ok = a1.ns.Spin(GOLD, "pit")
 pump()
 check(not ok or said(a1, "not spun") or said(a1, "against other players"), "a SPIN of the deathroll is refused")
+
+print("8. the cabinet: OPEN / JOIN / START on the big button, and the round plays out on both screens")
+local U1, U2 = a1.ns.UI, a2.ns.UI
+for _ = 1, 60 do if not U1.playing and not U2.playing then break end run(1) end -- (a round from above may still be playing)
+U1:SetGame("pit") U2:SetGame("pit")
+U1.frame:Show() U2.frame:Show()
+check(U1.game == "pit" and U1.pit.stage:IsShown(), "the pit is on the cabinet")
+U1:Refresh()
+check(U1.spinButton.label:GetText():find("OPEN"), "Pitboss sees OPEN (" .. U1.spinButton.label:GetText() .. ")")
+U1:PitPick({ mode = "sudden", start = 100, seats = 3 })
+U1:OnSpinClicked()
+pump()
+U2:Refresh()
+check(U2.spinButton.label:GetText():find("JOIN"), "Sprocket sees JOIN")
+check(U2.pit.header.mid:GetText():find("Sudden Death") and U2.pit.header.mid:GetText():find("rake 0%%"), "the header shows the terms and the rake")
+U2:OnSpinClicked()
+pump()
+U1:Refresh()
+check(U1.spinButton.label:GetText():find("START"), "two of three seated: the opener sees START")
+U1:OnSpinClicked()
+pump()
+check(U1.playing and U2.playing, "the round plays on both screens")
+for _ = 1, 400 do if not U1.playing and not U2.playing then break end run(1) end
+check(not U1.playing and not U2.playing, "played to the end")
+U1:TogglePitPaytable()
+check(U1.pit.paytable:IsShown() and U1.pit.paytable.rules:GetText():find("SUDDEN DEATH"), "the rules page opens")
+U1:TogglePitPaytable()
+
+print("9. the practice table: ROLL plays a round against goblin bots, nothing booked")
+local solo = T.newClient("Loner", 100 * GOLD)
+solo.fire("PLAYER_LOGIN")
+solo.env.SlashCmdList.GALLYWIXKETTLES("practice")
+pump() run(2)
+local US = solo.ns.UI
+US:SetGame("pit") US.frame:Show()
+local sb = solo.session() and solo.session().balance
+US:PitPick({ seats = 8, mode = "last", start = 10000 })
+US:Refresh()
+check(US.spinButton.label:GetText():find("ROLL"), "practice shows ROLL")
+US:OnSpinClicked()
+check(US.playing and US.pit.practice and #US.pit.practice.lock == 8, "an 8-seat practice round plays")
+for _ = 1, 600 do if not US.playing then break end run(1) end
+check(not US.playing, "played to the end")
+check(not sb or solo.session().balance == sb, "practice: the balance didn't move")
 
 print("test_pit_quick PASSED")

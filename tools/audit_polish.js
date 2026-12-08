@@ -8,7 +8,7 @@ const media = new Set(fs.readdirSync(path.join(A, "Media")));
 const games = [
   ["kettles", "", "Engine.lua", "UI.lua", "sim_2m", "test_session"],
   ["wolves", "Wolf"], ["worgen", "Worgen"], ["faire", "Faire"], ["bass", "Bass"], ["heist", "Heist"], ["crew", "Crew"],
-  ["anubis", "Anubis"], ["boars", "Boar"], ["murlocs", "Fish"], ["winds", "Winds"], ["treats", "Treats"], ["wanted", "Wanted"], ["booty", "Booty"], ["onyxia", "Onyxia"], ["kodo", "Kodo"], ["azshara", "Azshara"], ["vault", "Vault"], ["roulette", "Roulette"], ["keno", "Keno"], ["dice", "Dice"], ["blackjack", "Blackjack"], ["firelands", "Firelands"], ["smokywood", "Smokywood"], ["lunar", "Lunar"], ["plinko", "Plinko"], ["arena", "Arena"],
+  ["anubis", "Anubis"], ["boars", "Boar"], ["murlocs", "Fish"], ["winds", "Winds"], ["treats", "Treats"], ["wanted", "Wanted"], ["booty", "Booty"], ["onyxia", "Onyxia"], ["kodo", "Kodo"], ["azshara", "Azshara"], ["vault", "Vault"], ["roulette", "Roulette"], ["keno", "Keno"], ["dice", "Dice"], ["blackjack", "Blackjack"], ["firelands", "Firelands"], ["smokywood", "Smokywood"], ["lunar", "Lunar"], ["plinko", "Plinko"], ["arena", "Arena"], ["pit", "Pit"],
 ];
 function block(src, key) {
   const i = src.indexOf(`\n  ${key} = {`); if (i < 0) return "";

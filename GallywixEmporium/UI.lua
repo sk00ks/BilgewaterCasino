@@ -935,6 +935,7 @@ UI.MACHINES = {
   { id = "lunar", name = "Lunar", field = "lunar" },
   { id = "plinko", name = "Plinko", field = "plinko", table = true },
   { id = "arena", name = "Arena", field = "arena" },
+  { id = "pit", name = "Pit", field = "pit", table = true },
 }
 local MACHINE = {}
 for _, m in ipairs(UI.MACHINES) do MACHINE[m.id] = m end
@@ -1201,6 +1202,15 @@ local SKINS = {
     ambient = "dust",
     art = { path = "Interface\\Glues\\LoadingScreens\\LoadScreenNagrandArenaBattlegrounds", alt = "Interface\\Glues\\LoadingScreens\\LoadScreenRuinsofLordaeronBattlegrounds", alt2 = "Interface\\Glues\\LoadingScreens\\LoadScreenZulGurub", shade = { 0.06, 0.03, 0.01 } },
   },
+  pit = {
+    cabinet = "cabinet_pit", panel = "panel_pit", led = "led_pit", tile = "tile_pit", spin = "spin_pit", spinDown = "spin_pit_down",
+    tier = { 1, 0.6, 0.25 },
+    ring = { 1, 0.45, 0.15 }, btn = { 0.4, 0.16, 0.05 }, lit = { 1, 0.75, 0.4 },
+    warm = { 1, 0.7, 0.3 }, cold = { 0.9, 0.4, 0.25 }, ledCap = { 1, 0.7, 0.35 }, emblemGlow = { 1, 0.4, 0.15 },
+    emblem = "Interface\\Icons\\INV_Misc_Bone_HumanSkull_01", emblemAlt = "Interface\\Icons\\INV_Misc_Dice_01",
+    ambient = "dust",
+    art = { path = "Interface\\Glues\\LoadingScreens\\LoadScreenTanaris", alt = "Interface\\Glues\\LoadingScreens\\LoadScreenZulFarrak", alt2 = "Interface\\Glues\\LoadingScreens\\LoadScreenKalimdor", shade = { 0.08, 0.04, 0.01 } },
+  },
 }
 UI.SKINS = SKINS
 
@@ -1301,6 +1311,7 @@ local MARQUEE = {
   plinko = { top = "|cffd8b0ffRinling's|r", title = "|cffffd060DARKMOON DROP|r", glow = { 0.7, 0.35, 1 } },
   lunar = { top ="|cffa0c0ffThe Elders'|r", title = "|cffff6040LUNAR FORTUNES|r", glow = { 1, 0.3, 0.15 } },
   arena = { top = "|cffffe0a0Short John Mithril's|r", title = "|cffff5030GURUBASHI BRAWL|r", glow = { 1, 0.55, 0.15 } },
+  pit = { top = "|cffffe0a0Marin Noggenfogger's|r", title = "|cffff6a20GADGETZAN DEATHROLL|r", glow = { 1, 0.4, 0.1 } },
   smokywood = { top = "|cffd0ffd8Greatfather Winter's|r", title = "|cffff5050SMOKYWOOD SWEETS 1000|r", glow = { 1, 0.25, 0.25 } },
 }
 
@@ -2825,6 +2836,11 @@ function UI:StartReels()
 end
 
 function UI:OnSpinClicked(fromAuto, buy, opt)
+  -- Gadgetzan Deathroll: the button opens, joins or starts a round (PitUI.lua)
+  if self.game == "pit" and not self.playing then
+    if not fromAuto then self:PitAction() end
+    return
+  end
   if self.playing then
     -- a deathroll rolled by hand: SPIN is your /roll
     if self.dice and self.dice.waitRoll and not fromAuto then self.dice.waitRoll() return end

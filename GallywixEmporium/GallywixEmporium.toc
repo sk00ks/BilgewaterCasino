@@ -75,6 +75,7 @@ SmokywoodUI.lua
 LunarUI.lua
 PlinkoUI.lua
 ArenaUI.lua
+PitUI.lua
 Lobby.lua
 Report.lua
 Dispute.lua

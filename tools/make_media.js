@@ -2134,6 +2134,29 @@ tableTile("tile_arena", "#5a3c1c", "#1e1206", "#e8b040", "#6a2a10", (u, v) => Ma
 spinButton("spin_arena", "#e0a030", "#3a1a04");
 spinButton("spin_arena_down", "#b07818", "#2a1202");
 
+// Gadgetzan Deathroll: a goblin dice pit in the Tanaris sun. Baked sand, iron rivets,
+// a ring of chalked tally marks round the pit, and a red skull for whoever rolls the 1.
+tableCabinet("cabinet_pit", "#6a3a14", "#180a02", "#ffcc60", "#9a5a18", (u, v, c) => {
+  // sun-baked cracks in the sand
+  const crack = Math.abs(Math.sin(u * 37 + Math.sin(v * 13) * 3) * Math.sin(v * 29 + u * 5));
+  if (crack < 0.04) c = mixc(c, hex("#2a1004"), 0.55);
+  c = mixc(c, hex("#ff8a20"), clamp((0.3 - v) * 2) * 0.35);
+  // the pit: a ring of chalk tallies
+  const r = Math.hypot((u - 0.5) * 1.3, (v - 0.55) * 1.1);
+  if (Math.abs(r - 0.3) < 0.012 && Math.abs(Math.sin(Math.atan2(v - 0.55, u - 0.5) * 24)) > 0.6) c = mixc(c, hex("#f0e0c0"), 0.75);
+  // the skull, up top
+  const sk = Math.hypot((u - 0.5) * 1.5, (v - 0.22) * 1.3);
+  if (sk < 0.09) c = mixc(hex("#e8d8c0"), hex("#8a1a10"), sk * 8);
+  const eye = Math.min(Math.hypot(u - 0.47, v - 0.21), Math.hypot(u - 0.53, v - 0.21));
+  if (eye < 0.014) c = hex("#ff2010");
+  return c;
+});
+tablePanel("panel_pit", "#3a1e08", "#100602", "#ffcc60", "#8a2010");
+tableLed("led_pit", "#ffd060", "#8a2a10", "#0c0402");
+tableTile("tile_pit", "#7a4a1c", "#2e1606", "#e8c080", "#6a2a0c", (u, v) => Math.abs(Math.sin(u * 13 + v * 3) * Math.sin(v * 11 - u * 2)));
+spinButton("spin_pit", "#e04a20", "#3a0e04");
+spinButton("spin_pit_down", "#b83410", "#2a0802");
+
 if (process.env.GK_PACHINKO) { // shelved: see archive/pachinko/RESTORE.md
 // Blood God Pachinko: a Zul'Gurub temple face, jungle-green stone with blood-red runes,
 // a serpent coiling round the edge and a ring of chrome balls

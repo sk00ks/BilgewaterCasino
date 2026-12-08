@@ -25,11 +25,14 @@
 --   P->H LEAVE|rid                            stand up (only before it locks)
 --   P->H GO|rid                               the opener starts it (2 or more seated)
 --   P->H REV|rid|secret                       my secret, after the lock checked out
+--   P->H BET|rid|seatName|amount              a rail bet on a seat (Last Man only, not seated in the round)
 --   H->P T|rid|state|mode|start|stake|rake|seats|opener|names|houseRake   the pit as it stands (state none/open/locked/done);
 --                                            houseRake: the rake the next round opens with
 --   H->P NO|reason                            an OPEN/JOIN/GO turned down
 --   H->P LS|rid|i|name|commit                 seat i's commitment (before LOCK)
---   H->P LOCK|rid|n|sig                       the round is locked: n seats; sig over G.LockText
+--   H->P RB|rid|bets|pool|mySeat|myAmount      the rail so far, and this player's own bet
+--   H->P LB|rid|k|name|seat|amount            rail bet k as locked (before LOCK)
+--   H->P LOCK|rid|n|sig|nbets                 the round is locked: n seats, nbets rail bets; sig over G.LockText
 --   H->P RV|rid|i|secret                      seat i's secret (before DONE)
 --   H->P DONE|rid|sig                         every secret sent; sig over G.ResultText
 local ADDON, ns = ...
@@ -98,7 +101,9 @@ function ns.PitHeld(H)
   local st = H and H.pit
   local r = st and st.round
   if not r or r.state ~= "locked" then return 0 end
-  return r.stake * #r.seats
+  local t = r.stake * #r.seats
+  for _, b in ipairs(r.rail or {}) do t = t + b.amount end
+  return t
 end
 
 local function seatOf(r, name)
@@ -193,6 +198,7 @@ function HP.JOIN(H, name, rid, commit)
   local why = canStake(H, a, r.stake)
   if why then return refuse(name, why) end
   r.seats[#r.seats + 1] = { name = name, commit = commit }
+  if r.bets and r.bets[name] then r.bets[name] = nil end -- a seat can't also bet from the rail
   broadcast(H)
   if #r.seats >= r.max then P.HouseLock(H) end
 end
@@ -212,6 +218,33 @@ function HP.LEAVE(H, name, rid)
   broadcast(H)
 end
 
+-- The rail: what's been bet, and each listener's own bet.
+local function railMsg(H, r, to)
+  local n, pool = 0, 0
+  for _, b in pairs(r.bets or {}) do n, pool = n + 1, pool + b.amount end
+  local mine = r.bets and r.bets[to]
+  psend(to, "RB", r.id, n, pool, mine and mine.seat or "", mine and mine.amount or 0)
+end
+local function railBroadcast(H, r)
+  for _, name in ipairs(audience(H, r)) do railMsg(H, r, name) end
+end
+
+function HP.BET(H, name, rid, seatName, amount)
+  local a = acct(H, name)
+  if not a then return end
+  local r = P.HouseState(H).round
+  if not r or r.id ~= rid or r.state ~= "open" then return refuse(name, "bets are closed: the round isn't open") end
+  if not G.RAIL_MODES[r.mode] then return refuse(name, "rail bets are for Last Man Standing rounds") end
+  if seatOf(r, name) then return refuse(name, "you're playing in this round") end
+  if not seatOf(r, seatName) then return refuse(name, "that player isn't in the round") end
+  amount = tonumber(amount)
+  local why = canStake(H, a, amount)
+  if why then return refuse(name, why) end
+  r.bets = r.bets or {}
+  r.bets[name] = { name = name, seat = seatName, amount = amount }
+  railBroadcast(H, r)
+end
+
 function HP.GO(H, name, rid)
   local r = P.HouseState(H).round
   if not r or r.id ~= rid or r.state ~= "open" then return end
@@ -223,7 +256,8 @@ end
 -- Send a seat the lock: every commitment, then the signature.
 function P.SendLock(H, r, to)
   for i, s in ipairs(r.seats) do psend(to, "LS", r.id, i, s.name, s.commit) end
-  psend(to, "LOCK", r.id, #r.seats, r.lockSig or "")
+  for k, b in ipairs(r.rail or {}) do psend(to, "LB", r.id, k, b.name, b.seat, b.amount) end
+  psend(to, "LOCK", r.id, #r.seats, r.lockSig or "", #(r.rail or {}))
 end
 
 function P.SendResult(H, r, to)
@@ -236,7 +270,7 @@ end
 local function book(H, name, kind, amount)
   local a = H.accounts[name]
   if not a or amount <= 0 then return end
-  if kind == "pits" then a.balance = a.balance - amount else a.balance = a.balance + amount end
+  if kind == "pits" or kind == "pitb" then a.balance = a.balance - amount else a.balance = a.balance + amount end
   F.LedgerAppend(a, kind, 0, amount, 0)
   ns.Send(name, "BAL", a.balance, kind, amount, a.lh, a.lc)
   if ns.HouseSignHead then ns.HouseSignHead(H, name, a) end
@@ -259,11 +293,22 @@ function P.HouseLock(H)
   if #r.seats == 0 then st.round = nil return broadcast(H) end
   if r.opener and not seatOf(r, r.opener) then r.opener = r.seats[1].name end
   if #r.seats < G.MIN_SEATS then return broadcast(H) end
+  -- the rail: bets on a seat still in it, from players who can still pay, in name order
+  r.rail = {}
+  for name, b in pairs(r.bets or {}) do
+    local i = seatOf(r, b.seat)
+    local a = acct(H, name)
+    local why = not i and "the player you backed left the round" or not a and "you're not seated at the table" or canStake(H, a, b.amount)
+    if why then refuse(name, "rail bet dropped: " .. why)
+    else r.rail[#r.rail + 1] = { name = name, seat = i, amount = b.amount } end
+  end
+  G.SortBets(r.rail)
   r.state, r.lockAt, r.reveals = "locked", GetTime(), {}
-  r.lockText = G.LockText(H.practice and ns.PRACTICE_HOST or ns.Me(), r.id, r.mode, r.start, r.stake, r.rake, r.seats)
+  r.lockText = G.LockText(H.practice and ns.PRACTICE_HOST or ns.Me(), r.id, r.mode, r.start, r.stake, r.rake, r.seats, r.rail)
   r.lockHash = sha256(r.lockText)
   r.lockSig = (not H.practice and F.CanSign()) and F.SignHex(r.lockText) or ""
   for _, s in ipairs(r.seats) do book(H, s.name, "pits", r.stake) end
+  for _, b in ipairs(r.rail) do book(H, b.name, "pitb", b.amount) end
   ns.Log("Deathroll round %s locked: %d players at %s (pot %s). Lock %s", r.id, #r.seats, money(r.stake), money(r.stake * #r.seats), r.lockHash)
   broadcast(H)
   for _, name in ipairs(audience(H, r)) do P.SendLock(H, r, name) end
@@ -302,8 +347,9 @@ function P.HouseFinish(H)
   local seed = G.Seed(r.id, secrets)
   local res = G.Play(F.Stream(seed, r.id, 1), #r.seats, r.mode, r.start, alive)
   local pays, rake = G.Settle(r.stake, #r.seats, res, r.rake)
-  r.state, r.pays, r.rakeTaken, r.seed = "done", pays, rake, seed
-  r.resultText = G.ResultText(H.practice and ns.PRACTICE_HOST or ns.Me(), r.id, r.lockHash, pays, rake)
+  local railPays, railRake = G.SettleRail(r.rail or {}, res, r.rake)
+  r.state, r.pays, r.rakeTaken, r.seed, r.railPays = "done", pays, rake + railRake, seed, railPays
+  r.resultText = G.ResultText(H.practice and ns.PRACTICE_HOST or ns.Me(), r.id, r.lockHash, pays, rake, railPays, railRake)
   r.resultSig = (not H.practice and F.CanSign()) and F.SignHex(r.resultText) or ""
   -- everyone gets the secrets first, so each client has the result before its payout entry
   for _, name in ipairs(audience(H, r)) do P.SendResult(H, r, name) end
@@ -312,6 +358,11 @@ function P.HouseFinish(H)
     if pays[i] > 0 then book(H, s.name, "pitw", pays[i]) end
     line[#line + 1] = ("%s %s%s"):format(s.name, pays[i] > 0 and ("+" .. money(pays[i])) or "out", r.reveals[s.name] and "" or " (no reveal)")
   end
+  for k, b in ipairs(r.rail or {}) do
+    if railPays[k] > 0 then book(H, b.name, "pitw", railPays[k]) end
+    line[#line + 1] = ("rail %s %s"):format(b.name, railPays[k] > 0 and ("+" .. money(railPays[k])) or "lost")
+  end
+  rake = rake + railRake
   ns.Log("Deathroll round %s settled: %s. Rake %s. Seed %s", r.id, table.concat(line, ", "), money(rake), seed)
   st.past[#st.past + 1] = r
   while #st.past > 20 do table.remove(st.past, 1) end
@@ -394,7 +445,7 @@ local function flag(v, why)
   ns.Print("|cffff4040Deathroll round %s at %s:|r %s", tostring(v.id), ns.ShortName(v.host), why)
   ns.Log("DEATHROLL DISPUTE round %s with %s: %s", tostring(v.id), tostring(v.host), why)
   -- only a round we have gold in freezes our books with the house; a round we only watched is logged
-  if ns.DisputeMark and (v.mySeat or v.mine) then ns.DisputeMark(v.host, ns.Me(), "deathroll round " .. tostring(v.id) .. ": " .. why) end
+  if ns.DisputeMark and (v.mySeat or v.mine or v.myRail or v.myBet) then ns.DisputeMark(v.host, ns.Me(), "deathroll round " .. tostring(v.id) .. ": " .. why) end
   changed()
 end
 
@@ -436,7 +487,25 @@ end
 
 -- The lock: check the house's signature over the terms we saw and every commitment, and that
 -- ours is there. Then (and only then) send our secret.
-function PH.LOCK(host, rid, n, sig)
+function PH.RB(host, rid, n, pool, seatName, amount)
+  local v = P.view
+  if not v or v.host ~= host or v.id ~= rid then return end
+  v.railCount, v.railPool = tonumber(n) or 0, tonumber(pool) or 0
+  amount = tonumber(amount) or 0
+  v.myBet = amount > 0 and { seat = seatName, amount = amount } or nil
+  changed()
+end
+
+function PH.LB(host, rid, k, name, seat, amount)
+  local v = P.view
+  if not v or v.host ~= host or v.id ~= rid or v.lock then return end
+  k, seat, amount = tonumber(k), tonumber(seat), tonumber(amount)
+  if not k or k < 1 or k > 200 or not seat or not amount or not F.ValidName(name) then return end
+  v.lb = v.lb or {}
+  v.lb[k] = { name = name, seat = seat, amount = amount }
+end
+
+function PH.LOCK(host, rid, n, sig, nb)
   local v = P.view
   if not v or v.host ~= host or v.id ~= rid or v.lock then return end
   n = tonumber(n)
@@ -446,8 +515,22 @@ function PH.LOCK(host, rid, n, sig)
     if not v.ls[i] then return flag(v, "the lock is missing seat " .. i) end
     seats[i] = v.ls[i]
   end
-  v.lock = seats
-  v.lockText = G.LockText(host, rid, v.mode, v.start, v.stake, v.rake, seats)
+  local rail = {}
+  for k = 1, tonumber(nb) or 0 do
+    local b = v.lb and v.lb[k]
+    if not b or b.seat > n then return flag(v, "the lock is missing rail bet " .. k) end
+    rail[k] = b
+  end
+  G.SortBets(rail)
+  v.lock, v.rail = seats, rail
+  v.myRail = nil
+  for k, b in ipairs(rail) do if b.name == ns.Me() then v.myRail = k end end
+  if v.myBet and not v.myRail then
+    flag(v, "your rail bet isn't in the locked round")
+  elseif v.myRail and v.myBet and rail[v.myRail].amount ~= v.myBet.amount then
+    flag(v, "the house locked a different rail bet from the one it confirmed")
+  end
+  v.lockText = G.LockText(host, rid, v.mode, v.start, v.stake, v.rake, seats, rail)
   v.lockHash = sha256(v.lockText)
   v.mySeat = nil
   for i, s in ipairs(seats) do if s.name == ns.Me() then v.mySeat = i end end
@@ -476,6 +559,12 @@ function PH.LOCK(host, rid, n, sig)
     local h = history()
     h[#h + 1] = { host = host, id = rid, mode = v.mode, start = v.start, stake = v.stake, rake = v.rake, seats = #seats,
       seat = v.mySeat, lockHash = v.lockHash, t = time() }
+    while #h > 100 do table.remove(h, 1) end
+    v.rec = h[#h]
+  elseif v.myRail then
+    local h = history()
+    h[#h + 1] = { host = host, id = rid, mode = v.mode, start = v.start, stake = rail[v.myRail].amount, rake = v.rake, seats = #seats,
+      rail = rail[v.myRail].seat, lockHash = v.lockHash, t = time() }
     while #h > 100 do table.remove(h, 1) end
     v.rec = h[#h]
   end
@@ -509,23 +598,24 @@ function PH.DONE(host, rid, sig)
   local seed = G.Seed(rid, list)
   local res = G.Play(F.Stream(seed, rid, 1), n, v.mode, v.start, alive)
   local pays, rake = G.Settle(v.stake, n, res, v.rake)
-  v.result = { res = res, pays = pays, rake = rake, seed = seed }
+  local railPays, railRake = G.SettleRail(v.rail or {}, res, v.rake)
+  v.result = { res = res, pays = pays, rake = rake, seed = seed, railPays = railPays, railRake = railRake }
   local pk = F.CanSign() and F.PinnedKey(host)
   if pk and sig ~= "" then
-    local text = G.ResultText(host, rid, v.lockHash, pays, rake)
+    local text = G.ResultText(host, rid, v.lockHash, pays, rake, railPays, railRake)
     if not F.VerifyHex(pk, text, sig) then
       flag(v, "the house signed a different result from the one the secrets give")
     else
       v.resultSig = sig
     end
   end
-  if v.rec then
-    v.rec.pay, v.rec.rake, v.rec.seed, v.rec.resultSig = pays[v.mySeat], rake, seed, v.resultSig
-    v.rec.won = pays[v.mySeat] > 0
+  local want = v.mySeat and pays[v.mySeat] or v.myRail and railPays[v.myRail] or nil
+  if v.rec and want then
+    v.rec.pay, v.rec.rake, v.rec.seed, v.rec.resultSig = want, rake + railRake, seed, v.resultSig
+    v.rec.won = want > 0
   end
   -- the payout entry: maybe it overtook this message; else wait for it
-  if v.mySeat then
-    local want = pays[v.mySeat]
+  if want then
     v.expect = want
     if v.early then
       local got = v.early
@@ -567,6 +657,12 @@ function ns.PitLedger(s, kind, amount)
     if not v.mine or amount ~= v.stake then
       flag(v, ("the house booked a stake of %s; the round's stake is %s%s"):format(money(amount), money(v.stake or 0), v.mine and "" or " and you're not in it"))
     end
+  elseif kind == "pitb" then
+    if v.betBooked then return flag(v, "the house booked your rail bet twice") end
+    v.betBooked = amount
+    if not v.myBet or v.myBet.amount ~= amount then
+      flag(v, ("the house booked a rail bet of %s; %s"):format(money(amount), v.myBet and ("you bet " .. money(v.myBet.amount)) or "you made none"))
+    end
   elseif kind == "pitw" then
     if v.paid then return flag(v, "the house booked your winnings twice") end
     if not v.result then v.early = amount v.paid = amount return end
@@ -603,6 +699,15 @@ end
 function P.Leave()
   local v = P.view
   if v and v.state == "open" and v.mine then P.Send(v.host, "LEAVE", v.id) end
+end
+
+-- Back a seat from the rail (Last Man rounds you're not playing in).
+function P.Bet(seatName, amount)
+  local v = P.view
+  if not v or v.state ~= "open" then return false, "No round is open." end
+  if v.mine then return false, "You're playing in this round." end
+  P.Send(v.host, "BET", v.id, seatName, amount)
+  return true
 end
 
 function P.Go()
