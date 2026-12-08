@@ -987,4 +987,5 @@ What's in it, in order (each has its own dated section above):
   win models, the busy-house rehearsal, icons and backdrops (see "the rest of the changes").
 - Signing keys hidden at runtime, `/gallywix rotate-key`, the inbound message gate (Keys.lua is a
   new file: fully restart WoW after installing).
+- Gadgetzan Deathroll gets a win model (Plugger Spazzring, then Kebok), so test_models passes.
 - Docs brought up to date. The guide PDF in the zip still needs reprinting with Edge.
