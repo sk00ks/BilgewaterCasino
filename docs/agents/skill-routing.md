@@ -26,7 +26,9 @@ the owner asks for one.
 | Test-first change at a clear seam (engines, ledger, money flow) | `tdd`, with the Fengari harness as the test runner |
 | A bug whose cause isn't obvious (desyncs, misbooked gold, wrong RTP) | `diagnosing-bugs` |
 | Review a diff before the PR | `code-review` |
-| Write the PR body (evidence, merge risk) | `pr`, plus the preflight table from [quality-gates.md](quality-gates.md) |
+| Write the PR body | the template in [quality-gates.md](quality-gates.md) (there is no `pr` skill in the shared folder) |
+| Resolve a merge conflict on an `agent/*` branch | `resolving-merge-conflicts` |
+| Block dangerous git commands (force push, reset --hard) in Claude Code | `git-guardrails-claude-code` |
 | Try a UI or mechanic idea without committing to it | `prototype` |
 | Look something up from primary sources (WoW API, a slot's published stats) | `research` |
 | Sharpen terms and decisions | `domain-modeling`, with [domain.md](domain.md) |
@@ -45,6 +47,7 @@ the owner asks for one.
 - `wayfinder`: for very large multi-week efforts; the Roadmap issue covers planning here.
 - `wizard`: generates bash wizards; the owner's machine is Windows.
 - `teach`: multi-session learning, not delivery work. Link it if the owner wants it.
+- Writing skills (`writing-beats`, `writing-fragments`, `writing-shape`), TypeScript/web setup (`setup-ts-deep-modules`, `setup-pre-commit`, `migrate-to-shoehorn`, `scaffold-exercises`), `loop-me` and `claude-handoff` (`handoff` covers it): not addon work.
 
 ## Addon-specific notes for every skill
 

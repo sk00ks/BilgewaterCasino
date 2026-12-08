@@ -13,7 +13,7 @@ if not exist "%SRC%\" (
 if not exist ".claude\skills\" mkdir ".claude\skills"
 
 rem Keep this list in step with docs\agents\skill-routing.md
-set SKILLS=ask-matt setup-matt-pocock-skills triage grill-me grilling grill-with-docs to-spec to-tickets to-questionnaire implement tdd diagnosing-bugs code-review pr prototype research domain-modeling codebase-design improve-codebase-architecture handoff retro wait-what writing-for-agents
+set SKILLS=ask-matt setup-matt-pocock-skills triage grill-me grilling grill-with-docs to-spec to-tickets to-questionnaire implement tdd diagnosing-bugs code-review resolving-merge-conflicts git-guardrails-claude-code prototype research domain-modeling codebase-design improve-codebase-architecture handoff retro wait-what writing-for-agents
 
 set /a made=0, kept=0, missing=0
 for %%S in (%SKILLS%) do (
