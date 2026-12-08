@@ -353,4 +353,27 @@ check(ba.balance == 19 * GOLD and gs.balance == 19 * GOLD and not gs.payWait and
 check(not gs.drift and not gs.mismatch, "still no sync warning")
 
 
+print("24. a flood of bad spins gets a few answers, not one each; a good spin still goes through")
+do
+  local rejs = 0
+  local deliver = T.deliverOne
+  T.deliverOne = function(x)
+    if x == gm and x.queue and x.queue[1] and x.queue[1][2]:match("^REJ|") then rejs = rejs + 1 end
+    return deliver(x)
+  end
+  local ns = gm.ns
+  for i = 1, 200 do gm.env.C_ChatInfo.SendAddonMessage(ns.PREFIX, "SPIN|999|1|" .. ("ab"):rep(32) .. "|kettles||", "WHISPER", bk.name) end
+  pump()
+  T.deliverOne = deliver
+  check(rejs > 0 and rejs <= bk.ns.REJ_MAX, ("200 bad spins got %d answers"):format(rejs))
+  local logged
+  for _, l in ipairs(bk.ns.db.history) do if tostring(l):find("had to turn down") then logged = true end end
+  check(logged, "the host's log notes it once")
+  local b = gm.ns.AllowedBets(gs, "kettles")[1]
+  check(gm.ns.Spin(b, "kettles", false, ""), "a good spin sent straight after")
+  pump() run(3) pump()
+  check(not gs.pending and gs.balance == ba.balance, "it settled: both books " .. gm.ns.Money(gs.balance, true))
+  run(bk.ns.REJ_WINDOW + 1)
+end
+
 print("ALL MONEYFLOW TESTS PASSED")

@@ -421,13 +421,34 @@ local function resolve(H, name, a, secret)
   changed(H)
 end
 
+ns.REJ_MAX, ns.REJ_WINDOW = 8, 10 -- answered turn-downs per player per window (seconds)
+
 function HH.SPIN(H, name, n, bet, hashE, game, buy, opt)
   n, bet = tonumber(n), tonumber(bet)
   buy = buy == "1"
   opt = ns.CleanOpt(game, opt)
   if not n or not bet or not hashE then return end
   local a = account(H, name)
-  local function reject(why) send(H, name, "REJ", n, why) end
+  local function reject(why)
+    -- A client that keeps sending spins the house must turn down (a bug, or someone
+    -- poking at the protocol) gets an answer for the first few in each 10 seconds; the
+    -- rest are turned down without one, so a flood can't make the house whisper a flood
+    -- back. A good spin is never held up by this. (audit leftover, 2026-12-08)
+    local now = GetTime()
+    ns.rejFlood = ns.rejFlood or {}
+    local f = ns.rejFlood[name]
+    if not f or now - f.at >= ns.REJ_WINDOW then f = { at = now, n = 0 } ns.rejFlood[name] = f end
+    f.n = f.n + 1
+    if f.n > ns.REJ_MAX then
+      if not f.told then
+        f.told = true
+        ns.Log("%s sent more than %d spins in %d seconds that the house had to turn down (last: %s). Not answering the rest for now.",
+          name, ns.REJ_MAX, ns.REJ_WINDOW, why)
+      end
+      return
+    end
+    send(H, name, "REJ", n, why)
+  end
   if not a then return reject("you have no seat here") end
   local p = a.pending
   if p and p.n == n and p.hashE == hashE then -- they retried; repeat ourselves
