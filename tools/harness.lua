@@ -1,7 +1,7 @@
 -- Multi-client WoW mock for the integration tests. dofile("harness.lua") returns T.
 local ROOT = "../GallywixEmporium/"
 local FILES = { "Libs/sha256.lua", "Libs/ed25519.lua", "Core.lua", "Fair.lua", "Engine.lua", "WolfEngine.lua", "WorgenEngine.lua", "FaireEngine.lua", "BassEngine.lua", "HeistEngine.lua", "CrewEngine.lua", "AnubisEngine.lua", "BoarEngine.lua", "FishEngine.lua", "WindsEngine.lua", "TreatsEngine.lua", "WantedEngine.lua", "BootyEngine.lua", "OnyxiaEngine.lua", "KodoEngine.lua", "AzsharaEngine.lua", "VaultEngine.lua", "RouletteEngine.lua", "KenoEngine.lua", "DiceEngine.lua", "BlackjackEngine.lua", "FirelandsEngine.lua", "SmokywoodEngine.lua", "LunarEngine.lua", "PlinkoEngine.lua", "ArenaEngine.lua", "FX.lua", "Voices.lua", "Models.lua",
-  "Session.lua", "House.lua", "Verify.lua", "Mail.lua", "Net.lua", "Board.lua", "Community.lua", "UI.lua", "WolfUI.lua", "WorgenUI.lua", "FaireUI.lua", "BassUI.lua", "HeistUI.lua", "CrewUI.lua", "AnubisUI.lua", "BoarUI.lua", "FishUI.lua", "WindsUI.lua", "TreatsUI.lua", "WantedUI.lua", "BootyUI.lua", "OnyxiaUI.lua", "KodoUI.lua", "AzsharaUI.lua", "VaultUI.lua", "RouletteUI.lua", "KenoUI.lua", "DiceUI.lua", "BlackjackUI.lua", "FirelandsUI.lua", "SmokywoodUI.lua", "LunarUI.lua", "PlinkoUI.lua", "ArenaUI.lua", "Lobby.lua", "Report.lua", "Dispute.lua", "DisputeUI.lua" }
+  "Session.lua", "House.lua", "Verify.lua", "Mail.lua", "Net.lua", "Board.lua", "Community.lua", "Sim.lua", "UI.lua", "WolfUI.lua", "WorgenUI.lua", "FaireUI.lua", "BassUI.lua", "HeistUI.lua", "CrewUI.lua", "AnubisUI.lua", "BoarUI.lua", "FishUI.lua", "WindsUI.lua", "TreatsUI.lua", "WantedUI.lua", "BootyUI.lua", "OnyxiaUI.lua", "KodoUI.lua", "AzsharaUI.lua", "VaultUI.lua", "RouletteUI.lua", "KenoUI.lua", "DiceUI.lua", "BlackjackUI.lua", "FirelandsUI.lua", "SmokywoodUI.lua", "LunarUI.lua", "PlinkoUI.lua", "ArenaUI.lua", "Lobby.lua", "Report.lua", "Dispute.lua", "DisputeUI.lua" }
 local T = { clients = {}, list = {}, sounds = {}, now = 0, timers = {} }
 
 -- Generic mock widget: any method call works and returns another mock.
@@ -393,6 +393,10 @@ end
 function T.completeTrade()
   assert(trade, "no trade open")
   T.pump() -- the offer and its acceptance cross before anyone clicks Accept
+  -- the agreed gold goes in a moment after it is accepted (Session.lua FillTrade): a
+  -- person takes longer than that to check it and click Trade
+  T.run(0.3, true)
+  T.pump()
   local a, b = trade.a, trade.b
   a.fire("TRADE_ACCEPT_UPDATE", 1, 1) b.fire("TRADE_ACCEPT_UPDATE", 1, 1)
   a.money = a.money - a.tradeMoney + b.tradeMoney
