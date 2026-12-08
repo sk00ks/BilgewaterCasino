@@ -2,3 +2,6 @@ node_modules/
 dist/
 *.zip
 tools/upload_site.config.json
+# Skill junctions from the owner's PC (see .claude/AGENTS.md)
+.claude/skills/
+.claude/settings.local.json

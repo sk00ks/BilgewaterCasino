@@ -1,0 +1,71 @@
+# Quality gates: the addon delivery preflight
+
+Run before every push to an `agent/*` branch. The PR description records each check as **PASS**,
+**FAIL** (with output) or **N/A** (with the reason). A FAIL blocks the push unless the owner says
+otherwise.
+
+What this repo has: a Fengari harness (`tools/run.js`), `tools/check_syntax.lua`, the
+`tools/test_*.lua` suites, `tools/audit_polish.js` and `tools/check_toc.js`. What it does
+**not** have: luacheck, `.pkgmeta`, a CHANGELOG file, CI. Don't install anything new without
+asking the owner (proposals are tracked as issues).
+
+## Automatic checks (agents run these)
+
+Setup, once per clone: `cd tools && npm install` (downloads fengari; ask the owner first).
+`node run.js` exits 0 even when the Lua fails: always grep the output.
+
+| # | Check | Command (from `tools/`) | PASS means |
+|---|---|---|---|
+| 1 | .toc valid | `node check_toc.js` | `TOC PASSED`: every listed file exists, every `.lua` is listed, Interface/Version/SavedVariables lines well formed, every file takes the addon namespace |
+| 2 | Lua syntax | `node run.js check_syntax.lua \| grep -v "^ok "` | prints nothing. `check_toc.js` warns about files `check_syntax.lua` doesn't cover yet (#2) |
+| 3 | Tests | `node run.js test_<name>.lua > out.txt 2>&1; grep -E "LUA ERROR\|PASSED" out.txt` | a `PASSED` line, no `LUA ERROR` (`test_fair.lua`: no `LUA ERROR`) |
+| 4 | Polish audit | `node audit_polish.js` | no failures for touched games (any game, UI, skin, voice, media or Models change) |
+| 5 | No stray debug output | `grep -nE "(^\|[^.:A-Za-z_])print\(" ../GallywixEmporium/*.lua ../GallywixEmporium/Libs/*.lua` | prints nothing; chat goes through `ns.Print` |
+| 6 | No personal data | `git diff origin/main \| grep -nE "@[a-z0-9.-]+\.[a-z]{2,}\|[A-Z]:\\\\Users\\\\\|/home/[a-z]"` + read the diff for real names | nothing personal |
+
+Which tests for check 3: the quick test of each touched game (`test_<game>_quick.lua`); for
+money files (Session, House, Board, Mail, Dispute, TradeWatch, Pit, Net, Community, Verify)
+also `test_moneyflow`, `test_cashout`, `test_session`, `test_ledger`, `test_dispute`;
+`test_version_quick.lua` when Core.lua, the .toc or any engine changed. The full suite (45+ min)
+only when asked or for engine-wide changes, in the foreground.
+
+## Review checks (agents check by reading the diff)
+
+| # | Check | PASS means |
+|---|---|---|
+| 7 | No new leaked globals | every new top-level name is `local` or on `ns`; new named frames start with `Gallywix`. (Not automated yet, see #6: luacheck would do it, but needs an install. The harness doesn't catch globals.) |
+| 8 | SavedVariables migration | any new or changed field in `GallywixKettlesDB` is defaulted in `ns.InitDB`/`charRec`, old shapes are converted, no money record can be dropped. N/A if untouched |
+| 9 | .toc version / protocol | `## Version` bumped for a release build; `## Interface` still `16001, 16000, 11508`; if `ns.PROTOCOL` or the fingerprint changed, the PR says the whole table needs the new build |
+| 10 | Change history | user-facing change has a dated `ROADMAP.md` section (the changelog) |
+| 11 | Packaging | N/A: no `.pkgmeta`. Release zips are built by the owner with `tools/make_zip.ps1` |
+
+## Manual in-game checklist (the owner runs this)
+
+Agents can't run the WoW client, so this part is always manual. The PR says "harness only" until
+the owner has done it.
+
+1. Copy the addon folder into `Interface\AddOns\GallywixEmporium`. If the PR added a file or
+   media, **fully restart WoW**; otherwise `/reload`.
+2. Have **BugSack + BugGrabber** enabled. After login and after `/reload`: no Lua errors.
+3. `/gallywix version`: shows the new version/fingerprint.
+4. `/gallywix practice`, then use each feature the PR touched (the PR lists them). Check it
+   looks and works as described.
+5. For money changes: a real two-account test, as the PR describes (deposit, spin, cash-out,
+   `/reload` mid-session, balances match on both screens).
+6. Note what you saw on the issue, or reply in the thread and an agent will.
+
+Agents may type only `/gallywix` (and `/casino`, `/kettle`) and `/reload`, at the practice
+table; anything else in game needs the owner's OK.
+
+## PR description template
+
+```
+Closes #N
+
+## Preflight
+1. .toc: ...           2. Lua syntax: ...      3. Tests: <suites> ...
+4. Polish audit: ...    5. Debug output: ...    6. Personal data: ...
+7. Globals: ...         8. SavedVariables: ...  9. Version/protocol: ...
+10. ROADMAP.md: ...     11. Packaging: N/A (no .pkgmeta)
+In game: harness only / seen in game (what)
+```
