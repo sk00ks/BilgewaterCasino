@@ -483,14 +483,36 @@ function C.ShareLink(name)
   ns.Print("Invite to %s (shift-click it into a message to share it): %s", name, link)
 end
 
--- Join from a click: Blizzard's own join, or a link to click if the client won't let us.
+-- Join from a click. Redeeming an invite (C_Club.RedeemTicket) is protected: called from
+-- addon code WoW blocks it and shows its "blocked from an action" dialog. So we never
+-- call it. We put Blizzard's own clickable invite in the chat (clicking it opens WoW's
+-- join window, from the player's own click) and show the code in a box to copy.
 function C.Join(name)
   local link = C.InviteLink(name)
   if not link then return ns.Print("No invite for %s yet. Ask one of its members.", name) end
   local code = link:match("clubTicket:([%w]+)")
-  -- A blocked call doesn't raise an error, so the link is always printed as a fallback.
-  local ok = C_Club and C_Club.RedeemTicket and pcall(C_Club.RedeemTicket, code)
-  ns.Print(ok and "If no join window opened, click: %s" or "Click to join: %s", link)
+  ns.Print("To join %s, click this invite: %s", name, link)
+  if StaticPopup_Show and StaticPopupDialogs and StaticPopupDialogs.GALLYWIXKETTLES_NET_JOINCODE then
+    StaticPopup_Show("GALLYWIXKETTLES_NET_JOINCODE", name, nil, { name = name, code = code })
+  end
+  return code
+end
+
+if StaticPopupDialogs then
+  local function editOf(self) return self.editBox or self.EditBox or (self.GetEditBox and self:GetEditBox()) end
+  StaticPopupDialogs.GALLYWIXKETTLES_NET_JOINCODE = {
+    text = "Join |cffffd100%s|r\n\nClick the |cffffd100[Join: ...]|r invite now in your chat window: WoW opens its own " ..
+      "join window, then click Accept there.\n\nOr copy this code (Ctrl+C) to share it or paste it into a message:",
+    button1 = "Close",
+    hasEditBox = true, editBoxWidth = 200,
+    OnShow = function(self, data)
+      local eb = editOf(self)
+      if eb and data then eb:SetText(data.code or "") eb:HighlightText() eb:SetFocus() end
+    end,
+    EditBoxOnEnterPressed = function(self) self:GetParent():Hide() end,
+    EditBoxOnEscapePressed = function(self) self:GetParent():Hide() end,
+    timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
+  }
 end
 
 -- What to suggest: a home community if we have none; a second one as a bridge if

@@ -59,6 +59,14 @@ methodFor = function(k)
 end
 T.mock = mock
 
+-- The player clicks the newest [Join: ...] invite in their chat: Blizzard's own code redeems it.
+function T.clickInvite(c)
+  for i = #c.out, 1, -1 do
+    local code = c.out[i]:match("|HclubTicket:([%w]+)|h")
+    if code then c.blizzard = true c.env.C_Club.RedeemTicket(code) c.blizzard = nil return code end
+  end
+end
+
 local trade -- { a = client, b = client }
 
 function T.newClient(name, money)
@@ -123,7 +131,10 @@ function T.newClient(name, money)
     RequestTickets = function(id) T.later(c, "CLUB_TICKETS_RECEIVED", id) end,
     -- k.tickets: full ticket infos (uses, expiry); k.ticket: one never-expiring, unlimited code
     GetTickets = function(id) local k = clubOf(id) if k.tickets then return k.tickets end return k.ticket and { { ticketId = k.ticket, allowedRedeemCount = 0, currentRedeemCount = 0, expirationTime = 0 } } or {} end,
+    -- protected: from addon code WoW blocks it (ADDON_ACTION_BLOCKED + its dialog). Only the
+    -- player's own click on a clubTicket link in chat (T.clickInvite) redeems.
     RedeemTicket = function(code)
+      if not c.blizzard then T.blocked = (T.blocked or 0) + 1 T.later(c, "ADDON_ACTION_BLOCKED", "GallywixEmporium", "C_Club.RedeemTicket()") return end
       for _, k in ipairs(T.clubs or {}) do if k.ticket == code then k.members[#k.members + 1] = c end end
       T.later(c, "CLUB_ADDED")
     end,

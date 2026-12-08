@@ -1989,7 +1989,7 @@ function L:BuildNet(p)
       if e.ticket then
         GameTooltip:AddLine("Join code: " .. e.ticket, 1, 1, 1)
         GameTooltip:AddLine(e.mine and "LINK puts a clickable invite in your chat: shift-click it into a message to share it."
-          or "JOIN opens WoW's own join window (or puts a clickable invite in your chat).", 0.7, 0.7, 0.7, true)
+          or "JOIN puts a clickable invite in your chat and shows the code to copy. Click the invite to open WoW's own join window.", 0.7, 0.7, 0.7, true)
       else
         GameTooltip:AddLine("No join code yet: it comes over the net once someone who can invite has an invite link for it.", 0.7, 0.7, 0.7, true)
       end

@@ -73,9 +73,18 @@ do
   check(heard and heard.ticket == "AbCd1234", "the invite reaches a player in no community")
   local s = loner.ns.Community.Suggestion()
   check(s and s.kind == "home" and s.name == "Gallywix Net 1", "who is told to join it")
-  loner.ns.Community.Join("Gallywix Net 1")
+  T.blocked = 0
+  loner.popups = {}
+  local code = loner.ns.Community.Join("Gallywix Net 1")
+  run(5, true)
+  check((T.blocked or 0) == 0, "JOIN calls nothing WoW blocks (no RedeemTicket from addon code)")
+  check(code == "AbCd1234" and loner.out[#loner.out]:find("|HclubTicket:AbCd1234|h", 1, true), "JOIN puts a clickable invite in the chat")
+  local pop = loner.popups[#loner.popups]
+  check(pop and pop.which == "GALLYWIXKETTLES_NET_JOINCODE" and pop.data.code == "AbCd1234", "and shows the code in a box to copy")
+  check(#loner.ns.Community.mine == 0, "nothing is joined until the player clicks the invite")
+  T.clickInvite(loner)
   run(25, true)
-  check(#loner.ns.Community.mine == 1, "one click joins it")
+  check(#loner.ns.Community.mine == 1, "clicking the invite joins it")
   -- full: its leader is asked to make the next one
   T.clubs[1].count = 950
   A.out = {}
@@ -97,6 +106,7 @@ do
   local sb = B.ns.Community.Suggestion()
   check(sb and sb.kind == "bridge" and sb.name == "Gallywix Net 2", "with no online link between two communities, a member is asked to bridge them")
   B.ns.Community.Join("Gallywix Net 2")
+  T.clickInvite(B)
   run(5, true)
   B.ns.Community.Scan()
   B.ns.Community.AnnounceHere()
@@ -283,8 +293,9 @@ do
   check(said(L1, "only leaders can invite"), "a leader whose members can't invite is asked to let them")
   check(said(L1, "Nobody online links Gallywix Net 1 to Gallywix Net 2"), "and to join the other community, to link them")
   W.env.StaticPopupDialogs.GALLYWIXKETTLES_NET_WELCOME.OnAccept(nil, pop.data)
+  T.clickInvite(W)
   run(10, true)
-  check(#C(W).mine == 1, "Join puts the newcomer in")
+  check(#C(W).mine == 1, "Join, then a click on the invite, puts the newcomer in")
   local again
   for _, e in ipairs(C(L1).Directory()) do if e.name == "Gallywix Net 1" then again = e end end
   check(again.online == 3, ("and the leader sees 3 on the net there (%d)"):format(again.online))
