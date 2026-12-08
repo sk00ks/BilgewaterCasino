@@ -641,3 +641,55 @@ From the owner and Grizzle Gearbolt's in-game test of v0.18.3. The owner's calls
   ones holding gold are listed for settling by hand (`Board.TidyOldNames`).
 - `/gallywix house paid <name> <copper>` books a payout made in a trade the addon didn't count (to clear the phantom 1g from that night).
 - Tests: test_board (immediate claims, times), test_names sections 2b, 7 and 8.
+
+## 2026-12-08: invite links read more reliably (v0.18.5)
+
+The owner saw "Gallywix Net 2 has no invite link yet" while the community already had a
+never-expiring, unlimited link. Only Community.lua changes (plus the harness's GetTickets
+stub), so the fingerprint and protocol are unchanged. Harness-tested only.
+
+- **The addon can't make a link itself.** `C_Club.CreateTicket` is protected (only Blizzard's
+  own Communities window may call it, like creating a community), so the leader makes one
+  link once: Invite Members, Expires After: Never, Number of Uses: Unlimited. The addon can
+  read links (`RequestTickets` / `GetTickets` / `CLUB_TICKETS_RECEIVED`), and does.
+- **Likely cause:** the warning came from the first link list after login or after making the
+  community, which can arrive before the client has the links (or before the link was made);
+  it then stayed in chat for a day. Now one empty list isn't trusted: the warning needs two
+  empty answers (the 2-minute rescan asks again), and it says how to make the right link.
+- **A new link is taken straight from `CLUB_TICKET_CREATED`'s ticket info** (and the list is
+  read again), and community ids are compared as strings too, in case the event hands one
+  over in another type.
+- **Best link wins:** never-expiring + unlimited, then never-expiring, then unlimited, then the
+  longest-lasting; expired (`expirationTime` is in microseconds, 0 = never) and used-up links
+  are skipped. Before, the first usable one won, even a 29-minute one.
+- **Feedback:** "Gallywix Net: found the invite link for X (join code ...) and is sharing it"
+  when the code is new (warned if the link expires or runs out).
+- **`/gallywix invite`** with nothing after it shows, per community, whether you may invite, the
+  code being shared and how many links the last list held, and asks for the list again.
+  `/gallywix invite <web link>` now takes the code from a pasted worldofwarcraft.com/invite/...
+  link (it used to grab "Alliance" from the end).
+- Tests: `test_community.lua` section 10 (updated) and 11 (new, 4 checks).
+
+## 2026-12-08: small houses get per-game max bets (v0.18.5)
+
+From the in-game test: a house with 90c at risk and one seat showed "Max bet per seat 0c" and
+the player couldn't even play blackjack. The house already checked each bet against that game's
+own top win, but it told players one "base" figure (the max bet on a 5000x game) and the player's
+client scaled it to every game. 90c / 4999 rounds to 0, so every game read 0c.
+- The house now sends the gold it risks on that seat ("seat risk", copper): an equal share of
+  the riskable bankroll, less what other seats' spins in flight hold back
+  (`ns.HouseSeatRisk`). Every game's max bet is `floor(risk / (MAX_WIN_X - 1))`, the house's
+  cap on top, worked out the same way by house and player (`ns.GameMaxBet`, `ns.SeatGameMax`).
+  At 90c: blackjack 12c, roulette and dice 2c, every 1000x+ game 0c.
+- The house still decides: it refuses any bet over its own per-game sum and resends the limits.
+- Wire: seat risk is appended to ACC, SEED, SYNC, LIM and HOST, and to the Gallywix Net "host"
+  record. The old base still goes out in its old place. Protocol (7) and build fingerprint
+  (3de43000) are unchanged, so v0.18.2 and later sit with it. An older player at a v0.18.5
+  house sees the old (rounded) limits; a v0.18.5 player at an older house falls back to base.
+- LIM now goes out when the seat risk moves (it used to wait for the base to move, which never
+  happened on a small bankroll).
+- House page: "Per seat", "Biggest max bet (game)", and a line under it saying which games
+  seats can play now (or "All 27 games"), and the next game to open with the per-seat risk it
+  needs. The host list shows "N of 27 games" instead of the 5000x max bet.
+- `tools/test_smallhouse.lua` (new): 90c house, per-game limits on both sides, a 10c blackjack
+  hand, spoofed limits refused, older-house fallback, the playable line.

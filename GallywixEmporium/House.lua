@@ -112,21 +112,30 @@ function ns.HouseRiskable(H)
   return max(r, 0)
 end
 
--- Largest bet this seat may place right now on game (or the base max, at a REF_X top
--- win). The house's own max bet caps the per-game figure.
-function ns.HouseMaxBet(H, acct, game)
+-- The gold this seat may have at risk on one spin right now: an equal share of the
+-- riskable bankroll, less what other seats' spins in flight hold back. Every game's
+-- max bet comes from it (ns.GameMaxFromRisk), so a small house still offers the
+-- games with small top wins. Players are sent this figure ("seat risk").
+function ns.HouseSeatRisk(H, acct)
   H = H or db()
-  local X = (game and ns.Game(game).MAX_WIN_X or ns.REF_X) - 1
   local risk = ns.HouseRiskable(H)
   local seats = max(ns.HouseSeated(H), 1)
   if acct and not acct.seated then seats = seats + 1 end
-  local share = floor(risk / (X * seats))
-  local room = floor((risk - reserved(H, acct)) / X)
-  local m = max(0, min(share, room))
-  local cap = H.maxBetCap or 0
-  if game and cap > 0 and cap < m then m = cap end
-  return m
+  return max(0, min(floor(risk / seats), risk - reserved(H, acct)))
 end
+
+-- Largest bet this seat may place right now on game: its seat risk over the game's own
+-- top win. The house's own max bet caps it. With no game: the old "base" (a REF_X top
+-- win, no cap), still sent for players on builds before 0.18.5.
+function ns.HouseMaxBet(H, acct, game)
+  H = H or db()
+  local r = ns.HouseSeatRisk(H, acct)
+  if not game then return floor(r / (ns.REF_X - 1)) end
+  return ns.GameMaxBet(game, r, H.maxBetCap or 0)
+end
+-- What every limit message carries at its end: base (old clients), then seat risk.
+local function limits(H, a) return ns.HouseMaxBet(H, a), ns.HouseSeatRisk(H, a) end
+ns.HouseLimits = limits
 
 -- The house holds less gold than it owes its players (it traded, mailed or spent
 -- it). Every seated player hears at once, and again when it is covered. A
@@ -156,11 +165,11 @@ local function updateLimits(H, except)
   checkShort(H)
   for name, a in pairs(H.accounts) do
     if a.seated and a ~= except then
-      local m = ns.HouseMaxBet(H, a)
-      local told = a.toldMax or 0
-      if m < told or m > told * 1.1 + 1 then
-        a.toldMax = m
-        send(H, name, "LIM", m, H.maxBetCap or 0)
+      local r = ns.HouseSeatRisk(H, a)
+      local told = a.toldRisk or 0
+      if r < told or r > told * 1.1 + 1 then
+        a.toldMax, a.toldRisk = limits(H, a)
+        send(H, name, "LIM", a.toldMax, H.maxBetCap or 0, a.toldRisk)
       end
     end
   end
@@ -171,8 +180,8 @@ function ns.HouseLimitsChanged(H)
   H = H or db()
   for name, acct in pairs(H.accounts) do
     if acct.seated then
-      acct.toldMax = ns.HouseMaxBet(H, acct)
-      send(H, name, "LIM", acct.toldMax, H.maxBetCap or 0)
+      acct.toldMax, acct.toldRisk = limits(H, acct)
+      send(H, name, "LIM", acct.toldMax, H.maxBetCap or 0, acct.toldRisk)
     end
   end
 end
@@ -202,8 +211,8 @@ function ns.HouseSeat(name, H)
   if not a.chain or a.chainPos >= ns.CHAIN_LENGTH then startChain(a) end
   local wasSeated = a.seated
   a.seated, a.lastSeen = true, GetTime()
-  a.toldMax = ns.HouseMaxBet(H, a)
-  send(H, name, "ACC", chainHead(a), a.toldMax, a.balance, a.nonce, H.maxBetCap or 0, a.lh, a.lc)
+  a.toldMax, a.toldRisk = limits(H, a)
+  send(H, name, "ACC", chainHead(a), a.toldMax, a.balance, a.nonce, H.maxBetCap or 0, a.lh or "", a.lc or "", a.toldRisk)
   if not H.practice and F.CanSign() then send(H, name, "KEY", select(2, F.MyKey())) end
   if H.short then send(H, name, "SHORT", 1, ns.HouseOwed(H)) end
   if not wasSeated then
@@ -281,8 +290,8 @@ local function forfeit(H, name, a)
     startChain(a)
     send(H, name, "CHAIN", chainHead(a))
   end
-  a.toldMax = ns.HouseMaxBet(H, a)
-  send(H, name, "SYNC", p.n, a.balance, a.toldMax, a.lh, a.lc, "lost")
+  a.toldMax, a.toldRisk = limits(H, a)
+  send(H, name, "SYNC", p.n, a.balance, a.toldMax, a.lh or "", a.lc or "", "lost", a.toldRisk)
   signHead(H, name, a)
   updateLimits(H, a)
   changed(H)
@@ -354,7 +363,7 @@ function HH.INV(H, name, proto, nonce, n, secret, pk, ver, fp)
   if (a and (a.seated or a.balance > 0)) or H.autoSeat or H.practice then
     ns.HouseSeat(name, H)
     if resend and a.pending and a.pending.n == resend then
-      send(H, name, "SEED", a.pending.n, a.pending.seed, ns.HouseMaxBet(H, a))
+      send(H, name, "SEED", a.pending.n, a.pending.seed, limits(H, a))
     end
     return
   end
@@ -375,7 +384,7 @@ local function resolve(H, name, a, secret)
     ns.Log("Spin %d: %s sent a bad reveal, bet %s forfeited.", n, name, ns.Money(p.cost, true))
     a.nonce, a.pending = n, nil
     F.LedgerAppend(a, "spin", n, p.cost, 0)
-    send(H, name, "SYNC", n, a.balance, ns.HouseMaxBet(H, a), a.lh, a.lc, "lost")
+    send(H, name, "SYNC", n, a.balance, ns.HouseMaxBet(H, a), a.lh or "", a.lc or "", "lost", ns.HouseSeatRisk(H, a))
     signHead(H, name, a)
     return
   end
@@ -399,8 +408,8 @@ local function resolve(H, name, a, secret)
     startChain(a)
     send(H, name, "CHAIN", chainHead(a))
   end
-  a.toldMax = ns.HouseMaxBet(H, a)
-  send(H, name, "SYNC", n, a.balance, a.toldMax, a.lh, a.lc)
+  a.toldMax, a.toldRisk = limits(H, a)
+  send(H, name, "SYNC", n, a.balance, a.toldMax, a.lh or "", a.lc or "", "", a.toldRisk)
   signHead(H, name, a)
   if not H.practice then ns.Fire("HOUSE_SPIN", name, res, p.cost, win) end
   updateLimits(H, a)
@@ -418,10 +427,10 @@ function HH.SPIN(H, name, n, bet, hashE, game, buy, opt)
   local p = a.pending
   if p and p.n == n and p.hashE == hashE then -- they retried; repeat ourselves
     if p.dealt then return end                 -- a dealt hand answers their REV, never with the seed early
-    return send(H, name, "SEED", n, p.seed, a.toldMax or 0)
+    return send(H, name, "SEED", n, p.seed, a.toldMax or 0, a.toldRisk or ns.RiskFromBase(a.toldMax))
   end
   if n == a.nonce then -- already resolved, they missed the sync
-    send(H, name, "SYNC", n, a.balance, ns.HouseMaxBet(H, a), a.lh, a.lc)
+    send(H, name, "SYNC", n, a.balance, ns.HouseMaxBet(H, a), a.lh or "", a.lc or "", "", ns.HouseSeatRisk(H, a))
     return signHead(H, name, a)
   end
   if not a.seated then
@@ -437,8 +446,8 @@ function HH.SPIN(H, name, n, bet, hashE, game, buy, opt)
   if not cost then return reject("that game has no feature buy") end
   if cost > a.balance then return reject("that costs more than your balance") end
   if bet > ns.MaxBetFor(game, opt, ns.HouseMaxBet(H, a, game)) then
-    a.toldMax = ns.HouseMaxBet(H, a)
-    send(H, name, "LIM", a.toldMax, H.maxBetCap or 0)
+    a.toldMax, a.toldRisk = limits(H, a)
+    send(H, name, "LIM", a.toldMax, H.maxBetCap or 0, a.toldRisk)
     return reject("the house can't cover that bet's max win right now")
   end
   a.chainPos = a.chainPos + 1
@@ -455,7 +464,7 @@ function HH.SPIN(H, name, n, bet, hashE, game, buy, opt)
     return
   end
   a.earlyRev = nil
-  send(H, name, "SEED", n, seed, ns.HouseMaxBet(H, a))
+  send(H, name, "SEED", n, seed, limits(H, a))
 end
 
 -- A dealt game: show the table after the actions so far; when the hand is over,
@@ -467,7 +476,7 @@ local function deal(H, name, a)
   p.at = GetTime() -- the hand now waits on the player
   send(H, name, "DEAL", p.n, #p.opt, G.Visible(st))
   if st.phase == "done" then
-    send(H, name, "SEED", p.n, p.seed, ns.HouseMaxBet(H, a))
+    send(H, name, "SEED", p.n, p.seed, limits(H, a))
     resolve(H, name, a, p.secret)
   end
 end
@@ -496,7 +505,7 @@ end
 -- Settle a dealt hand as it stands (the player rejoined after losing it): any hand still waiting stands.
 function ns.HouseFinishDealt(H, name, a)
   local p = a.pending
-  send(H, name, "SEED", p.n, p.seed, ns.HouseMaxBet(H, a))
+  send(H, name, "SEED", p.n, p.seed, limits(H, a))
   resolve(H, name, a, p.secret)
 end
 
@@ -550,7 +559,8 @@ end
 function HH.PING(H, name)
   if H.practice or not isOpen(H) or name == ns.Me() then return end
   local games = table.concat(ns.GAME_ORDER, ",")
-  send(H, name, "HOST", max(0, (H.seats or 4) - ns.HouseSeated(H)), ns.HouseMaxBet(H, account(H, name) or { seated = false }), games, H.maxBetCap or 0)
+  local who = account(H, name) or { seated = false }
+  send(H, name, "HOST", max(0, (H.seats or 4) - ns.HouseSeated(H)), ns.HouseMaxBet(H, who), games, H.maxBetCap or 0, ns.HouseSeatRisk(H, who))
 end
 
 function ns.HousePayout(name, amount)
@@ -716,7 +726,7 @@ function ns.PracticeDeposit(copper)
   s.balance = s.balance + copper
   F.LedgerAppend(a, "dep", 0, copper, 0)
   if s.lh then F.LedgerAppend(s, "dep", 0, copper, 0) end
-  s.maxBet = ns.HouseMaxBet(H, a)
+  ns.SetSeatLimits(s, limits(H, a))
   ns.Print("Added %s of pretend gold. Balance: %s", ns.Money(copper), ns.Money(s.balance))
   ns.Fire("SESSION_CHANGED")
 end
@@ -730,7 +740,7 @@ function ns.PracticeCashout()
     if s.lh then F.LedgerAppend(s, "pay", 0, s.balance, 0) end
   end
   H.fakeMoney, a.balance, s.balance = H.fakeMoney - a.balance, 0, 0
-  s.maxBet = ns.HouseMaxBet(H, a)
+  ns.SetSeatLimits(s, limits(H, a))
   ns.Fire("SESSION_CHANGED")
 end
 
@@ -777,7 +787,7 @@ function ns.HousePendingCheck(H)
           forfeit(H, name, a)
         elseif age > ns.NUDGE_SECONDS and a.seated and (now - (p.nudged or 0)) > ns.NUDGE_SECONDS then
           p.nudged = now
-          send(H, name, "SEED", p.n, p.seed, ns.HouseMaxBet(H, a))
+          send(H, name, "SEED", p.n, p.seed, limits(H, a))
         end
       elseif age > ns.GIVEUP_SECONDS then
         if p.secret then

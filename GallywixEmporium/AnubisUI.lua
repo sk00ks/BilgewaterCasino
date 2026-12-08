@@ -479,7 +479,7 @@ function UI:RefreshAnubis(s)
   end
   hd.mid:SetText("|cffffd27aORBS GROW WITH WINS|r")
   local ok = s and s.role == "player" and s.seated and s.verified and not s.pending and not busy
-    and self.auto == 0 and bet <= ns.GameMaxBet("anubis", s.maxBet, s.cap)
+    and self.auto == 0 and bet <= ns.SeatGameMax(s, "anubis")
   for mode, b in pairs(hd.buys) do
     b:SetEnabled(ok and s.balance >= G.BuyCost(mode) * bet and true or false)
     b:SetShown(not s or s.role == "player")

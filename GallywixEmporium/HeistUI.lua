@@ -441,7 +441,7 @@ function UI:RefreshHeist(s)
     or mode == "prism" and "|cffc080ffSHARD EVERY SPIN|r"
     or "|cffffd34aGOLD COINS UP TO 500x|r")
   local ok = s and s.role == "player" and s.seated and s.verified and not s.pending and not busy
-    and self.auto == 0 and bet <= ns.GameMaxBet("heist", s.maxBet, s.cap)
+    and self.auto == 0 and bet <= ns.SeatGameMax(s, "heist")
   for mode2, b in pairs(hd.buys) do
     b:SetEnabled(ok and s.balance >= G.BuyCost(mode2) * bet and true or false)
     b:SetShown(not s or s.role == "player")

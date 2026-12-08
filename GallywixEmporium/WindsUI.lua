@@ -407,7 +407,7 @@ function UI:RefreshWinds(s)
   hd.mid:SetText(mode == "base" and "|cffaaaaaa5000x max|r"
     or (colorText(MODE_BTN[mode].color, xfmt(G.BuyCost(mode))) .. " |cffffffff" .. ns.Money(ns.SpinCost("winds", bet, false, mode)) .. "|r"))
   local ok = s and s.role == "player" and s.seated and s.verified and not s.pending and not busy
-    and self.auto == 0 and bet <= ns.GameMaxBet("winds", s.maxBet, s.cap)
+    and self.auto == 0 and bet <= ns.SeatGameMax(s, "winds")
   hd.buy:SetEnabled(ok and s.balance >= G.BuyCost("buy") * bet and true or false)
   hd.buy:SetShown(not s or s.role == "player")
 end

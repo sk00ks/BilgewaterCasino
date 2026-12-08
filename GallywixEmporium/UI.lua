@@ -2725,7 +2725,7 @@ function UI:Refresh()
     self.subtitle:SetText("|cffaaaaaaHouse of|r |cffffffff" .. ns.ShortName(s.partner) .. "|r")
     local mailing = 0
     for _, m in ipairs(s.mailSent or {}) do mailing = mailing + m.amount end
-    local gMax = ns.GameMaxBet(self.game, s.maxBet, s.cap)
+    local gMax = ns.SeatGameMax(s, self.game)
     self.depositHint:SetText("Target the host, then Deposit. Max bet: " .. ns.Money(gMax)
       .. ", top win pays up to |cffffd700" .. ns.ShortGold(ns.MaxPayout(self.game, gMax)) .. "|r"
       .. (mailing > 0 and ("  |cffffd100(" .. ns.Money(mailing, true) .. " in the mail)|r") or ""))

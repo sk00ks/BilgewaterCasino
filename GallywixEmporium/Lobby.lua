@@ -959,7 +959,7 @@ function L:RefreshTable()
   if not s then
     local list = {}
     for name, h in pairs(ns.hostsFound or {}) do list[#list + 1] = { name = name, h = h } end
-    table.sort(list, function(a, b) return a.h.maxBet > b.h.maxBet end)
+    table.sort(list, function(a, b) return (a.h.risk or 0) > (b.h.risk or 0) end)
     for i = 1, HOST_ROWS do
       local r, e = self.hostRows[i], list[i]
       r:SetShown(e ~= nil)
@@ -985,8 +985,12 @@ function L:RefreshTable()
         end
         if lvl then note = ("  |cff9a927elvl %d|r"):format(lvl) .. note end
         r.rep = { st = st, d = d }
-        local top = ns.HouseTopPayout(e.h.maxBet, e.h.cap)
-        r.info:SetText(("%s  |cffaaaaaa- max bet|r %s |cffaaaaaa(pays up to|r |cffffd700%s|r|cffaaaaaa)|r%s"):format(e.h.free > 0 and ("|cff40ff40" .. e.h.free .. " seats free|r") or "|cffff4040full|r", money(((e.h.cap or 0) > 0 and math.min(e.h.maxBet, e.h.cap)) or e.h.maxBet), ns.ShortGold(top), note))
+        local hr = e.h.risk or ns.RiskFromBase(e.h.maxBet)
+        local top = ns.HouseTopPayout(hr, e.h.cap)
+        local nPlay = ns.PlayableGames(hr, e.h.cap)
+        r.info:SetText(("%s  |cffaaaaaa-|r %s |cffaaaaaa(pays up to|r |cffffd700%s|r|cffaaaaaa)|r%s"):format(e.h.free > 0 and ("|cff40ff40" .. e.h.free .. " seats free|r") or "|cffff4040full|r",
+          nPlay == 0 and "|cffff4040no games playable|r" or (nPlay < #ns.GAME_ORDER and ("|cffffd100" .. nPlay .. " of " .. #ns.GAME_ORDER .. " games|r") or ("|cffffffffall " .. nPlay .. " games|r")),
+          ns.ShortGold(top), note))
         r.join:SetEnabled(e.h.free > 0)
       end
     end
@@ -1002,7 +1006,7 @@ function L:RefreshTable()
     or "|cffff8040not seated - reconnecting|r")
   -- the max bet and the most one spin can pay, for the machine you're on
   local gmeta = ns.GAMES[ns.UI and ns.UI.game] or ns.GAMES[ns.GAME_ORDER[1]]
-  local gMax = ns.GameMaxBet(gmeta.id, s.maxBet, s.cap)
+  local gMax = ns.SeatGameMax(s, gmeta.id)
   self.atInfo:SetText(("Status: %s\nBalance: %s%s\nMax bet: %s  |cffaaaaaa(%s: top win %dx, pays up to|r |cffffd700%s|r|cffaaaaaa)|r\nSpins: %d   %s"):format(state, money(s.balance),
     mailing > 0 and ("   |cffe0b75a(+" .. ns.Money(mailing, true) .. " in the mail)|r") or "",
     money(gMax), gmeta.name, gmeta.engine.MAX_WIN_X, ns.ShortGold(ns.MaxPayout(gmeta.id, gMax)), s.nonce,
@@ -1099,6 +1103,31 @@ function L:BuildHouse(p)
   self.feedText:SetTextColor(0.85, 0.85, 0.85)
 end
 
+-- Which games a seat can play at this risk: every game whose top win the seat's share
+-- covers at the smallest bet. Names the playable ones (or their top-win limit, when
+-- there are many) and what per-seat risk opens the next game.
+function L.PlayableLine(risk, cap)
+  local n, ids = ns.PlayableGames(risk, cap)
+  local total = #ns.GAME_ORDER
+  if n == total then return ("|cff40ff40All %d games playable at this bankroll.|r"):format(total) end
+  local names, topX = {}, 0
+  for _, id in ipairs(ids) do
+    names[#names + 1] = ns.GAMES[id].name
+    topX = math.max(topX, ns.Game(id).MAX_WIN_X or 0)
+  end
+  -- the next game to open: the shut one with the smallest top win
+  local nextId, nextX
+  for _, id in ipairs(ns.GAME_ORDER) do
+    local X = ns.Game(id).MAX_WIN_X or ns.REF_X
+    if ns.GameMaxBet(id, risk, cap) < ns.BET_LADDER[1] and (not nextX or X < nextX) then nextId, nextX = id, X end
+  end
+  local more = nextId and (" |cffaaaaaaNext: %s (%dx) at %s per seat.|r"):format(ns.GAMES[nextId].name, nextX,
+    ns.Money((nextX - 1) * ns.BET_LADDER[1], true)) or ""
+  if n == 0 then return "|cffff4040No games playable: your bankroll can't cover any top win at the smallest bet.|r" .. more end
+  local which = n <= 5 and table.concat(names, ", ") or ("every game paying up to " .. topX .. "x")
+  return ("|cffffd100%d of %d games playable:|r %s.%s"):format(n, total, which, more)
+end
+
 function L:RefreshHouse()
   local hs = house()
   local open = hs.open and ns.db.allowHosting
@@ -1107,16 +1136,20 @@ function L:RefreshHouse()
   local owed, risk = ns.HouseOwed(hs), ns.HouseRiskable(hs)
   local seated = ns.HouseSeated(hs)
   local gold = GetMoney()
-  local base = ns.HouseMaxBet(hs, { seated = seated > 0 })
-  local topPay = ns.HouseTopPayout(base, hs.maxBetCap)
+  local seatRisk = ns.HouseSeatRisk(hs, { seated = seated > 0 })
+  local topPay = ns.HouseTopPayout(seatRisk, hs.maxBetCap)
+  local biggest, bigGame = ns.BiggestMaxBet(seatRisk, hs.maxBetCap)
+  local capped = (hs.maxBetCap or 0) > 0 and biggest >= hs.maxBetCap
   self.money:SetText(("|cffe0b75aYour gold|r  %s      |cffe0b75aOwed to players|r  %s |cffaaaaaa(never risked)|r\n"
-    .. "|cffe0b75aBankroll at risk|r  %s%s      |cffe0b75aSeats|r  %d / %d\n"
-    .. "|cffe0b75aMax bet per seat|r  %s%s      |cffe0b75aBiggest payout|r  %s |cffaaaaaa(any machine's top win at its max bet)|r"):format(
+    .. "|cffe0b75aBankroll at risk|r  %s%s      |cffe0b75aSeats|r  %d / %d      |cffe0b75aPer seat|r  %s\n"
+    .. "|cffe0b75aBiggest max bet|r  %s %s      |cffe0b75aBiggest payout|r  %s"):format(
     money(gold), money(owed), money(risk), (hs.bankroll or 0) > 0 and (" |cffaaaaaa(limit " .. ns.Money(hs.bankroll, true) .. ")|r") or "",
-    seated, hs.seats, money(ns.GameMaxBet("kettles", base, hs.maxBetCap)),
-    (hs.maxBetCap or 0) > 0 and " |cffaaaaaa(your cap)|r" or " |cffaaaaaa(auto)|r",
+    seated, hs.seats, money(seatRisk),
+    money(biggest), capped and "|cffaaaaaa(your cap)|r" or (bigGame and ("|cffaaaaaa(" .. ns.GAMES[bigGame].name .. ", auto)|r") or "|cffaaaaaa(auto)|r"),
     money(topPay)))
-  self.moneyWarn:SetText(gold < owed and "|cffff2020You hold less gold than you owe. Top up before anyone cashes out.|r" or "")
+  -- the short-of-gold warning wins the line below; otherwise it says which games seats can play
+  self.moneyWarn:SetText(gold < owed and "|cffff2020You hold less gold than you owe. Top up before anyone cashes out.|r"
+    or L.PlayableLine(seatRisk, hs.maxBetCap))
 
   local list = {}
   for name, a in pairs(hs.accounts) do list[#list + 1] = a end
@@ -2419,7 +2452,7 @@ function L:RefreshSettings()
   self.capStep.Update()
   do
     local hs = house()
-    local top = ns.HouseTopPayout(ns.HouseMaxBet(hs, { seated = ns.HouseSeated(hs) > 0 }), hs.maxBetCap)
+    local top = ns.HouseTopPayout(ns.HouseSeatRisk(hs, { seated = ns.HouseSeated(hs) > 0 }), hs.maxBetCap)
     self.capNote:SetText(("Biggest bet you'll take. Auto: what your bankroll covers, split between seats. Each machine's max bet is sized to its top win, so one spin pays at most |cffffd700%s|r."):format(
       ns.ShortGold(top)))
   end

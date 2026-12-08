@@ -469,7 +469,7 @@ function UI:RefreshBooty(s)
     or mode == "loaded" and "|cffff70a8ALL x6|r |cffaaaaaa80x|r"
     or "|cffff80b0RIDE THE KRAKEN|r")
   local ok = s and s.role == "player" and s.seated and s.verified and not s.pending and not busy
-    and self.auto == 0 and bet <= ns.GameMaxBet("booty", s.maxBet, s.cap)
+    and self.auto == 0 and bet <= ns.SeatGameMax(s, "booty")
   local ex = self:BootyExtra()
   local offer = player and ex ~= nil
   -- while Sloppy Seconds is on offer it takes the buys' place on the plaque

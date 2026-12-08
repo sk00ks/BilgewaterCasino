@@ -400,7 +400,7 @@ function UI:RefreshSmokywood(s)
   end
   hd.mid:SetText("|cffffd060ORNAMENTS UP TO x1024|r  |cffaaaaaa25000x max|r")
   local ok = s and s.role == "player" and s.seated and s.verified and not s.pending and not busy
-    and self.auto == 0 and bet <= ns.GameMaxBet("smokywood", s.maxBet, s.cap)
+    and self.auto == 0 and bet <= ns.SeatGameMax(s, "smokywood")
   hd.buy:SetEnabled(ok and s.balance >= G.BuyCost("buy") * bet and true or false)
   hd.buy:SetShown(not s or s.role == "player")
   hd.super:SetEnabled(ok and s.balance >= G.BuyCost("super") * bet and true or false)

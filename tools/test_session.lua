@@ -148,7 +148,7 @@ for _, v in ipairs(player.ns.GameBets("kettles", ps.betx)) do if not tooBig and 
 if ps.balance < tooBig then -- top up so only the house's limit stands in the way
   player.ns.RequestDeposit(tooBig) T.completeTrade()
 end
-ps.maxBet = 10 ^ 9 -- player's view is spoofed high; the house must still refuse
+ps.maxBet, ps.risk = 10 ^ 9, 10 ^ 9 -- player's view is spoofed high; the house must still refuse
 assert(player.ns.Spin(tooBig), "spin wasn't sent")
 pump()
 check(hs.nonce == before and not hs.pending, "house rejected a " .. player.ns.Money(tooBig, true) .. " bet over its limit")

@@ -498,7 +498,7 @@ function UI:RefreshBoar(s)
   local cost = G.BuyCost(pick)
   hd.buy.text:SetText(("BUY %dx"):format(cost))
   local ok = s and s.role == "player" and s.seated and s.verified and not s.pending and not busy
-    and self.auto == 0 and s.balance >= cost * bet and bet <= ns.GameMaxBet("boars", s.maxBet, s.cap)
+    and self.auto == 0 and s.balance >= cost * bet and bet <= ns.SeatGameMax(s, "boars")
   hd.buy:SetEnabled(ok and true or false)
   hd.buy:SetShown(not s or s.role == "player")
 end

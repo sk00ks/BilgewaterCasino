@@ -492,7 +492,7 @@ function UI:RefreshFish(s)
   hd.mid:SetText(mode == "base" and "|cffaaaaaa15000x max|r"
     or (colorText(MODE_BTN[mode].color, ("%dx"):format(cost)) .. " |cffffffff" .. ns.Money(cost * bet) .. "|r"))
   local ok = s and s.role == "player" and s.seated and s.verified and not s.pending and not busy
-    and self.auto == 0 and bet <= ns.GameMaxBet("murlocs", s.maxBet, s.cap)
+    and self.auto == 0 and bet <= ns.SeatGameMax(s, "murlocs")
   for key, btn in pairs(hd.buys) do
     btn:SetEnabled(ok and s.balance >= G.BuyCost(key) * bet and true or false)
     btn:SetShown(not s or s.role == "player")

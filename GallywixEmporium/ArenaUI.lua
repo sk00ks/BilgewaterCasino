@@ -502,7 +502,7 @@ function UI:RefreshArena(s)
   hd.mid:SetText(mode == "base" and "|cffaaaaaa15,000x max|r"
     or (colorText(MODE_COL[mode], ("%dx"):format(G.BuyCost(mode))) .. " |cffffffff" .. ns.Money(ns.SpinCost("arena", bet, false, mode)) .. "|r"))
   local ok = s and s.role == "player" and s.seated and s.verified and not s.pending and not busy
-    and self.auto == 0 and bet <= ns.GameMaxBet("arena", s.maxBet, s.cap)
+    and self.auto == 0 and bet <= ns.SeatGameMax(s, "arena")
   for opt, b in pairs(hd.buys) do b:SetEnabled(ok and s.balance >= G.BuyCost(opt) * bet and true or false) end
 end
 

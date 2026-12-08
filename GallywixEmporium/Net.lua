@@ -415,7 +415,9 @@ function N.AnnounceHouse()
   if not H or not F.CanSign() then return end
   if ns.db.allowHosting and H.open then
     local free = math.max(0, (H.seats or 4) - ns.HouseSeated(H))
-    local body = table.concat({ free, ns.HouseMaxBet(H, { seated = false }), table.concat(ns.GAME_ORDER, ","), H.maxBetCap or 0 }, "~")
+    local who = { seated = false }
+    -- base (builds before 0.18.5 read only that), then the seat risk every game sizes its max bet from
+    local body = table.concat({ free, ns.HouseMaxBet(H, who), table.concat(ns.GAME_ORDER, ","), H.maxBetCap or 0, ns.HouseSeatRisk(H, who) }, "~")
     announcedOpen = true
     return N.Publish("host", body, N.HOST_TTL)
   elseif announcedOpen then
@@ -431,8 +433,9 @@ N.kinds.host = function(r)
     local h = ns.hostsFound[r.origin]
     if h and h.net then ns.hostsFound[r.origin] = nil end
   else
-    local free, maxBet, games, cap = strsplit("~", r.body)
-    ns.hostsFound[r.origin] = { free = tonumber(free) or 0, maxBet = tonumber(maxBet) or 0, games = games or "",
+    local free, maxBet, games, cap, risk = strsplit("~", r.body)
+    maxBet = tonumber(maxBet) or 0
+    ns.hostsFound[r.origin] = { free = tonumber(free) or 0, maxBet = maxBet, risk = tonumber(risk) or ns.RiskFromBase(maxBet), games = games or "",
       cap = tonumber(cap) or 0, seen = GetTime(), net = true, exp = r.exp }
   end
   ns.Fire("HOSTS_CHANGED")

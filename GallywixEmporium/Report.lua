@@ -50,9 +50,9 @@ function ns.BugReport(note)
   local db = ns.db or {}
   local s = db.session
   if s then
-    add("table: %s %s, seat %s, balance %s, max bet %s, spin #%s", s.practice and "practice" or "real",
+    add("table: %s %s, seat %s, balance %s, seat risk %s, spin #%s", s.practice and "practice" or "real",
       s.practice and "" or ("at " .. ns.ShortName(s.partner or "?")), s.seated and "yes" or "no",
-      ns.Money and ns.Money(s.balance or 0, true) or tostring(s.balance), ns.Money and ns.Money(s.maxBet or 0, true) or tostring(s.maxBet),
+      ns.Money and ns.Money(s.balance or 0, true) or tostring(s.balance), ns.Money and ns.SeatRisk and ns.Money(ns.SeatRisk(s), true) or tostring(s.maxBet),
       tostring(s.nonce or "?"))
   else
     add("table: not seated")

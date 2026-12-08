@@ -12,7 +12,7 @@ anything odd (see "Something broke?" below).
 3. On the character screen, open **AddOns** and make sure **Gallywix's Emporium** is ticked. If it says "out of date", tick **Load out of date AddOns**.
 
 Everyone at a table needs **the same build**. Type `/gallywix version`: it should match the
-host's (for this weekend, `v0.18.4`). Older builds can't reach anyone on WoW: Forever (they whisper names the server doesn't know), so both of you need v0.18.4. If a house turns you away for a "different build",
+host's (for this weekend, `v0.18.5`). Older builds can't reach anyone on WoW: Forever (they whisper names the server doesn't know), so both of you need v0.18.5. If a house turns you away for a "different build",
 grab the latest zip.
 
 ## 2. Try it with pretend gold first

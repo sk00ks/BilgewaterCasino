@@ -138,7 +138,7 @@ local levelsFor = ns.LevelsFor
 -- game: which machine (its top win and stake range matter); defaults to the first game.
 function ns.AllowedBets(s, game, opt)
   game = ns.IsGame(game) and game or ns.GAME_ORDER[1]
-  local maxBet = math.min(ns.MaxBetFor(game, opt, ns.GameMaxBet(game, s.maxBet, s.cap)), s.balance or 0)
+  local maxBet = math.min(ns.MaxBetFor(game, opt, ns.SeatGameMax(s, game)), s.balance or 0)
   local list = {}
   local bets = ns.BET_LADDER
   for i = 1, #bets do
@@ -243,8 +243,8 @@ function ns.Spin(bet, game, buy, opt)
   if not cost then return false, "this game has no feature buy" end
   if cost > s.balance then return false, "not enough balance for that" end
   if not ns.IsBet(bet) then return false, "that isn't a stake on the table" end
-  if bet > ns.GameMaxBet(game, s.maxBet, s.cap) then return false, "bet too high for this house" end
-  if bet > ns.MaxBetFor(game, opt, ns.GameMaxBet(game, s.maxBet, s.cap)) then
+  if bet > ns.SeatGameMax(s, game) then return false, "bet too high for this house" end
+  if bet > ns.MaxBetFor(game, opt, ns.SeatGameMax(s, game)) then
     return false, "those chips could win more than this house covers: lower the bet or take some chips off"
   end
   local secret = F.NewSecret()
@@ -363,7 +363,7 @@ local function hostStat(host)
 end
 ns.HostStat = hostStat
 
-function playerHandlers.ACC(s, head, maxBet, balance, nonce, cap, lh, lc)
+function playerHandlers.ACC(s, head, maxBet, balance, nonce, cap, lh, lc, risk)
   if not s.practice then hostStat(s.partner) end
   s.cap = tonumber(cap) or 0
   balance, nonce = tonumber(balance) or 0, tonumber(nonce) or 0
@@ -410,7 +410,8 @@ function playerHandlers.ACC(s, head, maxBet, balance, nonce, cap, lh, lc)
       s.lh, s.lc = lh, lc
     end
   end
-  s.lastHash, s.maxBet, s.balance, s.nonce = head, tonumber(maxBet) or 0, balance, nonce
+  s.lastHash, s.balance, s.nonce = head, balance, nonce
+  ns.SetSeatLimits(s, tonumber(maxBet) or 0, risk)
   s.seated, s.mismatch, s.standReason = true, nil, nil
   if not keep then s.pending = nil end
   ns.inviteTo = nil
@@ -428,7 +429,7 @@ function playerHandlers.DEC(s, reason)
   ns.Fire("SESSION_CHANGED")
 end
 
-function playerHandlers.SEED(s, n, seed, maxBet)
+function playerHandlers.SEED(s, n, seed, maxBet, risk)
   n = tonumber(n)
   local p = s.pending
   if not p and s.cancelled and s.cancelled.n == n then
@@ -483,7 +484,7 @@ function playerHandlers.SEED(s, n, seed, maxBet)
   s.nonce, s.pending = n, nil
   -- what's needed to undo this if the house says our reveal never arrived (SYNC "lost")
   s.lastSpin = { n = n, cost = p.cost, win = win, key = key, before = before, dealt = p.dealt }
-  s.maxBet = tonumber(maxBet) or s.maxBet
+  ns.SetSeatLimits(s, maxBet, risk)
   -- Outcome first, then what changed, so a glance at History shows every result; the
   -- spin number and seed (to check it by hand) come last.
   -- WIN = a profit, HIT = paid something but less than the stake, PUSH = stake back, LOSS = nothing
@@ -607,9 +608,9 @@ function playerHandlers.SIG(s, lc, sig)
   F.WhenQuiet(function() checkSig(s, lc, sig, ann) end)
 end
 
-function playerHandlers.SYNC(s, n, balance, maxBet, lh, lc, lost)
+function playerHandlers.SYNC(s, n, balance, maxBet, lh, lc, lost, risk)
   n = tonumber(n)
-  s.maxBet = tonumber(maxBet) or s.maxBet
+  ns.SetSeatLimits(s, maxBet, risk)
   if lost == "lost" then
     -- the house counted this spin as lost: our reveal never reached it (or it was bad)
     local ls, p = s.lastSpin, s.pending
@@ -699,8 +700,8 @@ function playerHandlers.BAL(s, balance, kind, amount, lh, lc)
   ns.Fire("SESSION_CHANGED")
 end
 
-function playerHandlers.LIM(s, maxBet, cap)
-  s.maxBet = tonumber(maxBet) or s.maxBet
+function playerHandlers.LIM(s, maxBet, cap, risk)
+  ns.SetSeatLimits(s, maxBet, risk)
   s.cap = tonumber(cap) or s.cap
   ns.Fire("SESSION_CHANGED")
 end
@@ -734,9 +735,11 @@ function playerHandlers.KICK(s, reason)
   ns.Fire("SESSION_CHANGED")
 end
 
-function playerHandlers.HOST(_, free, maxBet, games, cap, sender)
+function playerHandlers.HOST(_, free, maxBet, games, cap, risk, sender)
   ns.hostsFound = ns.hostsFound or {}
-  ns.hostsFound[sender] = { free = tonumber(free) or 0, maxBet = tonumber(maxBet) or 0, games = games or "", cap = tonumber(cap) or 0, seen = GetTime() }
+  maxBet = tonumber(maxBet) or 0
+  ns.hostsFound[sender] = { free = tonumber(free) or 0, maxBet = maxBet, risk = tonumber(risk) or ns.RiskFromBase(maxBet),
+    games = games or "", cap = tonumber(cap) or 0, seen = GetTime() }
   ns.Fire("HOSTS_CHANGED")
 end
 
@@ -891,7 +894,7 @@ local function onAddonMessage(prefix, text, channel, sender)
   end
   local h = playerHandlers[cmd]
   if not h then return end
-  if cmd == "HOST" then return h(nil, args[2], args[3], args[4], args[5], sender) end
+  if cmd == "HOST" then return h(nil, args[2], args[3], args[4], args[5], args[6], sender) end
   local s = S()
   if not s or s.partner ~= sender then
     -- a host we've left still tells us about payouts: the debt board keeps track

@@ -89,7 +89,7 @@ check(a.session().verified and b.session().verified, "every seed verified")
 print("5. a big bettor can't lock the others out")
 do
   local s = a.session()
-  s.maxBet = 10 ^ 9
+  s.maxBet, s.risk = 10 ^ 9, 10 ^ 9
   local before = house.acct(a).nonce
   local top = HN.GameBets("kettles", 1)
   a.ns.Spin(top[#top], "kettles")
@@ -110,7 +110,7 @@ do
   check(not b.ns.Spin(2000, "wolves"), "their client won't send 20s")
   local before = house.acct(b).nonce
   -- a spoofed client ignores the cap and the max bet the house told it; the house still refuses
-  s.cap, s.maxBet = 0, 10 ^ 9
+  s.cap, s.maxBet, s.risk = 0, 10 ^ 9, 10 ^ 9
   check(b.ns.Spin(2000, "wolves"), "a spoofed client sends 20s anyway")
   pump()
   check(house.acct(b).nonce == before and s.cap == 1000, "house refuses it and repeats its max bet")
@@ -272,7 +272,9 @@ local note = plain(house.ns.Lobby.capNote:GetText())
 check(note:find("pays at most %d"), "settings: " .. note)
 house.ns.Lobby:Show("house", true)
 local money = plain(house.ns.Lobby.money:GetText())
-check(money:find("Biggest payout"), "house page: " .. money:match("Max bet per seat.*"))
+check(money:find("Biggest payout"), "house page: " .. money:match("Biggest max bet.*"))
+local playable = plain(house.ns.Lobby.moneyWarn:GetText())
+check(playable:find("games playable"), "house page says which games are playable: " .. playable)
 house.ns.SetHouseOpen(true)
 c.ns.FindHosts()
 pump()

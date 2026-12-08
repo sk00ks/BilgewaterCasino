@@ -109,18 +109,54 @@ end
 -- The house's max-bet setting: 0 = automatic (bankroll only), or a cap in copper.
 ns.MAXBET_STEPS = { 0, 100, 500, 1000, 5000, 10000, 50000, 100000, 500000, 1000000 }
 
--- Houses report one "base" max bet per seat: the biggest bet whose REF_X win
--- they could cover. A game with a bigger (or smaller) top win scales it.
+-- Max bets are worked out per game from the gold the house can risk on one seat:
+-- a game whose top win is X pays at most X times the bet, the stake already taken,
+-- so its max bet is floor(risk / (X - 1)). The house sends that risk ("seat risk")
+-- in copper, so a 90c house still offers blackjack (8x) while a 15000x slot waits
+-- for a bigger bankroll. The house checks every bet with the same sum.
+-- Houses before 0.18.5 sent only a "base" max bet: the bet whose REF_X win they
+-- covered. It still goes out for them, and a new client falls back to it.
 ns.REF_X = 5000
-function ns.GameMaxFromBase(game, base)
+function ns.RiskFromBase(base) return (tonumber(base) or 0) * (ns.REF_X - 1) end
+function ns.GameMaxFromRisk(game, risk)
   local X = ns.Game(game).MAX_WIN_X or ns.REF_X
-  return math.floor((base or 0) * (ns.REF_X - 1) / (X - 1))
+  return math.floor((risk or 0) / (X - 1))
 end
--- Largest bet on a game: what the bankroll covers (base), never above the house's cap.
-function ns.GameMaxBet(game, base, cap)
-  local m = ns.GameMaxFromBase(game, base)
+-- Largest bet on a game: what the seat's risk covers, never above the house's cap.
+function ns.GameMaxBet(game, risk, cap)
+  local m = ns.GameMaxFromRisk(game, risk)
   if cap and cap > 0 and cap < m then m = cap end
   return m
+end
+-- A seated player's risk: what the house sent, else (an older house) its base.
+function ns.SeatRisk(s)
+  if not s then return 0 end
+  return s.risk or ns.RiskFromBase(s.maxBet)
+end
+-- Store the limits a house sent: base always, seat risk when it's a 0.18.5+ house.
+function ns.SetSeatLimits(s, base, risk)
+  s.maxBet = tonumber(base) or s.maxBet or 0
+  risk = tonumber(risk)
+  if risk then s.risk = risk else s.risk = ns.RiskFromBase(s.maxBet) end
+end
+function ns.SeatGameMax(s, game) return ns.GameMaxBet(game, ns.SeatRisk(s), s and s.cap) end
+-- Games playable at this risk: those whose max bet reaches the smallest stake.
+-- Returns how many, and the list of game ids (in lobby order).
+function ns.PlayableGames(risk, cap)
+  local ids = {}
+  for _, id in ipairs(ns.GAME_ORDER) do
+    if ns.GameMaxBet(id, risk, cap) >= ns.BET_LADDER[1] then ids[#ids + 1] = id end
+  end
+  return #ids, ids
+end
+-- The biggest max bet over all games (the lowest top win gets it), and that game.
+function ns.BiggestMaxBet(risk, cap)
+  local best, bestGame = 0, nil
+  for _, id in ipairs(ns.GAME_ORDER) do
+    local b = ns.GameMaxBet(id, risk, cap)
+    if b > best then best, bestGame = b, id end
+  end
+  return best, bestGame
 end
 
 -- The most one spin with this option can pay, x the bet. Only roulette's chips
@@ -141,12 +177,12 @@ end
 function ns.MaxPayout(game, bet)
   return math.floor((bet or 0) * (ns.Game(game).MAX_WIN_X or 0))
 end
--- The biggest single payout anywhere at a house (base max bet, cap): the game
+-- The biggest single payout anywhere at a house (seat risk, cap): the game
 -- whose max bet times its top win is largest. Returns payout, game id, that bet.
-function ns.HouseTopPayout(base, cap)
+function ns.HouseTopPayout(risk, cap)
   local best, bestGame, bestBet = 0, nil, 0
   for _, id in ipairs(ns.GAME_ORDER) do
-    local b = ns.GameMaxBet(id, base, cap)
+    local b = ns.GameMaxBet(id, risk, cap)
     local p = ns.MaxPayout(id, b)
     if p > best then best, bestGame, bestBet = p, id, b end
   end

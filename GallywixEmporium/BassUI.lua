@@ -317,7 +317,7 @@ function UI:RefreshBass(s)
   local bet = self:CurrentBet()
   hd.buy.text:SetText(("BUY %dx"):format(G.BUY_COST))
   local ok = s and s.role == "player" and s.verified and not s.pending and not self.playing and not self.awaiting
-    and self.auto == 0 and s.balance >= G.BUY_COST * bet and bet <= ns.GameMaxBet("bass", s.maxBet, s.cap)
+    and self.auto == 0 and s.balance >= G.BUY_COST * bet and bet <= ns.SeatGameMax(s, "bass")
   hd.buy:SetEnabled(ok and true or false)
   hd.buy:SetShown(not s or s.role == "player")
 end

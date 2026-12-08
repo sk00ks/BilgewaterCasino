@@ -506,7 +506,7 @@ function UI:RefreshCrew(s)
   hd.buys.bonus.text:SetText(("%s %dx"):format(best and "BEST" or "BONUS", G.BuyCost(self:CrewBuyMode("bonus"))))
   hd.buys.super.text:SetText(("%s %dx"):format(best and "BEST+" or "SUPER", G.BuyCost(self:CrewBuyMode("super"))))
   local ok = s and s.role == "player" and s.seated and s.verified and not s.pending and not busy
-    and self.auto == 0 and bet <= ns.GameMaxBet("crew", s.maxBet, s.cap)
+    and self.auto == 0 and bet <= ns.SeatGameMax(s, "crew")
   for key, b in pairs(hd.buys) do
     b:SetEnabled(ok and s.balance >= G.BuyCost(self:CrewBuyMode(key)) * bet and true or false)
     b:SetShown(not s or s.role == "player")
