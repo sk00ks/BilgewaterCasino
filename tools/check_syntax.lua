@@ -1,6 +1,16 @@
-local files = { "Core.lua", "Fair.lua", "Engine.lua", "WolfEngine.lua", "WorgenEngine.lua", "FaireEngine.lua", "BassEngine.lua", "HeistEngine.lua", "CrewEngine.lua", "AnubisEngine.lua", "BoarEngine.lua", "FishEngine.lua", "WindsEngine.lua", "TreatsEngine.lua", "WantedEngine.lua", "BootyEngine.lua", "OnyxiaEngine.lua", "KodoEngine.lua", "AzsharaEngine.lua", "VaultEngine.lua", "RouletteEngine.lua", "KenoEngine.lua", "DiceEngine.lua", "BlackjackEngine.lua", "FirelandsEngine.lua", "SmokywoodEngine.lua", "LunarEngine.lua", "PlinkoEngine.lua", "ArenaEngine.lua", "FX.lua", "Voices.lua",
-  "Session.lua", "House.lua", "Verify.lua", "Mail.lua", "UI.lua", "WolfUI.lua", "WorgenUI.lua", "FaireUI.lua", "BassUI.lua", "HeistUI.lua", "CrewUI.lua", "AnubisUI.lua", "BoarUI.lua", "FishUI.lua", "WindsUI.lua", "TreatsUI.lua", "WantedUI.lua", "BootyUI.lua", "OnyxiaUI.lua", "KodoUI.lua", "AzsharaUI.lua", "VaultUI.lua", "RouletteUI.lua", "KenoUI.lua", "DiceUI.lua", "BlackjackUI.lua", "FirelandsUI.lua", "SmokywoodUI.lua", "LunarUI.lua", "PlinkoUI.lua", "ArenaUI.lua", "Lobby.lua", "Report.lua" }
+-- Lua syntax check for every .lua file the .toc loads (issue #2: the list comes from the
+-- .toc itself, so it can't lag behind). Prints "ok  <file>" or "BAD <error>" per file.
+-- node run.js check_syntax.lua | grep -v "^ok "
+-- (fengari is Lua 5.3, so this can't catch 5.2+ syntax; AGENTS.md keeps the addon to 5.1)
+local dir = "../GallywixEmporium/"
+local toc = assert(HARNESS_READ(dir .. "GallywixEmporium.toc"), "can't read the .toc")
+local files = {}
+for line in (toc .. "\n"):gmatch("([^\n]*)\n") do
+  line = line:gsub("\r$", ""):match("^%s*(.-)%s*$")
+  if line ~= "" and not line:find("^#") and line:lower():find("%.lua$") then files[#files + 1] = (line:gsub("\\", "/")) end
+end
+if #files == 0 then print("BAD no .lua files listed in the .toc") end
 for _, f in ipairs(files) do
-  local fn, err = loadfile("../GallywixEmporium/" .. f)
+  local fn, err = loadfile(dir .. f)
   print(fn and ("ok  " .. f) or ("BAD " .. err))
 end

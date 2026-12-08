@@ -12,12 +12,13 @@ asking the owner (proposals are tracked as issues).
 ## Automatic checks (agents run these)
 
 Setup, once per clone: `cd tools && npm install` (downloads fengari; ask the owner first).
-`node run.js` exits 0 even when the Lua fails: always grep the output.
+`node run.js` exits 0 even when the Lua fails: always grep the output. It holds `string.format`'s
+`%s`/`%q` to Lua 5.1's rule (string or number only, #27), so a nil there fails in the harness too.
 
 | # | Check | Command (from `tools/`) | PASS means |
 |---|---|---|---|
 | 1 | .toc valid | `node check_toc.js` | `TOC PASSED`: every listed file exists, every `.lua` is listed, Interface/Version/SavedVariables lines well formed, every file takes the addon namespace |
-| 2 | Lua syntax | `node run.js check_syntax.lua \| grep -v "^ok "` | prints nothing. `check_toc.js` warns about files `check_syntax.lua` doesn't cover yet (#2) |
+| 2 | Lua syntax | `node run.js check_syntax.lua \| grep -v "^ok "` | prints nothing. It reads its file list from the `.toc` (#2), so every listed file is checked |
 | 2b | Lua 5.1 limits | `node check_limits.js` | `LIMITS PASSED`: no function over Lua 5.1's 60 upvalues (Fengari allows 255, so the harness can't see it; the game refuses to load the file) |
 | 3 | Tests | `node run.js test_<name>.lua > out.txt 2>&1; grep -E "LUA ERROR\|PASSED" out.txt` | a `PASSED` line, no `LUA ERROR` (`test_fair.lua`: no `LUA ERROR`) |
 | 4 | Polish audit | `node audit_polish.js` | no failures for touched games (any game, UI, skin, voice, media or Models change) |

@@ -969,6 +969,17 @@ restart is needed. Not yet seen in game.
   characters 12/s (burst 200), strangers 4/s (burst 40), 120/s shared, then a 600-message queue.
 - Docs (README, FRIENDS_GUIDE, guide HTML) describe all of this. The guide PDF needs a reprint.
 
+## 2026-12-08: harness blind spots (#2, #15, #27; harness only)
+
+- Net member list: the class colour and "Level N <class>" tooltip were always blank, because
+  `local _, class = UnitClass and UnitClass("player")` keeps only the first return value. Fixed
+  in `Community.lua C.AnnounceHere`; `test_community` checks the class token.
+- `tools/check_syntax.lua` reads its file list from the `.toc`, so the 14 files it skipped
+  (Libs, PitEngine, Models, Net, Board, Community, Keys, Sim, PitUI, Dispute, DisputeUI,
+  TradeWatch, Pit) are checked now.
+- `tools/run.js` holds `string.format`'s `%s` to Lua 5.1's rule, so a nil there fails in the
+  harness as it would in game. No suite tripped it.
+
 ## 2026-12-08: v0.19.0 released (everything since v0.18.5)
 
 The release build. `## Version: 0.19.0`. Protocol stays 8; the build fingerprint changes (the
