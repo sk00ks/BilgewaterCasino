@@ -112,6 +112,7 @@ Commands:
 | `/gallywix stats [house]`, `/gallywix safe`, `/gallywix verify [n]` | Stats; Is it safe?; check a spin again |
 | `/gallywix net`, `/gallywix chat <text>`, `/gallywix netchat on\|off`, `/gallywix mute\|unmute <name>` | Gallywix Net page; talk; net chat in your chat window; hide someone |
 | `/gallywix communities`, `/gallywix invite [code]`, `/gallywix autoinvite on\|off`, `/gallywix alts on\|off` | Communities list; share or check an invite code; auto-invite; linked characters |
+| `/gallywix rotate-key [revoke\|confirm\|cancel]` | A new signing key handed over by the old one; `revoke` if it may have leaked |
 | `/gallywix voices on\|off`, `/gallywix log`, `/gallywix version`, `/gallywix bug [what happened]` | Voices; the security log; your build; a bug report to copy |
 
 **Same build only.** A house only seats players running exactly the same build: the same
@@ -199,7 +200,10 @@ whispers; nobody can forge or alter one.
   `/gallywix chat <text>`, `/gallywix mute|unmute <name>`, or right-click a name.
 - **Your side only.** Players, houses and communities from the other faction (or another realm,
   where the client names its realm) are hidden.
-  <!-- TODO(keys-limits): once the message-limits PR merges, describe the per-sender limits here. -->
+- **Message limits.** Each client also limits how fast any one character's addon messages are handled: table
+  partners 40 a second (bursts to 400, slowed down, never dropped), characters you know 12 a
+  second, strangers 4 a second, and 120 a second for everyone but your partners together.
+  A flood from anyone but a table partner is dropped.
 - **Communities** whose names start with "Gallywix" are a directory: their online members
   become your contacts. Blizzard doesn't let addons create communities or post in them, so
   leaders are prompted to make the next one when theirs is 90% full, and share its invite
@@ -270,7 +274,24 @@ the machine with nothing staked. In chat: `/gallywix verify` (the last spin) or
 
 **Is it safe?** (in the menu, or `/gallywix safe`) says in plain words what the addon can and
 can't do with your gold, and re-checks all your kept spins house by house.
-<!-- TODO(keys-limits): once the key-rotation PR merges, describe the key warning on this page and /gallywix rotate-key (check the final command name). -->
+Its newest card, **Your signing key**, says why: your key lives in your SavedVariables file,
+which any other addon can read while WoW runs, so use only addons you trust and never share it.
+
+### Your signing key
+
+- `/gallywix rotate-key` makes a new key (once a day). It goes live after a `/reload` saves
+  it; the old key signs a handover sent to everyone you have a seat, gold or a debt with, and
+  across Gallywix Net. `/gallywix rotate-key cancel` throws a waiting key away.
+- `/gallywix rotate-key revoke` does the same at once for a key that may have leaked. Anything new
+  signed with the old key after that still shows as owed but never counts as confirmed.
+- A rotation never changes balances, debts, disputes or cash-outs, and old signatures stay valid.
+  Recent rotations show "rotated key" in host lists and on the debt board.
+- Two different handovers from one old key mean someone else has it: that character shows
+  **signing key contested** and gold with them freezes until they show their key themselves
+  (being seated, or `/gallywix rotate-key confirm`). A key change with no handover shows
+  **new key, unverified** for 30 days.
+- While WoW runs the key's seed is kept out of the saved data; it's written back at logout (a
+  crash keeps the last saved copy). New keys mix in extra randomness.
 
 ### Max payout
 

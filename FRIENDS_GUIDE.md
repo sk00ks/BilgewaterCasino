@@ -110,7 +110,13 @@ are sized so you can always pay every seat's top win.
   promises in chat don't count.
 - **Run only addons you trust alongside this one, and never share your `WTF` folder** (or its
   SavedVariables). It holds your character's signing key: whoever has it can sign as you.
-  <!-- TODO(keys-limits): once the key-rotation PR merges, add how to replace a leaked key here. -->
+  If you ever shared it, or think your key leaked, type `/gallywix rotate-key revoke` and then
+  `/reload`. Your old key hands over to a new one; your balances, debts and cash-outs stay as
+  they are. (`/gallywix rotate-key` swaps keys without the hurry, once a day.)
+- **"Signing key contested"** beside someone means two different key changes came from their
+  old key: someone else may have it. Gold with them freezes until they show you their key
+  themselves (being seated, or `/gallywix rotate-key confirm` on their side). "New key,
+  unverified" means their key changed with no handover from the old one: be careful.
 - **Linked characters are public.** If you tick Link my characters, everyone on Gallywix Net
   can see those characters belong together. Debt claims and host records travel the net too.
 - **Don't take our word for the fairness:** **History > SPIN CHECKER** re-runs any spin on
@@ -129,7 +135,6 @@ chat, and your communities. You only see players, houses and communities on your
 - **Net chat:** one line every 10 seconds each, so nobody can flood it. Long messages wrap, up
   to 480 characters (sent as up to 3 lines). Net chat also shows in your chat window:
   `/gallywix netchat off` (or the checkbox on the page) turns that off.
-  <!-- TODO(keys-limits): once the message-limits PR merges, describe any new per-sender limits here. -->
 - **Finding each other:** join a community whose name starts with **Gallywix**. The addon also
   finds addon users in your guild, group and friends list, and anyone you've played with. In a
   city, **Say hello** finds players standing near you.
