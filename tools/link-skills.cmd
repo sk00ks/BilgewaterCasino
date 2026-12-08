@@ -2,7 +2,7 @@
 rem Links the shared Matt Pocock skills into .claude\skills as directory junctions.
 rem Run from the repo root on the owner's PC:  tools\link-skills.cmd
 rem Optional: tools\link-skills.cmd "X:\other\skills\folder"
-rem Junctions only work on this PC, so .claude\skills is git-ignored (see .claude\AGENTS.md).
+rem Junctions only work on this PC, so they are git-ignored (see .claude\AGENTS.md).
 setlocal enabledelayedexpansion
 set "SRC=D:\Web Design\.agents\skills"
 if not "%~1"=="" set "SRC=%~1"
