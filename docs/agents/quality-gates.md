@@ -27,7 +27,7 @@ Setup, once per clone: `cd tools && npm install` (downloads fengari; ask the own
 
 Which tests for check 3: the quick test of each touched game (`test_<game>_quick.lua`); for
 money files (Session, House, Board, Mail, Dispute, TradeWatch, Pit, Net, Community, Verify)
-also `test_moneyflow`, `test_cashout`, `test_session`, `test_ledger`, `test_dispute`,
+also `test_moneyflow`, `test_cashout`, `test_cashreceipt`, `test_session`, `test_ledger`, `test_dispute`,
 `test_wire` (addon-message input checks); for Fair, Keys, Board or Net also `test_keys`; for Core,
 Session, Dispute, Pit, TradeWatch or Net also `test_gate` (the message gate under heavy traffic);
 `test_version_quick.lua` when Core.lua, the .toc or any engine changed. The full suite (45+ min)

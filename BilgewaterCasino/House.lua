@@ -621,6 +621,35 @@ function HH.CASH(H, name, amount, mode, id)
   changed(H)
 end
 
+-- A cash-out request that reached us over Bilgewater Net instead of a whisper: the player
+-- asked while we were offline, and their claim (signed by the player's own key, Board.lua
+-- applyClaim) carries it. Taken as if they'd sent CASH, and our signed receipt goes back
+-- both ways: a whisper, and a net record (rcpt:<player>) in case they're offline now.
+-- Old or already-closed request ids are ignored, so a replayed claim can't bring one back.
+function ns.HouseNetCash(name, amount, id)
+  local H = db()
+  if not H or H.practice then return end
+  local a = H.accounts[name]
+  amount, id = tonumber(amount), tonumber(id)
+  if not a or not amount or not id or amount <= 0 or id <= 0 then return end
+  local cr = a.cashRequest
+  if cr and cr.id == id then
+    if a.netRcpt == id then return end -- already answered on the net
+  elseif (a.cashSeq or 0) >= id then
+    return -- one we already had and closed (paid, cancelled or overtaken)
+  else
+    HH.CASH(H, name, amount, "trade", id)
+    cr = a.cashRequest
+    if not cr or cr.id ~= id then return end
+    ns.Log("Cash-out request #%d from %s reached you through Bilgewater Net (you were offline when they asked).", id, name)
+    ns.Print("%s asked to cash out %s while you were offline (it reached you through Bilgewater Net).", ns.ShortName(name), ns.Money(cr.amount))
+  end
+  if not F.CanSign() or not ns.Net then return end
+  local amt = min(cr.amount, a.balance or 0)
+  a.netRcpt = id
+  ns.Net.Publish("rcpt:" .. name, table.concat({ ("%.0f"):format(id), ("%.0f"):format(amt), F.SignHex(F.CashText(ns.Me(), name, id, amt)) }, "~"), ns.Board.RCPT_TTL)
+end
+
 -- Back online: ask everyone who holds a balance here what changed while we were away
 -- (a cash-out asked for, or cancelled). Their addons answer with CASH; bounces are quiet.
 function ns.HouseCatchUp()

@@ -39,7 +39,7 @@ run(5)
 local rq = a.db().myClaims[HOST].req
 check(rq and (rq.seenN or 0) >= 1 and rq.seen[w.name], "Wit told Sassy it has the request (" .. tostring(rq and rq.seenN) .. " so far)")
 local line = a.ns.Board.DeliveryLine(rq)
-check(line:find("seen by %d+ Bilgewater Net member") and line:find("confirmed it"), "the line reads: " .. line)
+check(line:find("seen by %d+ Bilgewater Net member") and line:find("the host received it"), "the line reads: " .. line)
 local n0 = rq.seenN
 a.db().myClaims[HOST].pubAt = 0
 a.ns.Board.CheckMyClaims()

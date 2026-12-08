@@ -37,6 +37,8 @@ B.CLAIM_TTL = 30 * 86400 -- the longest the net carries a record; renewed daily 
                          -- debt we hold never expires from our own board while something is owed.
 B.GRACE = 0              -- (was a day's "pending" notice; now none)
 B.PER_PLAYER = 10        -- claims one player can have on our board
+B.ACK_WAIT = 8           -- seconds a new cash-out request waits for the host's receipt before we warn
+B.RCPT_TTL = 7 * 86400   -- a host's receipt passed along Bilgewater Net (rcpt:<player>)
 B.stats = { claims = 0, invalid = 0, rebuttals = 0 }
 
 local function bdb()
@@ -185,8 +187,9 @@ function B.RequestCashout(host, amount, mode)
   sendReq(host, c)
   local away = s and s.partner == host and s.hostOffline
   ns.Log("Cash-out request #%d to %s: %s.", c.req.id, host, ns.Money(amount, true))
-  ns.Print("Asked %s to pay out %s by " .. (c.req.mode or "trade") .. ".%s It's on the debt board until it's paid; CANCEL takes it back.", ns.ShortName(host), ns.Money(amount),
-    away and " They're offline: it reaches them as soon as their addon is." or " Accept their trade when it opens.")
+  ns.Print("Asked %s to pay out %s by " .. (c.req.mode or "trade") .. ". It's on the debt board until it's paid; CANCEL takes it back.%s", ns.ShortName(host), ns.Money(amount),
+    away and "" or " Waiting for their addon's signed receipt...")
+  if away then B.WarnNoReceipt(host, c.req, "offline") else B.WatchReceipt(host, c.req) end
   B.CheckMyClaims()
   ns.Fire("BOARD_CHANGED", host)
   ns.Fire("SESSION_CHANGED")
@@ -205,6 +208,63 @@ function B.CancelCashout(host)
   ns.Fire("BOARD_CHANGED", host)
   ns.Fire("SESSION_CHANGED")
 end
+
+-- Receipt watch (owner, 2026-12-08): a new request either gets "the host received it"
+-- (their addon's signed CACK, B.CashAck) or, if their whisper bounces or nothing comes back
+-- within B.ACK_WAIT seconds, a warning that the host looks offline, how many Bilgewater Net
+-- members are online, and that the request goes on as soon as it can: straight to the host
+-- the moment their addon is heard from (B.Heard, CQ at their login), and along the net in our
+-- signed claim, which the host's addon also takes a request from (House.lua ns.HouseNetCash).
+-- Only a warning: nothing is blocked, and nothing but the host's signature counts as received.
+
+-- Bilgewater Net members we know to be online now (signed presence records), not counting
+-- us or "except". A guide only: one person can play several characters.
+function B.NetOnline(except)
+  local C = ns.Community
+  if not C or not C.Members then return 0 end
+  local n = 0
+  for _, m in ipairs(C.Members()) do
+    if m.name ~= ns.Me() and not (except and ns.SameName(m.name, except)) then n = n + 1 end
+  end
+  return n
+end
+
+function B.WarnNoReceipt(host, r, why)
+  if not r or r.ack or r.offTold then return end
+  r.offTold, r.hostOff = true, now()
+  local n = B.NetOnline(host)
+  ns.Log("Cash-out request #%d: no receipt from %s (%s); %d Bilgewater Net member(s) online. Kept and resent when they're heard from.", r.id, host, why, n)
+  ns.Print("|cffff8040%s hasn't received your cash-out request yet:|r %s. %d Bilgewater Net member%s online. Your request is kept and passed along the net, and it goes to %s as soon as their addon is heard from. You'll get a message when they confirm it.",
+    ns.ShortName(host), why == "offline" and "they're offline" or "no answer from their addon (offline, or it isn't running)",
+    n, n == 1 and " is" or "s are", ns.ShortName(host))
+  ns.Fire("BOARD_CHANGED", host)
+  ns.Fire("SESSION_CHANGED")
+end
+
+function B.WatchReceipt(host, r)
+  if not r then return end
+  r.waitAt = GetTime()
+  C_Timer.After(B.ACK_WAIT, function()
+    local c = mine()[host]
+    if c and c.req == r and not r.ack then B.WarnNoReceipt(host, r, "no answer") end
+  end)
+end
+
+-- Our whisper to a host bounced while a new request waits for its receipt: say so at once.
+local bounce
+ns.On("SYSTEM_MESSAGE", function(msg)
+  if type(msg) ~= "string" or not ERR_CHAT_PLAYER_NOT_FOUND_S then return end
+  bounce = bounce or ("^" .. ERR_CHAT_PLAYER_NOT_FOUND_S:gsub("([%(%)%.%%%+%-%*%?%[%]%^%$])", "%%%1"):gsub("%%%%s", "(.+)") .. "$")
+  local who = msg:match(bounce)
+  who = who and ns.FullName(who)
+  if not who or not ns.db then return end
+  for host, c in pairs(mine()) do
+    local r = c.req
+    if r and not r.ack and not r.offTold and r.waitAt and GetTime() - r.waitAt < 30 and ns.SameName(host, who) then
+      B.WarnNoReceipt(host, r, "offline")
+    end
+  end
+end)
 
 -- What we've asked this host for and not been paid yet (0 if nothing).
 function B.Requested(host)
@@ -279,6 +339,14 @@ function B.CashAck(host, id, amount, sig)
   c.req.hostSays = nil
   c.req.ack, c.req.ackAt, c.req.ackDirect = sig, now(), direct or nil
   ns.Log("%s confirmed your cash-out request #%d (%s), signed.", host, id, ns.Money(amount, true))
+  if c.req.toldAck ~= id then
+    -- once per request (a part payout's fresh receipt for the rest stays quiet)
+    c.req.toldAck = id
+    ns.Print("|cff70d070%s received your cash-out request|r for %s (their addon signed a receipt%s). Accept their trade when it opens.",
+      ns.ShortName(host), ns.Money(amount), c.req.offTold and ", now that it reached them" or "")
+  end
+  c.req.hostOff = nil
+  ns.Fire("SESSION_CHANGED")
   B.CheckMyClaims()
   ns.Fire("BOARD_CHANGED", host)
 end
@@ -408,8 +476,13 @@ local function applyClaim(r)
     claim.req, claim.reqId = math.min(math.max(req, 0), bal), reqId
     claim.acked = ack and ack ~= "" and reqId and F.VerifyHex(key, F.CashText(host, player, reqId, req), ack) or nil
   end
-  -- a claim against us gets answered even if it's an old one replayed
-  if host == ns.Me() then B.Answer(claim) end
+  -- a claim against us gets answered even if it's an old one replayed; one that carries a
+  -- cash-out request our addon never got (we were offline when they asked) brings it to
+  -- us, if it's signed by the player's own key (the net checked that: r.direct)
+  if host == ns.Me() then
+    if r.direct and req and req > 0 and reqId and reqId > 0 and ns.HouseNetCash then ns.HouseNetCash(player, req, reqId) end
+    B.Answer(claim)
+  end
   local id = player .. "/" .. host
   local old = bdb().claims[id]
   -- (one taken under a passed-on key never outranks one from the player's own key)
@@ -539,14 +612,50 @@ if ns.NetHandlers then
 end
 
 -- "seen by 80 Bilgewater Net members; the host's addon has not confirmed it"
-function B.DeliveryLine(req)
+function B.DeliveryLine(req, host)
   if not req then return "" end
   local n = req.seenN or 0
-  return ("seen by %d Bilgewater Net member%s; %s"):format(n, n == 1 and "" or "s",
-    req.ack and "|cff70d070the host's addon confirmed it (signed)|r" or "|cffffa040the host's addon has not confirmed it yet|r")
+  local state
+  if req.ack then
+    state = "|cff70d070the host received it (signed receipt)|r"
+  elseif req.hostOff then
+    local on = B.NetOnline(host)
+    state = ("|cffffa040host offline, not received yet|r (%d net member%s online; relayed when possible)"):format(on, on == 1 and "" or "s")
+  else
+    state = "|cffffa040the host hasn't confirmed receiving it yet|r"
+  end
+  return ("seen by %d Bilgewater Net member%s; %s"):format(n, n == 1 and "" or "s", state)
 end
 
--- record kinds "owed:<host>" and "paid:<player>"
+-- For the board: has the host received this claim's cash-out request? Counts only a
+-- receipt signed with the key the claim checks under, and only while that key is the
+-- host's own (not unconfirmed, not a key we never had from them): a made-up claim with
+-- its own key can't show "received".
+--   "yes" / "unchecked" (signed, key not confirmed yet) / "no" / nil (nothing asked, or
+--   an older client that doesn't send requests)
+function B.Receipt(claim, st)
+  if not claim.req or claim.req <= 0 or claim.mailed then return nil end
+  st = st or B.Status(claim)
+  if st == "settled" or st == "answered" then return nil end
+  if claim.acked then
+    if st == "unconfirmed" or st == "other key" or st == "invalid" then return "unchecked" end
+    return "yes"
+  end
+  return "no"
+end
+
+-- A host's receipt for a request it took from the net (House.lua ns.HouseNetCash), passed
+-- along in case we're offline when it whispers. Only the player it's for uses it, and only
+-- through B.CashAck, which checks the signature under the host's own key.
+--   rcpt:<player>  body id~amount~sig   (origin = the host)
+local function applyReceipt(r)
+  local player = r.kind:sub(6)
+  if player ~= ns.Me() or r.origin == player then return end
+  local id, amount, sig = strsplit("~", r.body)
+  if tonumber(id) and tonumber(amount) and sig then B.CashAck(r.origin, id, amount, sig) end
+end
+
+-- record kinds "owed:<host>", "paid:<player>" and "rcpt:<player>"
 if ns.Net then
   setmetatable(ns.Net.gate, { __index = function(_, kind)
     if type(kind) == "string" and (kind:sub(1, 5) == "owed:" or kind:sub(1, 5) == "paid:") then return gate end
@@ -555,6 +664,7 @@ if ns.Net then
     if type(kind) ~= "string" then return nil end
     if kind:sub(1, 5) == "owed:" then return applyClaim end
     if kind:sub(1, 5) == "paid:" then return applyRebuttal end
+    if kind:sub(1, 5) == "rcpt:" then return applyReceipt end
   end })
 end
 
