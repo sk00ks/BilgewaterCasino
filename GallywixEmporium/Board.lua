@@ -79,6 +79,12 @@ ns.On("HOST_SIGNED", function(s)
   B.CheckMyClaims() -- paid, part paid or mailed: the public claim follows at once
 end)
 
+-- How much of ours this host holds, by its last signed statement (0 if none).
+function B.Holds(host)
+  local c = host and mine()[host]
+  return c and (c.bal or 0) or 0
+end
+
 -- The host says it mailed us gold (BAL mpay). The board shows "mailed" with the
 -- statement from before the mail until our own mailbox has it (B.MailArrived).
 function B.NoteMailed(host, amount)

@@ -10,7 +10,7 @@ print("1. both clients take the same fingerprint")
 local fp = player.ns.BuildPrint()
 check(fp:match("^%x%x%x%x%x%x%x%x$") ~= nil, "fingerprint is 8 hex digits (" .. fp .. ", over " .. player.ns.buildBytes .. " bytes)")
 check(host.ns.BuildPrint() == fp, "host and player agree")
-check(player.ns.PROTOCOL == 7, "protocol 7")
+check(player.ns.PROTOCOL == 8, "protocol 8")
 
 print("2. a math change moves the fingerprint")
 do

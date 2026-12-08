@@ -35,6 +35,12 @@
 --   P->H MAIL|amount             I mailed you a deposit
 --   P->H LEAVE                   standing up (the account stays open)
 --   H->P KICK|reason             your seat was closed (the account stays open)
+--   P->H CHK                     balance check: what does your ledger say? (answered with BAL|bal|chk|0|lh|lc and a SIG)
+--   Money only moves on the books by agreement (owner, 2026-12-08). Before gold changes hands
+--   the giver offers it and the receiver's client accepts; a trade or mail with no accepted
+--   offer, or for another amount, is a private one and isn't booked at either table:
+--   *->* TRI|kind|amount          offer: dep (trade deposit), pay (trade payout), mdep (mail deposit), mpay (mail payout)
+--   *->* TRA|kind|amount          accepted (sent only when the receiver has a table with the giver)
 --   P->* PING                    any houses open? (guild / group only)
 --   H->P HOST|free|max|games     a house answering PING
 local ADDON, ns = ...
@@ -378,8 +384,8 @@ function playerHandlers.ACC(s, head, maxBet, balance, nonce, cap, lh, lc, risk)
     ns.Log("%s %s: host has balance %s at spin %d, you had %s at spin %d.", asked and "Rejoined" or "Re-seated without asking by",
       s.partner, ns.Money(balance, true), nonce, ns.Money(mine, true), s.nonce)
     if balance ~= mine then
-      ns.Print("|cffff4040%s's ledger says %s, yours says %s (%s%s).|r Both are in /gallywix log.", ns.ShortName(s.partner),
-        ns.Money(balance), ns.Money(mine), balance > mine and "+" or "-", ns.Money(math.abs(balance - mine)))
+      -- a seat (or reseat after a reload or relog) always takes the house's figure, and says so
+      ns.SyncAdopt(s, balance, asked and "on rejoining" or "re-seated")
       local st = not s.practice and hostStat(s.partner)
       if st and not asked then st.reseats = (st.reseats or 0) + 1 end
     end
@@ -412,7 +418,7 @@ function playerHandlers.ACC(s, head, maxBet, balance, nonce, cap, lh, lc, risk)
   end
   s.lastHash, s.balance, s.nonce = head, balance, nonce
   ns.SetSeatLimits(s, tonumber(maxBet) or 0, risk)
-  s.seated, s.mismatch, s.standReason = true, nil, nil
+  s.seated, s.mismatch, s.standReason, s.hostOffline = true, nil, nil, nil
   if not keep then s.pending = nil end
   ns.inviteTo = nil
   if not resumed then
@@ -481,6 +487,7 @@ function playerHandlers.SEED(s, n, seed, maxBet, risk)
   s.levels[key] = res.levels
   local balanceBefore = s.balance
   s.balance = s.balance - p.cost + win
+  s.localAt = GetTime()
   s.nonce, s.pending = n, nil
   -- what's needed to undo this if the house says our reveal never arrived (SYNC "lost")
   s.lastSpin = { n = n, cost = p.cost, win = win, key = key, before = before, dealt = p.dealt }
@@ -536,11 +543,94 @@ function playerHandlers.REJ(s, n, reason)
   ns.Fire("SESSION_CHANGED")
 end
 
+---------------------------------------------------------------------------
+-- Balance sync (v0.18.7). The house's ledger is the one it signs and pays from, so
+-- the balance shown here follows it. Our own count is kept as the check: when the
+-- two disagree once things are quiet (no spin in flight, no trade open), we ask the
+-- house again (CHK), and if it still disagrees we take its figure, say so loudly,
+-- and keep both in the log and on the My table page. Before this, a mismatch was
+-- printed once and the client went on showing its own number until a /reload.
+---------------------------------------------------------------------------
+ns.SYNC_SETTLE = 3      -- seconds to let messages in flight land before checking
+ns.SYNC_EVERY = 120     -- a check while seated (or stood up with gold there)
+ns.DRIFT_SHOW = 1800    -- the warning stays on the page this long
+
+local function quiet(s)
+  local c = s.cancelled
+  return not s.pending and not (c and GetTime() - (c.sent or 0) < 900) and not (ns.trade and ns.trade.partner == s.partner)
+end
+
+-- Ask the house for its figure (it answers with BAL ... chk). Not while a spin is out.
+function ns.SyncCheck(why)
+  local s = S()
+  if not s or s.practice or not quiet(s) then return false end
+  s.chkAsked = { t = GetTime(), why = why or "check", at = s.localAt or 0 }
+  send(s.partner, "CHK")
+  return true
+end
+
+-- Take the house's figure; the warning stays up and both are logged.
+local function adopt(s, bal, why)
+  local mine = s.balance
+  if bal == mine then s.mismatch = nil return end
+  s.balance = bal
+  local hs = s.hostSig
+  local signed = hs and hs.bal == bal and hs.lc == s.lc
+  s.drift = { mine = mine, host = bal, t = time(), why = why, signed = signed or nil }
+  s.drifts = s.drifts or {}
+  table.insert(s.drifts, s.drift)
+  while #s.drifts > 20 do table.remove(s.drifts, 1) end
+  s.mismatch = nil
+  local diff = bal - mine
+  ns.Print("|cffff4040Balance out of sync with %s (%s):|r their ledger says %s, this client had %s (%s%s). Now showing theirs, the one they %s. Both are in /gallywix log.",
+    ns.ShortName(s.partner), why, ns.Money(bal), ns.Money(mine), diff > 0 and "+" or "-", ns.Money(math.abs(diff)),
+    signed and "signed" or "pay from")
+  ns.Log("BALANCE SYNC with %s (%s): host ledger %s at entry %s, this client had %s. Took the host's figure.", s.partner, why,
+    ns.Money(bal, true), tostring(s.lc), ns.Money(mine, true))
+  ns.Fire("BALANCE_DRIFT", s)
+end
+ns.SyncAdopt = adopt
+
+-- The house announced a balance. If it isn't ours, look again once things settle.
 local function compare(s, balance, what)
-  if balance and balance ~= s.balance then
-    s.mismatch = balance
-    ns.Print("|cffff4040Ledger mismatch %s: host says %s, you computed %s.|r", what, ns.Money(balance), ns.Money(s.balance))
-    ns.Log("Ledger mismatch %s with %s: host %s, you %s.", what, s.partner, ns.Money(balance, true), ns.Money(s.balance, true))
+  if not balance then return end
+  s.hostView = { bal = balance, lc = s.lc, t = GetTime(), what = what }
+  if balance == s.balance then s.mismatch = nil return end
+  -- right after a spin both sides have settled the same spin and nothing else (whispers
+  -- arrive in order), unless a trade of ours is still on its way to their books
+  if what:find("^after spin") and GetTime() - (s.tradeAt or -1e9) > 10 then return adopt(s, balance, what) end
+  s.mismatch = balance -- shown as "checking" until it settles one way or the other
+  ns.Log("Balance differs %s with %s: host %s, this client %s. Checking again.", what, s.partner, ns.Money(balance, true), ns.Money(s.balance, true))
+  local token = {}
+  s.settleToken = token
+  C_Timer.After(ns.SYNC_SETTLE, function()
+    if ns.db.session ~= s or s.settleToken ~= token then return end
+    if s.mismatch and not ns.SyncCheck(what) then
+      -- busy: the next spin's SYNC or the periodic check will settle it
+    end
+  end)
+end
+
+-- The house's answer to CHK.
+local function checked(s, balance, lh, lc)
+  lc = tonumber(lc)
+  if lh and lc and s.lh then
+    if lc > s.lc then
+      ns.Log("Balance check with %s: their ledger has %d entries this client didn't see. Head now %s.", s.partner, lc - s.lc, lh)
+      s.lh, s.lc = lh, lc
+    elseif lc == s.lc and lh ~= s.lh then
+      chainFault(s, lh, lc, "on a balance check")
+    end
+  elseif lh and lc and not s.lh then
+    s.lh, s.lc = lh, lc
+  end
+  local ask = s.chkAsked
+  s.chkAsked = nil
+  -- something moved on our side since we asked: the answer may be from before it
+  if not quiet(s) or (ask and (s.localAt or 0) > ask.at) then return end
+  s.lastChecked = time()
+  if balance ~= s.balance then
+    adopt(s, balance, ask and ask.why or "check")
   else
     s.mismatch = nil
   end
@@ -588,7 +678,7 @@ local function checkSig(s, lc, sig, ann)
   local st = not s.practice and hostStat(s.partner)
   if st then st.signed = (st.signed or 0) + 1 end
   ns.Fire("HOST_SIGNED", s)
-  if ann.kind and ann.kind ~= "spin" then
+  if ann.kind and ann.kind ~= "spin" and ann.kind ~= "chk" then
     s.receipts = s.receipts or {}
     table.insert(s.receipts, { lc = lc, kind = ann.kind, bal = ann.bal, text = text, sig = sig, t = time() })
     while #s.receipts > 100 do table.remove(s.receipts, 1) end
@@ -669,6 +759,13 @@ end
 -- Money moved outside a trade we saw ourselves (mail), or a trade check.
 function playerHandlers.BAL(s, balance, kind, amount, lh, lc)
   balance, amount = tonumber(balance), tonumber(amount) or 0
+  if kind == "chk" then
+    if not balance then return end
+    checked(s, balance, lh, lc)
+    noteAnn(s, lc, lh, balance, "chk")
+    ns.Fire("SESSION_CHANGED")
+    return
+  end
   if amount ~= 0 and (kind == "dep" or kind == "pay" or kind == "mdep" or kind == "mpay" or kind == "late") then
     chainStep(s, lh, lc, "after " .. kind, kind, 0, amount, 0)
   end
@@ -726,10 +823,14 @@ end
 function playerHandlers.KICK(s, reason)
   s.seated = false
   s.standReason = reason == "idle" and "the house stood you up for being idle" or (reason and reason ~= "" and reason) or "the house closed your seat"
+  -- a spin still out when the seat closed: the house keeps it and settles it (SEED again on a
+  -- rejoin, or SYNC "lost" after ten minutes), so keep it too, to take its bet when it lands
+  local p = s.pending
+  if p and not p.seed and not p.dealt then s.cancelled = p end
   s.pending = nil
   ns.Print("%s closed your seat (%s).%s", ns.ShortName(s.partner), reason or "",
     s.balance > 0 and (" They still hold " .. ns.Money(s.balance) .. " of yours; it's in your log.") or "")
-  if s.balance <= 0 then endSession("seat closed") return end
+  if s.balance <= 0 and not s.cancelled then endSession("seat closed") return end
   -- stood up with gold there: ask for it (by mail) at once, and it goes on the debt board
   if s.cashAsked ~= s.balance then ns.RequestCashout("mail") end
   ns.Fire("SESSION_CHANGED")
@@ -756,8 +857,9 @@ function ns.RequestDeposit(copper)
     return
   end
   if copper > GetMoney() then return ns.Print("You don't have that much gold.") end
-  s.pendingDeposit = copper
-  -- say what this trade is for: if we also run a house they play at, their client can't tell otherwise
+  if copper ~= math.floor(copper) then return ns.Print("Deposits are whole coppers.") end
+  -- offer it: the house's client accepts (TRA) and only then does the trade count at either table
+  s.pendingDeposit = { amount = copper, t = GetTime() }
   send(s.partner, "TRI", "dep", copper)
   if ns.trade and ns.trade.partner == s.partner then
     SetTradeMoney(copper)
@@ -881,10 +983,9 @@ local function onAddonMessage(prefix, text, channel, sender)
   if sender == ns.Me() and channel ~= "WHISPER" then return end -- our own PING echoed back
   local args = split(text)
   local cmd = args[1]
-  if cmd == "TRI" then
-    if channel == "WHISPER" and (args[2] == "dep" or args[2] == "pay") then
-      ns.tradeIntent[sender] = { kind = args[2], amount = tonumber(args[3]) or 0, t = GetTime() }
-    end
+  if cmd == "TRI" or cmd == "TRA" then
+    if channel ~= "WHISPER" or sender == ns.Me() then return end
+    if cmd == "TRI" then ns.TradeOffer(sender, args[2], args[3]) else ns.TradeAccepted(sender, args[2], args[3]) end
     return
   end
   if ns.NetHandlers and ns.NetHandlers[cmd] then return ns.NetDeliver(sender, text, channel) end
@@ -896,6 +997,7 @@ local function onAddonMessage(prefix, text, channel, sender)
   if not h then return end
   if cmd == "HOST" then return h(nil, args[2], args[3], args[4], args[5], args[6], sender) end
   local s = S()
+  if s and s.partner == sender then s.hostOffline = nil end
   if not s or s.partner ~= sender then
     -- a host we've left still tells us about payouts: the debt board keeps track
     if (cmd == "BAL" or cmd == "SIG") and ns.Board then return ns.Board.AwayMessage(sender, cmd, args[2], args[3], args[4], args[5], args[6]) end
@@ -913,6 +1015,81 @@ end
 ---------------------------------------------------------------------------
 -- Trade helper
 ---------------------------------------------------------------------------
+
+-- Agreed transfers (owner, 2026-12-08). Gold that changes hands between two players
+-- is booked at a table only when both clients agreed on it first, over addon messages:
+-- the giver offers it (TRI|kind|amount), the receiver's client accepts (TRA|kind|amount),
+-- and the trade then has to move exactly that amount, one way, with no items. Anything
+-- else between the same two players (a gift, a sale, the wrong amount, an offer nobody
+-- accepted) is a private trade: neither table books it, and both say so.
+--   dep  player -> house, by trade       pay  house -> player, by trade
+--   mdep player -> house, by mail        mpay house -> player, by mail (Mail.lua)
+ns.AGREE_SECONDS = 300
+
+-- An agreement still in date (they're kept only for this login: a reload drops them).
+local function fresh(x) return type(x) == "table" and x.t and GetTime() - x.t < ns.AGREE_SECONDS and x or nil end
+ns.FreshAgreement = fresh
+
+-- Offers from others that we accepted: ns.tradeIntent[sender][kind] = { amount, t }
+ns.tradeIntent = {}
+local function intentOf(partner, kind)
+  local i = ns.tradeIntent[partner]
+  return i and fresh(i[kind])
+end
+ns.IntentOf = intentOf
+
+-- Does this player hold our gold at a table (or we theirs)? Only then do we take offers.
+local function myHost(name)
+  local s = S()
+  if s and not s.practice and s.partner == name then return true end
+  return ns.Board and ns.Board.Holds and ns.Board.Holds(name) or false
+end
+
+-- An offer arrived. Accept it if it's for a table we have with them.
+function ns.TradeOffer(sender, kind, amount)
+  amount = tonumber(amount)
+  -- whole coppers, below the gold cap (2^31 - 1 copper)
+  if not amount or amount <= 0 or amount ~= math.floor(amount) or amount > 2147483647 then return end
+  local ok
+  if kind == "dep" or kind == "mdep" then
+    -- a deposit at our house: they need an account here (seated, or gold with us)
+    ok = ns.HouseAccountFor(sender) ~= nil
+  elseif kind == "pay" or kind == "mpay" then
+    -- a payout from their house: we must be their player, and not be paid more than we hold
+    local s = S()
+    local held = (s and not s.practice and s.partner == sender and s.balance) or (ns.Board and ns.Board.Holds and ns.Board.Holds(sender)) or 0
+    ok = myHost(sender) and amount <= math.max(held, 0)
+    if myHost(sender) and not ok then
+      ns.Log("%s offered a %s payout of %s, more than this client says they hold (%s). Not accepted.", sender, kind == "pay" and "trade" or "mail",
+        ns.Money(amount, true), ns.Money(held, true))
+    end
+  else
+    return
+  end
+  if not ok then return end
+  ns.tradeIntent[sender] = ns.tradeIntent[sender] or {}
+  ns.tradeIntent[sender][kind] = { amount = amount, t = GetTime() }
+  send(sender, "TRA", kind, amount)
+  if ns.trade and ns.trade.partner == sender then ns.Fire("TRADE_SHOW", (kind == "dep" or kind == "mdep") and "house" or "player", sender) end
+  if kind == "mpay" then ns.Log("%s offered to mail you %s; accepted.", sender, ns.Money(amount, true)) end
+end
+
+-- Our offer was accepted.
+function ns.TradeAccepted(sender, kind, amount)
+  amount = tonumber(amount)
+  local s, H = S(), ns.db.house
+  if kind == "dep" then
+    local pd = s and s.partner == sender and fresh(s.pendingDeposit)
+    if pd and pd.amount == amount then pd.acked = true ns.Fire("SESSION_CHANGED") end
+  elseif kind == "pay" then
+    local pp = fresh(H.pendingPayout)
+    if pp and pp.name == sender and pp.amount == amount then pp.acked = true ns.Fire("HOUSE_CHANGED") end
+  elseif kind == "mpay" and ns.MailOfferAccepted then
+    ns.MailOfferAccepted(sender, amount)
+  end
+  -- the trade window's note says "accepted" now
+  if ns.trade and ns.trade.partner == sender then ns.Fire("TRADE_SHOW", kind == "dep" and "player" or "house", sender) end
+end
 
 local function unitFor(name)
   if UnitExists("target") and ns.FullName(ns.UnitFull("target")) == name then return "target" end
@@ -950,99 +1127,155 @@ local function snapshotTrade()
 end
 ns.SnapshotTrade = snapshotTrade
 
--- A trade is with our host (we're the player), or with someone who has an
--- account at our house (we're the house). Anything else is left alone.
--- What a trade partner told us their next trade is for (TRI): "dep" = they're
--- depositing at our house, "pay" = their house is paying us out.
-ns.tradeIntent = {}
-local function intentOf(partner)
-  local i = ns.tradeIntent[partner]
-  if i and GetTime() - i.t < 300 then return i.kind end
-end
-
--- Two players who each play at the other's house: one trade could be either table's.
--- Our own pending deposit or payout decides when we give gold; their TRI when we get it.
-local function mutualRole(t)
+-- The agreements that cover a trade with partner, as they stand now.
+local function agreementsWith(partner)
   local s, H = S(), ns.db.house
-  local gave = t.playerMoney > t.targetMoney
-  if gave then
-    if H.pendingPayout and H.pendingPayout.name == t.partner then return "house" end
-    if s and s.pendingDeposit then return "player" end
-  else
-    local k = intentOf(t.partner)
-    if k == "dep" then return "house" end
-    if k == "pay" then return "player" end
-  end
+  local seat = s and not s.practice and s.partner == partner and s or nil
+  local pd = seat and fresh(seat.pendingDeposit) or nil
+  local pp = fresh(H.pendingPayout)
+  if pp and pp.name ~= partner then pp = nil end
+  return seat, pd, pp, intentOf(partner, "dep"), intentOf(partner, "pay")
 end
 
 local function onTradeShow()
   local partner = ns.FullName(ns.UnitFull("NPC"))
-  local s = S()
   ns.trade = nil
-  local mutual = s and not s.practice and partner == s.partner and ns.HouseAccountFor(partner)
-  if mutual then
-    local pp = ns.db.house.pendingPayout
-    ns.trade = { partner = partner, role = "mutual", playerMoney = 0, targetMoney = 0 }
-    if s.pendingDeposit then SetTradeMoney(s.pendingDeposit)
-    elseif pp and pp.name == partner then SetTradeMoney(pp.amount) end
-    ns.Fire("TRADE_SHOW", "player", partner)
-    return
-  end
-  if s and not s.practice and partner == s.partner then
-    ns.trade = { partner = partner, role = "player", playerMoney = 0, targetMoney = 0 }
-    if s.pendingDeposit then SetTradeMoney(s.pendingDeposit) end
-    ns.Fire("TRADE_SHOW", "player", partner)
-    return
-  end
+  if not partner then return end
+  local seat, pd, pp, inDep, inPay = agreementsWith(partner)
   local acct = ns.HouseAccountFor(partner)
-  if acct then
-    ns.trade = { partner = partner, role = "house", playerMoney = 0, targetMoney = 0 }
-    local pp = ns.db.house.pendingPayout
-    if pp and pp.name == partner then SetTradeMoney(pp.amount) end
-    ns.Fire("TRADE_SHOW", "house", partner)
-  end
+  if not (seat or acct or pd or pp or inDep or inPay or myHost(partner)) then return end
+  ns.trade = { partner = partner, playerMoney = 0, targetMoney = 0 }
+  if pd then SetTradeMoney(pd.amount) elseif pp then SetTradeMoney(pp.amount) end
+  ns.Fire("TRADE_SHOW", (pp or (acct and not seat)) and "house" or "player", partner)
+end
+
+-- Say plainly that a trade wasn't booked, and why.
+local function notBooked(t, why, hint)
+  ns.Log("Trade with %s NOT booked at any table (%s): you gave %s, got %s.", t.partner, why,
+    ns.Money(t.playerMoney, true), ns.Money(t.targetMoney, true))
+  ns.Print("|cffff8040That trade with %s wasn't counted at the table:|r %s. %s", ns.ShortName(t.partner), why,
+    hint or "If it was meant for the table, trade the gold back and use DEPOSIT, CASH OUT or PAY OUT, then accept the trade the addon fills in.")
+  ns.Fire("TRADE_UNBOOKED", t.partner, why)
 end
 
 local function onTradeComplete()
   local t = ns.trade
   if not t then return end
   ns.trade = nil
+  local seat, pd, pp, inDep, inPay = agreementsWith(t.partner)
+  -- every agreement with this partner is used up by the trade, booked or not
+  local s, H = S(), ns.db.house
+  if seat then seat.pendingDeposit = nil end
+  if pp then H.pendingPayout = nil end
+  ns.tradeIntent[t.partner] = nil
+  local gave, got = t.playerMoney or 0, t.targetMoney or 0
+  if gave == 0 and got == 0 then return end
+  local any = pd or pp or inDep or inPay
   if t.items then
-    ns.Log("Trade with %s had items in it: not counted as a deposit or payout.", t.partner)
-    ns.Print("That trade with %s had items in it, so it doesn't count as a deposit or payout. Trade gold on its own to move it to or from the table.",
-      ns.ShortName(t.partner))
+    if any then notBooked(t, "it had items in it", "Trade the gold on its own to move it to or from the table.")
+    else ns.Log("Trade with %s had items in it: a private trade, not booked.", t.partner) end
     return
   end
-  if t.role == "mutual" then
-    t.role = mutualRole(t)
-    ns.tradeIntent[t.partner] = nil
-    if not t.role then
-      ns.Log("Trade with %s (you play at each other's houses): %s gave, %s received. Not counted: nothing said which table it was for.",
-        t.partner, ns.Money(t.playerMoney, true), ns.Money(t.targetMoney, true))
-      ns.Print("|cffff8040That trade with %s wasn't counted at either table:|r you play at each other's houses and it wasn't started " ..
-        "with DEPOSIT, CASH OUT or the house's PAY OUT, so there's no telling which it was for. Trade the gold back, then use those buttons.",
-        ns.ShortName(t.partner))
-      local s = S()
-      if s then s.pendingDeposit = nil end
-      return
+  if gave > 0 and got > 0 then return notBooked(t, "gold went both ways in one trade") end
+  local amount = gave > 0 and gave or got
+  -- what we agreed, for gold going this way
+  local kind, agreed, acked
+  if gave > 0 then
+    if pd then kind, agreed, acked = "player dep", pd.amount, pd.acked
+    elseif pp then kind, agreed, acked = "house pay", pp.amount, pp.acked end
+  else
+    if inDep then kind, agreed, acked = "house dep", inDep.amount, true
+    elseif inPay then kind, agreed, acked = "player pay", inPay.amount, true end
+  end
+  if not kind then
+    if any or seat or ns.HouseAccountFor(t.partner) then
+      return notBooked(t, ("no %s was set up for gold going this way, so it's a private trade"):format(gave > 0 and "deposit or payout" or "deposit or payout"))
     end
-  end
-  if t.role == "house" then
-    ns.HouseTradeDone(t.partner, t.targetMoney - t.playerMoney)
     return
   end
-  local s = S()
-  if not s or s.partner ~= t.partner then return end
-  local delta = t.playerMoney - t.targetMoney
-  if delta ~= 0 then
-    s.balance = math.max(0, s.balance + delta)
-    ns.Log("Trade with %s: %s %s. Balance %s.", s.partner, delta > 0 and "deposit" or "payout",
-      ns.Money(math.abs(delta), true), ns.Money(s.balance, true))
-    ns.Print("%s %s. Balance: %s", delta > 0 and "Deposited" or "Paid out", ns.Money(math.abs(delta)), ns.Money(s.balance))
+  if not acked then
+    local who = kind == "house pay" and "the player's" or "the house's"
+    return notBooked(t, who .. " addon never accepted the offer (out of date, or not running?)",
+      kind == "house pay" and ("If you meant it as their payout, type |cffffd100/gallywix house paid " .. ns.ShortName(t.partner) .. " " .. amount .. "|r to book it by hand.") or nil)
   end
-  s.pendingDeposit = nil
+  if amount ~= agreed then
+    return notBooked(t, ("the agreed amount was %s but %s moved"):format(ns.Money(agreed), ns.Money(amount)))
+  end
+  if kind == "house dep" then return ns.HouseTradeDone(t.partner, amount) end
+  if kind == "house pay" then return ns.HouseTradeDone(t.partner, -amount) end
+  -- our own seat (or a host that still holds our gold after we left)
+  if not seat then
+    ns.Log("Trade payout of %s from %s (you'd left their table): their signed balance follows.", ns.Money(amount, true), t.partner)
+    ns.Print("%s paid you %s.", ns.ShortName(t.partner), ns.Money(amount))
+    return
+  end
+  local delta = kind == "player dep" and amount or -amount
+  seat.balance = math.max(0, seat.balance + delta)
+  seat.localAt, seat.tradeAt = GetTime(), GetTime()
+  ns.Log("Trade with %s: %s %s. Balance %s.", seat.partner, delta > 0 and "deposit" or "payout",
+    ns.Money(amount, true), ns.Money(seat.balance, true))
+  ns.Print("%s %s. Balance: %s", delta > 0 and "Deposited" or "Paid out", ns.Money(amount), ns.Money(seat.balance))
+  -- the house's BAL should say the same; ask anyway once it has had time to book it
+  C_Timer.After(5, function() if ns.db.session == seat then ns.SyncCheck("after a trade") end end)
   ns.Fire("SESSION_CHANGED")
 end
+
+-- Every two minutes: seated (or stood up with gold there), check the balance with the
+-- house; still waiting for a seat after a reload, ask again. A house that is offline
+-- (our whisper bounced) is left alone for ten minutes, so chat doesn't fill with bounces.
+ns.OFFLINE_RETRY = 600
+function ns.SyncTick()
+  local s = S()
+  if s and not s.practice and not (s.hostOffline and GetTime() - s.hostOffline < ns.OFFLINE_RETRY) then
+    s.hostOffline = nil
+    if s.seated or (s.seated == false and (s.balance or 0) > 0) then
+      ns.SyncCheck("regular check")
+    elseif s.seated == nil then
+      ns.Resume()
+    end
+  end
+  C_Timer.After(ns.SYNC_EVERY, ns.SyncTick)
+end
+
+-- Records are per character (Core.lua ns.PER_CHAR). A renamed character (same GUID, new
+-- name) takes its records along, with a warning: players know it by the old name, and
+-- its statements are signed with the name, so they should settle up under the old one.
+function ns.CheckCharacter()
+  local db = GallywixKettlesDB
+  local c = ns.CharRecord()
+  local me = ns.Me()
+  local guid = UnitGUID and UnitGUID("player")
+  if guid and c.guid == nil then
+    local empty = not c.session and not next(c.house.accounts) and not next(c.myClaims or {})
+    for name, o in pairs(db.chars or {}) do
+      if name ~= me and o.guid == guid and empty then
+        for k in pairs(ns.PER_CHAR) do c[k] = o[k] end
+        db.chars[name] = nil
+        ns.Print("|cffff8040This character was %s.|r Its house and table records came along, but players and hosts know it by the old name: settle balances with them before playing on.", name)
+        ns.Log("Renamed from %s: records moved to %s.", name, me)
+        break
+      end
+    end
+    c.guid = guid
+  end
+  for _, note in ipairs(db.charNotes or {}) do ns.Print("|cffffd040%s|r", note) ns.Log("%s", note) end
+  db.charNotes = nil
+end
+
+-- Our whisper to the house bounced: it's offline.
+local bounce
+ns.On("SYSTEM_MESSAGE", function(msg)
+  local s = S()
+  if not s or s.practice or type(msg) ~= "string" or not ERR_CHAT_PLAYER_NOT_FOUND_S then return end
+  bounce = bounce or ("^" .. ERR_CHAT_PLAYER_NOT_FOUND_S:gsub("([%(%)%.%%%+%-%*%?%[%]%^%$])", "%%%1"):gsub("%%%%s", "(.+)") .. "$")
+  local who = msg:match(bounce)
+  if who and ns.SameName(ns.FullName(who), s.partner) then
+    if not s.hostOffline then ns.Log("%s is offline (a message to them bounced).", s.partner) end
+    s.hostOffline = GetTime()
+    s.chkAsked = nil
+    ns.Fire("SESSION_CHANGED")
+  end
+end)
 
 ---------------------------------------------------------------------------
 -- Events
@@ -1068,7 +1301,9 @@ frame:SetScript("OnEvent", function(_, event, a1, a2, a3, a4)
       s.lastReveal = { n = cut.n, e = cut.secret }
       s.cancelled = nil
     end
-    if s then s.pending = nil s.seated = nil end
+    -- offers to trade or mail are for this login only; the clock below starts again
+    if s then s.pending = nil s.seated = nil s.pendingDeposit = nil s.localAt = 0 s.tradeAt = nil s.chkAsked = nil s.settleToken = nil end
+    if ns.db.house then ns.db.house.pendingPayout = nil end
     ns.Fire("LOADED")
   elseif event == "PLAYER_LOGIN" then
     -- Before v0.15.4 the addon's folder was GallywixKettles. If that old copy is still
@@ -1079,7 +1314,9 @@ frame:SetScript("OnEvent", function(_, event, a1, a2, a3, a4)
       if disable then pcall(disable, "GallywixKettles") end
       ns.Print("|cffff4040An old copy (the GallywixKettles folder) is still installed.|r It's switched off now: delete that folder from Interface\\AddOns and type /reload.")
     end
+    ns.CheckCharacter()
     C_Timer.After(5, ns.Resume)
+    C_Timer.After(ns.SYNC_EVERY, ns.SyncTick)
     ns.Fire("LOGIN")
   elseif event == "CHAT_MSG_ADDON" then
     onAddonMessage(a1, a2, a3, a4)
@@ -1183,6 +1420,11 @@ SlashCmdList.GALLYWIXKETTLES = function(input)
       local name, amt = rest:match("^paid%s+(.-)%s+(%d+)$")
       if name then ns.HouseRecordPaid(ns.FullName(name), tonumber(amt))
       else ns.Print("Usage: /gallywix house paid <name> <amount in copper>  (10000 = 1g)") end
+    elseif rest:match("^received%s") then
+      -- /gallywix house received <name> <copper>: a deposit that reached you but wasn't booked
+      local name, amt = rest:match("^received%s+(.-)%s+(%d+)$")
+      if name then ns.HouseRecordReceived(ns.FullName(name), tonumber(amt))
+      else ns.Print("Usage: /gallywix house received <name> <amount in copper>  (10000 = 1g)") end
     else ns.Fire("TOGGLE_MENU", "house") end
   elseif cmd == "payout" then
     -- names can be two words ("First Last"): the amount, if any, is the trailing number

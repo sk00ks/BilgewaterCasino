@@ -1,7 +1,7 @@
 local ADDON, ns = ...
 
 ns.PREFIX = "GWKETTLE"
-ns.PROTOCOL = 7
+ns.PROTOCOL = 8 -- 8 (v0.18.7): agreed trades and mails (TRI/TRA), balance checks (CHK). Everyone at a table needs it.
 
 -- Games. Each engine calls ns.RegisterGame(engine, meta) when it loads; the
 -- game-select window lists them in this order.
@@ -313,15 +313,14 @@ function ns.Me()
   return ns.FullName(ns.UnitFull("player"))
 end
 
-function ns.InitDB()
-  GallywixKettlesDB = GallywixKettlesDB or {}
-  local db = GallywixKettlesDB
-  db.history = db.history or {}
-  db.allowHosting = db.allowHosting ~= false
-  db.minimap = db.minimap or { angle = 200 }
-  -- The house: accounts of everyone who has played against your gold.
-  db.house = db.house or {}
-  local h = db.house
+-- Saved data is shared by every character on the WoW account (SavedVariables), but a
+-- house, a seat at someone's table, cash-outs we're owed and what we know of hosts belong
+-- to one character: an alt must never host with its main's players or cash out its main's
+-- balance (v0.18.7). They live in db.chars[name]; ns.db reads and writes them there
+-- for whoever is logged in, and everything else from the shared table.
+ns.PER_CHAR = { house = true, session = true, myClaims = true, hostStats = true }
+
+local function houseDefaults(h)
   h.accounts = h.accounts or {}
   h.seats = h.seats or 4               -- players at once
   h.bankroll = h.bankroll or 0         -- most of your own gold at risk (0 = all spare gold)
@@ -331,6 +330,66 @@ function ns.InitDB()
   h.maxBetCap = h.maxBetCap or 0       -- the house's own max bet (0 = automatic, from the bankroll)
   h.betx = nil
   h.feed = h.feed or {}
+end
+
+-- Whose are the records saved before v0.18.7 (one set for the whole account)? Every signed
+-- statement names its host and player, so the house's and the seat's say whose they are.
+local function legacyOwner(db)
+  local function field(text, i) return text and select(i, strsplit("|", text)) or nil end
+  for _, a in pairs(db.house and db.house.accounts or {}) do
+    for _, text in pairs(a.stmts or {}) do local h = field(text, 2) if h and h ~= "" then return h end end
+    if a.psig and a.psig.text then local h = field(a.psig.text, 2) if h and h ~= "" then return h end end
+  end
+  local s = db.session
+  for _, r in ipairs(s and s.receipts or {}) do local p = field(r.text, 3) if p and p ~= "" then return p end end
+end
+ns.LegacyOwner = legacyOwner
+
+-- This character's own records (made, with the old shared set moved in, the first time).
+local cMe, cRec
+local function charRec(db)
+  local me = ns.Me()
+  if not me or me == "" then me = "?" end
+  if me == cMe and cRec and db.chars and db.chars[me] == cRec then return cRec end
+  db.chars = db.chars or {}
+  local c = db.chars[me]
+  if me ~= "?" then
+    local moved
+    for k in pairs(ns.PER_CHAR) do if rawget(db, k) ~= nil then moved = true end end
+    if moved then
+      local owner = legacyOwner(db) or me
+      local o = db.chars[owner] or {}
+      db.chars[owner] = o
+      for k in pairs(ns.PER_CHAR) do
+        if o[k] == nil then o[k] = rawget(db, k) end
+        rawset(db, k, nil)
+      end
+      if owner ~= me then
+        db.charNotes = db.charNotes or {}
+        db.charNotes[#db.charNotes + 1] = ("Your house and table records were %s's: they stay with %s (log in there to use them)."):format(owner, owner)
+      end
+      c = db.chars[me]
+    end
+    -- anything parked before the name was known
+    local q = db.chars["?"]
+    if q and not c then c, db.chars["?"] = q, nil db.chars[me] = c end
+  end
+  if not c then c = {} db.chars[me] = c end
+  c.house = c.house or {}
+  houseDefaults(c.house)
+  if c.house.open == nil then c.house.open = db.allowHosting end
+  c.hostStats = c.hostStats or {}
+  cMe, cRec = me, c
+  return c
+end
+ns.CharRecord = function() return charRec(GallywixKettlesDB) end
+
+function ns.InitDB()
+  GallywixKettlesDB = GallywixKettlesDB or {}
+  local db = GallywixKettlesDB
+  db.history = db.history or {}
+  db.allowHosting = db.allowHosting ~= false
+  db.minimap = db.minimap or { angle = 200 }
   db.sessions = nil
   -- the player's own protections (all amounts in copper; 0 = off)
   db.protect = db.protect or {}
@@ -338,8 +397,12 @@ function ns.InitDB()
   p.warnAt = p.warnAt or 500 * 10000     -- warn before leaving more than this with one host
   p.newWarnAt = p.newWarnAt or 100 * 10000 -- ...or this, with a host that hasn't paid you out yet
   p.autoCashout = p.autoCashout or 0     -- ask for a payout once your balance reaches this
-  db.hostStats = db.hostStats or {}      -- hosts you've played at: first seen, deposits, payouts
-  ns.db = db
+  -- the house, the seat, our cash-out claims and host records: per character (see ns.PER_CHAR)
+  ns.db = setmetatable({}, {
+    __index = function(_, k) if ns.PER_CHAR[k] then return charRec(db)[k] end return db[k] end,
+    __newindex = function(_, k, v) if ns.PER_CHAR[k] then charRec(db)[k] = v else db[k] = v end end,
+  })
+  charRec(db)
 end
 
 ---------------------------------------------------------------------------

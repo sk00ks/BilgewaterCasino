@@ -2,7 +2,7 @@
 ## Title: Gallywix's Emporium
 ## Notes: Provably fair goblin slot machines and table games (22 slots, Roulette, Keno, Dice, Blackjack and Plinko) you play against another player's gold.
 ## Author: Gallywix Gaming Commission
-## Version: 0.18.5
+## Version: 0.18.7
 ## SavedVariables: GallywixKettlesDB
 
 Libs\sha256.lua

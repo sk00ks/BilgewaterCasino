@@ -693,3 +693,57 @@ client scaled it to every game. 90c / 4999 rounds to 0, so every game read 0c.
   needs. The host list shows "N of 27 games" instead of the 5000x max bet.
 - `tools/test_smallhouse.lua` (new): 90c house, per-game limits on both sides, a 10c blackjack
   hand, spoofed limits refused, older-house fallback, the playable line.
+
+## 2026-12-08: balances stay in sync, money moves only by agreement (v0.18.7)
+
+From the owner's first live two-player test: his client showed 1g 1s 23c at his friend's house until a
+/reload, then the right 1s 23c; his house still listed the friend with a phantom 1g "wants trade".
+The owner's rules: a trade or mail counts at a table only when both clients agreed to it first;
+anything else is a private trade. Built on v0.18.5. **Protocol 8: the whole table needs v0.18.7**
+(the fingerprint changes with it). Harness-tested only: not yet seen in game.
+
+- **Balance sync** (Session.lua `ns.SyncCheck`, `CHK`): the house's ledger is the one it signs
+  and pays from, so the player's balance follows it. When a SYNC or BAL disagrees, the client
+  waits 3 s for messages in flight, asks again (`CHK`, answered with `BAL|bal|chk|0|lh|lc` and a
+  signature), and if it still differs takes the house's figure, prints both, logs them and
+  shows "Synced N min ago: the house's ledger says X, this client had Y" on My table for 30
+  minutes (`s.drift`, last 20 in `s.drifts`). Checked on sitting down and rejoining (ACC), at
+  login (Resume), every 2 minutes while seated or stood up with gold there, and 5 s after every
+  trade. Before, a mismatch was printed once and the client kept its own number until a reload.
+  A BAL that crossed a spin in flight no longer reads as a mismatch.
+- **Agreed transfers** (Session.lua `ns.TradeOffer` / `ns.TradeAccepted`): the giver offers
+  (`TRI|kind|amount`; dep, pay, mdep, mpay) and the receiver's client accepts (`TRA`) only if it
+  has a table with the giver. A trade is booked only if it matches an accepted offer exactly,
+  one way, no items; otherwise both sides print "wasn't counted at the table" and why. The
+  house page's TRADE (PAY OUT) is an offer too: no more booking a payout the player's client
+  never agreed to. A payout trade that went through unaccepted tells the host how to book it
+  (`/gallywix house paid`). The trade window's note says "waiting for ... to accept", "accepted"
+  or "Not a table trade: it won't be counted". Offers last 5 minutes and end with a reload.
+- **Mail payouts** go out only if the player asked by mail (that amount or more) or their client
+  accepted an offer: MAIL on an unasked account sends the offer, and when it's accepted a popup
+  sends the mail (mail needs a click). An offline player who never asked gets nothing mailed.
+- **Mail collection, however it happens** (Mail.lua `review`): the inbox before and after, and
+  gold landing in the bags, decide which deposit was collected: the addon's COLLECT, the mail
+  window's Take money, Open All or another mail addon all book it. A deposit with its subject
+  changed is booked by sender and an amount the player said they mailed (`MAIL`); other gold
+  mail from a player at the house, or from your host, is flagged "isn't booked ... Check it".
+  Returned payout and deposit mails are flagged (a returned deposit leaves the "in the mail"
+  total), COD mail from table players is flagged. The mail panel says to send table gold with
+  its buttons only. Mails the addon sends carry a "please don't change this mail" line.
+- **`/gallywix house received <name> <copper>`** books by hand a deposit that reached the house
+  unbooked (the counterpart of `house paid`). Both find accounts saved under old "Name-" keys
+  or another case, refuse while a spin is in flight, and give pre-ledger accounts a chain first.
+- **Per-character records** (Core.lua `ns.PER_CHAR`): saved data is account-wide, so an alt
+  used to inherit its main's house (players, gold owed, open state), seat and claims. House,
+  seat, cash-out claims and host records now live in `db.chars[name]`; `ns.db` reads them for
+  whoever is logged in. Records from before go to the character whose signed statements they
+  hold. A renamed character (same GUID) takes its records along, with a warning.
+- **Stood up mid-spin**: the spin is kept (`s.cancelled`) and settles when the house resends its
+  seed or counts it lost, instead of being dropped (which left the player's balance a bet high).
+- **House offline**: a bounced whisper marks it ("The house is offline right now."); no more
+  checks for 10 minutes. Still "reconnecting" after a reload, the client asks for its seat
+  again every 2 minutes.
+- Seat requests: one per player per 15 s reaches the host's popup. Offers above the gold cap or
+  in fractions are ignored.
+- Tests: `tools/test_moneyflow.lua` (new, 19 cases). The harness's `completeTrade` lets the
+  offer and acceptance cross first; `c.db()`/`c.house()`/`c.session()` read the per-character view.

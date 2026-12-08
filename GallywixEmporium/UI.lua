@@ -3758,13 +3758,20 @@ local function showTradeHelper(role, partner)
   local txt
   if role == "player" then
     local s = S()
-    txt = (s and s.pendingDeposit) and ("Depositing " .. ns.Money(s.pendingDeposit) .. "\ninto the machine")
-      or "Gallywix's slots:\ncheck the gold, then accept"
+    local pd = s and ns.FreshAgreement(s.pendingDeposit)
+    local pay = s and ns.IntentOf(partner, "pay")
+    txt = pd and ("Depositing " .. ns.Money(pd.amount) .. "\n" .. (pd.acked and "|cff40ff40the house accepted|r" or "|cffffd040waiting for the house to accept|r"))
+      or pay and ("Cash-out of " .. ns.Money(pay.amount) .. "\nfrom the house. Check, then accept")
+      or "Not a table trade:\nit won't be counted"
   else
     local pp = ns.db.house.pendingPayout
     local a = ns.db.house.accounts[partner]
-    txt = (pp and pp.name == partner) and ("Paying out " .. ns.Money(pp.amount) .. "\nto " .. ns.ShortName(partner))
-      or (ns.ShortName(partner) .. " is depositing.\nBalance now " .. ns.Money(a and a.balance or 0) .. ". Check, then accept.")
+    local dep = ns.IntentOf(partner, "dep")
+    pp = ns.FreshAgreement(pp)
+    txt = (pp and pp.name == partner) and ("Paying out " .. ns.Money(pp.amount) .. " to " .. ns.ShortName(partner) .. "\n"
+        .. (pp.acked and "|cff40ff40they accepted|r" or "|cffffd040waiting for them to accept|r"))
+      or dep and (ns.ShortName(partner) .. " is depositing " .. ns.Money(dep.amount) .. ".\nBalance now " .. ns.Money(a and a.balance or 0) .. ". Check, then accept.")
+      or ("Not a table trade:\nit won't be counted")
   end
   helper.text:SetText(txt)
   helper:Show()

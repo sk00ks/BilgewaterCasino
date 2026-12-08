@@ -12,7 +12,7 @@ anything odd (see "Something broke?" below).
 3. On the character screen, open **AddOns** and make sure **Gallywix's Emporium** is ticked. If it says "out of date", tick **Load out of date AddOns**.
 
 Everyone at a table needs **the same build**. Type `/gallywix version`: it should match the
-host's (for this weekend, `v0.18.5`). Older builds can't reach anyone on WoW: Forever (they whisper names the server doesn't know), so both of you need v0.18.5. If a house turns you away for a "different build",
+host's (for this weekend, `v0.18.7`). Older builds can't reach anyone on WoW: Forever (they whisper names the server doesn't know), so both of you need v0.18.7. If a house turns you away for a "different build",
 grab the latest zip.
 
 ## 2. Try it with pretend gold first
@@ -32,6 +32,10 @@ grab the latest zip.
    filled in; you both accept.
 4. Spin. Your balance lives on the house's books, and both clients check every spin.
 5. **Cash Out** when you're done: by trade (instant) or by mail.
+
+Only gold moved with these buttons counts. Each one is agreed by both addons first, and the
+trade has to move exactly that amount. A trade you start by hand, or with a different amount, is
+a private trade and isn't on either book. The same goes for gold you mail by hand.
 
 Your max bet is whatever the house's gold can cover for the top win of the game.
 

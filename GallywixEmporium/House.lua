@@ -78,7 +78,7 @@ end
 function ns.HouseAccountFor(name)
   local H = ns.db and ns.db.house
   local a = H and name and H.accounts[name]
-  if a and (a.seated or a.balance > 0 or (H.pendingPayout and H.pendingPayout.name == name)) then return a end
+  if a and (a.seated or a.balance > 0 or (ns.FreshAgreement and ns.FreshAgreement(H.pendingPayout) and H.pendingPayout.name == name)) then return a end
   return nil
 end
 
@@ -370,6 +370,11 @@ function HH.INV(H, name, proto, nonce, n, secret, pk, ver, fp)
   if ns.HouseSeated(H) >= (H.seats or 4) then
     return send(H, name, "DEC", ("the table is full (%d seats)"):format(H.seats or 4))
   end
+  -- one seat request a player per 15 seconds: a flood of them can't bury the host in popups
+  ns.inviteAt = ns.inviteAt or {}
+  local now = GetTime()
+  if ns.inviteAt[name] and now - ns.inviteAt[name] < 15 then return end
+  ns.inviteAt[name] = now
   ns.Fire("INVITE", name)
 end
 
@@ -552,6 +557,18 @@ function HH.MAIL(H, name, amount)
   changed(H)
 end
 
+-- A player asks what our ledger says (Session.lua ns.SyncCheck). Answered with the
+-- signed figure, once every few seconds at most, and not while their spin is out.
+function HH.CHK(H, name)
+  local a = account(H, name)
+  if not a or a.pending or H.practice then return end
+  local now = GetTime()
+  if a.chkAt and now - a.chkAt < 5 then return end
+  a.chkAt = now
+  send(H, name, "BAL", a.balance, "chk", 0, a.lh, a.lc)
+  signHead(H, name, a)
+end
+
 function HH.LEAVE(H, name)
   ns.HouseUnseat(name, "stood up", H, true)
 end
@@ -572,8 +589,9 @@ function ns.HousePayout(name, amount)
   if GetMoney() < amount then
     return ns.Print("|cffff4040You don't have enough gold to pay %s.|r", ns.Money(amount))
   end
-  H.pendingPayout = { name = name, amount = amount }
-  send(H, name, "TRI", "pay", amount) -- for a player who also hosts us: this trade is our payout
+  -- offer it: it counts only once their client accepts (TRA) and the trade moves exactly this
+  H.pendingPayout = { name = name, amount = amount, t = GetTime() }
+  send(H, name, "TRI", "pay", amount)
   if ns.trade and ns.trade.partner == name then SetTradeMoney(amount) else ns.OpenTrade(name) end
 end
 
@@ -589,6 +607,10 @@ function ns.HouseTradeDone(name, delta)
     end
     local asked = delta < 0 and (a.cashRequest and "payout they asked for" or "payout the house sent unasked") or "deposit"
     if delta < 0 then a.cashRequest = nil end
+    if delta < 0 and -delta > a.balance then
+      ns.Print("|cffff8040You paid %s %s more than their balance.|r That part is a gift: it isn't on the books.", ns.ShortName(name), ns.Money(-delta - a.balance))
+      ns.Log("Overpaid %s by %s (balance was %s).", name, ns.Money(-delta - a.balance, true), ns.Money(a.balance, true))
+    end
     a.balance = max(0, a.balance + delta)
     ns.Log("Trade with %s: %s %s. Balance %s.", name, asked,
       ns.Money(math.abs(delta), true), ns.Money(a.balance, true))
@@ -642,9 +664,49 @@ end
 
 -- A payout that already happened outside the addon's view (a trade it didn't count):
 -- book it like a trade payout, signed, so the player's client agrees.
+-- The account a typed name means: exact, or by the name without its realm part
+-- (an old "Name-" key from before v0.18.2, another case) if exactly one fits.
+local function findAccount(H, name)
+  local a = name and H.accounts[name]
+  if a or not name then return name, a end
+  local base, hits = name:gsub("%-.*$", ""), {}
+  for k in pairs(H.accounts) do
+    if ns.SameName((k:gsub("%-.*$", "")), base) then hits[#hits + 1] = k end
+  end
+  if #hits == 1 then return hits[1], H.accounts[hits[1]] end
+  if #hits > 1 then ns.Print("More than one account fits %s: %s. Type the full name.", name, table.concat(hits, ", ")) return name, nil, true end
+  return name, nil
+end
+
+-- A deposit that really reached us but that the addon didn't book (a trade during a
+-- reload, gold mailed by hand that was flagged "not booked"): the host books it by hand.
+function ns.HouseRecordReceived(name, amount)
+  local H = db()
+  local n, a, many = findAccount(H, name)
+  if many then return end
+  if not a then return ns.Print("No account for %s. They need to sit down at your house first.", tostring(name)) end
+  amount = math.floor(tonumber(amount) or 0)
+  if amount <= 0 then return ns.Print("Usage: /gallywix house received <name> <amount in copper>  (10000 = 1g)") end
+  a = account(H, n)
+  a.balance = a.balance + amount
+  a.deposited = (a.deposited or 0) + amount
+  ns.Log("Recorded by hand: received %s from %s that the addon didn't count. Balance %s.", ns.Money(amount, true), n, ns.Money(a.balance, true))
+  ns.Print("Recorded: %s deposited %s. Their balance: %s", ns.ShortName(n), ns.Money(amount), ns.Money(a.balance))
+  feed(H, "%s deposited %s (recorded by hand)", ns.ShortName(n), ns.Money(amount))
+  F.LedgerAppend(a, "dep", 0, amount, 0)
+  send(H, n, "BAL", a.balance, "dep", amount, a.lh, a.lc)
+  signHead(H, n, a)
+  updateLimits(H)
+  changed(H)
+end
+
 function ns.HouseRecordPaid(name, amount)
   local H = db()
-  local a = name and H.accounts[name]
+  local n, a, many = findAccount(H, name)
+  if many then return end
+  name = n
+  if a and a.pending then return ns.Print("%s has a spin in flight. Try again in a moment.", ns.ShortName(name)) end
+  if a then a = account(H, name) end -- (an account from before chained ledgers gets its chain first)
   if not a then return ns.Print("No account for %s.", tostring(name)) end
   amount = min(amount or 0, a.balance)
   if amount <= 0 then return ns.Print("%s's balance is already 0.", ns.ShortName(name)) end

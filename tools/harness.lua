@@ -296,10 +296,11 @@ function T.newClient(name, money)
     end
   end
   c.fire("ADDON_LOADED", "GallywixEmporium")
-  c.db = function() return env.GallywixKettlesDB end
-  c.session = function() return env.GallywixKettlesDB.session end
-  c.house = function() return env.GallywixKettlesDB.house end
-  c.acct = function(other) return env.GallywixKettlesDB.house.accounts[other.name] end
+  -- ns.db: the saved data as this character sees it (house, seat and claims are per character)
+  c.db = function() return c.ns.db end
+  c.session = function() return c.ns.db.session end
+  c.house = function() return c.ns.db.house end
+  c.acct = function(other) return c.ns.db.house.accounts[other.name] end
   return c
 end
 
@@ -365,6 +366,7 @@ end
 
 function T.completeTrade()
   assert(trade, "no trade open")
+  T.pump() -- the offer and its acceptance cross before anyone clicks Accept
   local a, b = trade.a, trade.b
   a.fire("TRADE_ACCEPT_UPDATE", 1, 1) b.fire("TRADE_ACCEPT_UPDATE", 1, 1)
   a.money = a.money - a.tradeMoney + b.tradeMoney

@@ -1,0 +1,261 @@
+-- Money only moves on the books by agreement, and the player's balance can't drift
+-- from the house's ledger.  node run.js test_moneyflow.lua
+-- (v0.18.7: the owner's first live test showed 1g 1s 23c until a /reload, then 1s 23c.)
+local T = dofile("harness.lua")
+local check, pump, run = T.check, T.pump, T.run
+local GOLD = 10000
+
+local function said(c, pat)
+  for i = #c.out, 1, -1 do if tostring(c.out[i]):find(pat) then return c.out[i] end end
+end
+local function clearOut(c) c.out = {} end
+-- drop every message of one kind on its way to c, while fn runs
+local function dropping(c, verb, fn)
+  local deliver = T.deliverOne
+  T.deliverOne = function(x)
+    if x == c and x.queue and x.queue[1] and x.queue[1][2]:match("^" .. verb .. "|?") then table.remove(x.queue, 1) return true end
+    return deliver(x)
+  end
+  fn()
+  T.deliverOne = deliver
+end
+
+local host = T.newClient("Grizzle", 1000 * GOLD)
+local player = T.newClient("Pitboss", 300 * GOLD)
+host.fire("PLAYER_LOGIN") player.fire("PLAYER_LOGIN")
+T.trade(player, host)
+player.env.SlashCmdList.GALLYWIXKETTLES("play Grizzle")
+pump()
+host.ns.HouseSeat(player.name)
+pump()
+local ps, hs = player.session(), host.acct(player)
+check(ps and ps.seated and hs and hs.seated, "seated")
+
+print("1. an agreed deposit: offered, accepted, exact amount -> booked on both sides")
+player.ns.RequestDeposit(10 * GOLD)
+pump()
+check(ps.pendingDeposit and ps.pendingDeposit.acked, "the house's client accepted the 10g deposit")
+T.completeTrade()
+check(ps.balance == 10 * GOLD and hs.balance == 10 * GOLD, "both books show 10g")
+check(ps.pendingDeposit == nil, "the agreement is used up")
+
+print("2. the amount changed at the last second -> booked at neither table")
+clearOut(player) clearOut(host)
+player.ns.RequestDeposit(5 * GOLD)
+pump()
+player.env.SetTradeMoney(7 * GOLD) -- typed over in the trade window
+T.completeTrade()
+check(ps.balance == 10 * GOLD and hs.balance == 10 * GOLD, "neither side booked the 7g")
+check(said(player, "wasn't counted") and said(host, "wasn't counted"), "both are told it wasn't counted")
+
+print("3. a private trade (no DEPOSIT clicked) between a seated player and their host -> not booked")
+clearOut(player)
+player.env.InitiateTrade()
+player.env.SetTradeMoney(1 * GOLD)
+T.completeTrade()
+check(ps.balance == 10 * GOLD and hs.balance == 10 * GOLD, "the 1g gift is on neither book")
+check(said(player, "private trade"), "the player is told it was a private trade")
+
+print("4. gold traded with an item -> not booked")
+player.ns.RequestDeposit(2 * GOLD)
+pump()
+player.env.GetTradePlayerItemLink = function(i) return i == 1 and "|Hitem:2589|h[Linen Cloth]|h" or nil end
+host.env.GetTradeTargetItemLink = player.env.GetTradePlayerItemLink
+player.ns.SnapshotTrade() host.ns.SnapshotTrade()
+T.completeTrade()
+player.env.GetTradePlayerItemLink, host.env.GetTradeTargetItemLink = nil, nil
+check(ps.balance == 10 * GOLD and hs.balance == 10 * GOLD, "the purchase is on neither book")
+
+print("5. the house's PAY OUT (unasked): the player's client accepts, both book it")
+host.ns.HousePayout(player.name, 3 * GOLD)
+pump()
+check(host.house().pendingPayout and host.house().pendingPayout.acked, "the player's client accepted the 3g payout")
+T.completeTrade()
+check(ps.balance == 7 * GOLD and hs.balance == 7 * GOLD, "both books show 7g")
+
+print("6. a PAY OUT whose offer the player's client never accepted -> not booked; the host is told how to book it")
+clearOut(host)
+dropping(host, "TRA", function()
+  host.ns.HousePayout(player.name, 2 * GOLD)
+  pump()
+  T.completeTrade()
+end)
+check(hs.balance == 7 * GOLD, "the house didn't book it")
+run(10) pump()
+check(ps.balance == 7 * GOLD, "the player's client (which did hear the offer) follows the house's ledger within seconds")
+check(said(host, "never accepted") and said(host, "house paid"), "the host sees why, and /gallywix house paid")
+-- (the player really got 2g: the host books it by hand, and the player's client follows)
+host.env.SlashCmdList.GALLYWIXKETTLES("house paid pitboss 20000")
+pump() run(6) pump()
+print("      house " .. hs.balance .. " player " .. ps.balance .. " " .. tostring(said(host, "paid") ))
+check(hs.balance == 5 * GOLD and ps.balance == 5 * GOLD, "booked by hand: both books show 5g")
+
+print("7. the bug from the live test: this client booked gold the house never did")
+clearOut(player)
+ps.balance = ps.balance + 1 * GOLD -- what the mis-booked trade left behind
+run(player.ns.SYNC_EVERY + 5)
+pump()
+check(ps.balance == hs.balance, "the regular check brought it back to the house's figure: " .. player.ns.Money(ps.balance, true))
+check(ps.drift and ps.drift.mine == 6 * GOLD and ps.drift.host == 5 * GOLD, "both figures are kept")
+check(said(player, "out of sync"), "and the player is told plainly")
+player.ns.Lobby:Show("table", true)
+check(true, "My table page draws with the warning")
+
+print("8. a stale figure on a SYNC settles to the house's after a CHK")
+ps.balance = ps.balance - 123
+local b = player.ns.AllowedBets(ps, "kettles")[1]
+check(player.ns.Spin(b, "kettles", false, ""), "spin")
+pump()
+run(5)
+pump()
+check(ps.balance == hs.balance and not ps.mismatch, "settled to the house's ledger after the spin")
+
+print("9. stood up mid-spin: the spin is kept and settles when the house gives up on it")
+local b2 = player.ns.AllowedBets(ps, "kettles")[1]
+dropping(player, "SEED", function()
+  check(player.ns.Spin(b2, "kettles", false, ""), "spin sent")
+  pump()
+end)
+host.ns.HouseUnseat(player.name, "the house closed")
+pump()
+check(ps.cancelled and ps.seated == false, "the spin is kept as unsettled, not forgotten")
+run(host.ns.GIVEUP_SECONDS + 130)
+pump()
+check(ps.balance == hs.balance, "after the house counts it lost both books agree: " .. player.ns.Money(ps.balance, true))
+
+print("10. rejoining with a different figure: the house's, with the warning")
+ps.balance = ps.balance + 777
+ps.drift = nil
+player.ns.Resume()
+pump()
+host.ns.HouseSeat(player.name)
+pump()
+check(ps.balance == hs.balance and ps.drift and ps.drift.why == "on rejoining", "rejoin takes the house's figure and records it")
+
+print("11. mail payout, unasked: offered, accepted, then sent and booked")
+host.fire("MAIL_SHOW") player.fire("MAIL_SHOW")
+run(2)
+local owed = hs.balance
+check(hs.cashRequest and hs.cashRequest.mode == "mail", "(being stood up with gold there asked for it by mail)")
+hs.cashRequest = nil -- start from an unasked account
+host.ns.MailPayout(player.name, 1 * GOLD)
+pump()
+check(#player.mail == 0, "not sent yet: an offer first")
+local pop
+for _, p in ipairs(host.popups) do if p.which == "GALLYWIXKETTLES_MAIL_PAYOUT" then pop = p end end
+check(pop, "the host is asked to send it once the player accepted")
+host.env.StaticPopupDialogs.GALLYWIXKETTLES_MAIL_PAYOUT.OnAccept(nil, pop.data)
+pump()
+check(#player.mail == 1 and player.mail[1].money == 1 * GOLD, "mailed")
+check(hs.balance == owed - GOLD and ps.balance == hs.balance, "booked on both sides")
+
+print("12. mail payout to a player who is offline and never asked: nothing is sent")
+local other = T.newClient("Ghost", 10 * GOLD)
+other.fire("PLAYER_LOGIN")
+host.house().accounts[other.name] = nil
+local ga = { name = other.name, balance = 4 * GOLD, nonce = 0, levels = {}, spins = 0, wagered = 0, won = 0, deposited = 0, withdrawn = 0, created = 0 }
+host.house().accounts[other.name] = ga
+other.offline = true
+host.ns.MailPayout(other.name, 4 * GOLD)
+pump()
+check(#other.mail == 0 and ga.balance == 4 * GOLD, "no unagreed mail went out")
+other.offline = false
+
+print("13. a mail deposit collected from the normal mail window (not COLLECT)")
+host.house().autoCollect = false
+local hb = hs.balance
+player.ns.MailDeposit(2 * GOLD)
+pump()
+host.fire("MAIL_INBOX_UPDATE")
+run(1)
+check(hs.balance == hb, "not booked until the gold is taken")
+host.env.TakeInboxMoney(1) -- the Blizzard "take money" button
+run(1)
+pump()
+check(hs.balance == hb + 2 * GOLD and ps.balance == hs.balance, "booked when the gold landed: both +2g")
+
+print("14. a deposit mailed by hand with its own subject")
+hb = hs.balance
+-- the player told the house (MAIL) but typed the mail themselves
+player.ns.Send(host.name, "MAIL", 3 * GOLD)
+pump()
+host.mail[#host.mail + 1] = { sender = "Pitboss", subject = "for the slots", money = 3 * GOLD }
+host.fire("MAIL_INBOX_UPDATE")
+run(1)
+host.env.TakeInboxMoney(#host.mail)
+run(1)
+pump()
+check(hs.balance == hb + 3 * GOLD and ps.balance == hs.balance, "matched by sender and amount: booked")
+clearOut(host)
+host.mail[#host.mail + 1] = { sender = "Pitboss", subject = "lol", money = 9 * GOLD }
+host.fire("MAIL_INBOX_UPDATE")
+run(1)
+check(said(host, "isn't booked"), "gold from a player that matches nothing is flagged, not booked")
+host.env.TakeInboxMoney(#host.mail)
+run(12)
+check(hs.balance == hb + 3 * GOLD, "taking it doesn't book it")
+host.env.SlashCmdList.GALLYWIXKETTLES("house received pitboss 90000")
+pump() run(6) pump()
+check(hs.balance == hb + 12 * GOLD and ps.balance == hs.balance, "the host can book it by hand: both books +9g")
+
+print("15. a payout mail that comes back is flagged")
+clearOut(host)
+host.mail[#host.mail + 1] = { sender = "Pitboss", subject = host.ns.MAIL_PAYOUT, money = 1 * GOLD }
+host.fire("MAIL_INBOX_UPDATE")
+run(1)
+check(said(host, "came back"), "returned payout flagged")
+host.fire("MAIL_CLOSED") player.fire("MAIL_CLOSED")
+
+print("16. the phantom from the live test, and one under an old 'Name-' key")
+local H = host.house()
+H.accounts["Gob Phantom"] = { name = "Gob Phantom", balance = GOLD, nonce = 0, levels = {}, spins = 0, wagered = 0, won = 0, deposited = GOLD, withdrawn = 0,
+  created = 0, cashRequest = { amount = GOLD, mode = "trade", t = 0 } }
+host.env.SlashCmdList.GALLYWIXKETTLES("house paid gob phantom 10000")
+check(H.accounts["Gob Phantom"].balance == 0 and H.accounts["Gob Phantom"].cashRequest == nil, "the phantom 1g and its 'wants trade' are cleared")
+H.accounts["Old-"] = { name = "Old-", balance = 5000, nonce = 0, levels = {}, spins = 0, wagered = 0, won = 0, deposited = 0, withdrawn = 0, created = 0 }
+host.env.SlashCmdList.GALLYWIXKETTLES("house paid old 5000")
+check(H.accounts["Old-"].balance == 0, "an old-style 'Name-' account can be cleared by its plain name")
+
+print("17. the house goes offline: no bounce spam, it's shown")
+host.offline = true
+clearOut(player)
+run(player.ns.SYNC_EVERY + 5)
+check(ps.hostOffline, "the bounce marks the house offline")
+local sends = 0
+local rawSend = player.env.C_ChatInfo.SendAddonMessage
+player.env.C_ChatInfo.SendAddonMessage = function(p, m, ch, to) if ch == "WHISPER" then sends = sends + 1 end return rawSend(p, m, ch, to) end
+run(player.ns.SYNC_EVERY * 2)
+
+
+check(sends == 0, "no more whispers to it for ten minutes")
+host.offline = false
+
+print("18. an alt on the same WoW account doesn't get the main's house or seat")
+do
+  local env = host.env
+  local main = host.ns.Me()
+  local H0 = host.house()
+  check(next(H0.accounts) ~= nil, "the main has accounts at its house")
+  env.UnitName = function(u) if u == "player" then return "Altie" end end
+  env.UnitGUID = function(u) if u == "player" then return "Player-1-ALT" end end
+  check(host.ns.Me() ~= main, "now logged in as " .. host.ns.Me())
+  check(next(host.house().accounts) == nil and host.session() == nil, "the alt sees an empty house and no seat")
+  host.ns.SetHouseOpen(true)
+  check(env.GallywixKettlesDB.chars[main].house == H0 and next(H0.accounts) ~= nil, "the main's house is untouched")
+  host.ns.SetHouseOpen(false)
+end
+
+print("19. records saved before per-character data go to the character that signed them")
+do
+  local c = T.newClient("Legacy", 100 * GOLD)
+  local db = c.env.GallywixKettlesDB
+  local stmt = c.ns.Fair.Statement("Owner-Realm", "Guest-Realm", 3, "aa", 500)
+  db.chars = nil
+  rawset(db, "house", { accounts = { ["Guest-Realm"] = { name = "Guest-Realm", balance = 500, stmts = { [3] = stmt } } } })
+  c.ns.InitDB()
+  check(db.chars["Owner-Realm"] and db.chars["Owner-Realm"].house.accounts["Guest-Realm"], "the old house went to Owner (who signed its statements)")
+  check(next(c.house().accounts) == nil, "Legacy, logged in now, doesn't get it")
+  check(rawget(db, "house") == nil, "nothing left in the shared part")
+end
+
+print("ALL MONEYFLOW TESTS PASSED")
