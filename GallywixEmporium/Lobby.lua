@@ -2419,7 +2419,7 @@ end
 local DEBT_ROWS = 14
 local STATUS_COL = {
   unpaid = "ff4040", ["part paid"] = "ff6a40", disputed = "ffd100", pending = "ffa040",
-  unconfirmed = "c0a070", invalid = "808080", answered = "70d070", settled = "70d070", mailed = "e0c060",
+  unconfirmed = "c0a070", invalid = "808080", ["other key"] = "c08060", answered = "70d070", settled = "70d070", mailed = "e0c060",
 }
 local STATUS_TIP = {
   unpaid = "The host's own signature backs this balance, and it's still unpaid. The time is how long since the player asked to be paid.",
@@ -2429,6 +2429,7 @@ local STATUS_TIP = {
   pending = "Just reported.",
   unconfirmed = "Signed with a key we haven't had from the host directly yet. It may be fake.",
   invalid = "The signature isn't the host's real key. Someone made this up.",
+  ["other key"] = "Signed with a key we never had from the host. It could be from before the host reinstalled (ask someone who played there), or made up. Shown, not counted.",
   answered = "The player countersigned a later balance of 0: they were paid.",
   settled = "The player reported the debt paid.",
 }

@@ -218,6 +218,14 @@ function F.PinnedKey(name)
   return p.pk, not p.relayed
 end
 
+-- Was pk a key this character signed with before (one we had from them first-hand)?
+-- A host that reinstalls gets a new key; debts signed under the old one still count.
+function F.WasKey(name, pk)
+  local p = ns.db and ns.db.pins and ns.db.pins[name]
+  for _, c in ipairs(p and p.changes or {}) do if c.old == pk then return true end end
+  return false
+end
+
 function F.VerifyLink(revealed, previous)
   return type(revealed) == "string" and sha256(revealed) == previous
 end

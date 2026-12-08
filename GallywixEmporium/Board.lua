@@ -32,7 +32,8 @@ local B = {}
 ns.Board = B
 
 B.DEBT_DAYS = 0          -- an unpaid cash-out goes public at once
-B.CLAIM_TTL = 7 * 86400  -- claims live a week, renewed daily while unpaid
+B.CLAIM_TTL = 30 * 86400 -- the longest the net carries a record; renewed daily while unpaid. A
+                         -- debt we hold never expires from our own board while something is owed.
 B.GRACE = 0              -- (was a day's "pending" notice; now none)
 B.PER_PLAYER = 10        -- claims one player can have on our board
 B.stats = { claims = 0, invalid = 0, rebuttals = 0 }
@@ -378,13 +379,22 @@ local function applyClaim(r)
   -- which stays unconfirmed until the host's own key matches it
   local known, direct = F.PinnedKey(host)
   local key = direct and known or hostPk
+  local oldKey, otherKey
   if not F.VerifyHex(key, statement(host, player, lc, lh, bal), sig) then
-    B.stats.invalid = B.stats.invalid + 1
-    ns.Log("Debt board: %s's claim against %s doesn't carry %s's real signature; ignored.", player, host, host)
-    return
+    -- not under the key the host uses now. Signed under one it used before (a reinstall,
+    -- a wiped SavedVariables)? Then it still counts: resetting can't erase a debt. Under
+    -- a key we never had from the host: kept and shown, but not counted.
+    if key ~= hostPk and F.VerifyHex(hostPk, statement(host, player, lc, lh, bal), sig) then
+      if F.WasKey(host, hostPk) then oldKey = true else otherKey = true end
+      key = hostPk
+    else
+      B.stats.invalid = B.stats.invalid + 1
+      ns.Log("Debt board: %s's claim against %s doesn't carry %s's real signature; ignored.", player, host, host)
+      return
+    end
   end
   local claim = { player = player, host = host, lc = lc, lh = lh, bal = bal, sig = sig, hostPk = key,
-    asked = asked, mailed = mailed and mailed > 0 and mailed or nil, seen = now(), exp = r.exp }
+    asked = asked, mailed = mailed and mailed > 0 and mailed or nil, seen = now(), exp = r.exp, oldKey = oldKey, otherKey = otherKey }
   if req then
     -- what was asked for (never more than the signed balance), and whether the host's
     -- own key signed a receipt for exactly that request
@@ -460,8 +470,34 @@ local function applyRebuttal(r)
   ns.Fire("BOARD_CHANGED", host)
 end
 
+-- The newest statement wins across the net, not the newest publication: a claim or an
+-- answer older (by ledger entry) than one we hold isn't kept or passed on, so a player
+-- can't bring back a paid debt by publishing an old, higher statement again.
+local function gate(r)
+  local lc = tonumber((strsplit("~", r.body)))
+  if not lc then return false end
+  local id
+  if r.kind:sub(1, 5) == "owed:" then
+    id = r.origin .. "/" .. r.kind:sub(6)
+    local old = bdb().claims[id]
+    if old and old.lc > lc then
+      -- an old claim against us replayed: answer it (with the player's own later
+      -- signature) even though it isn't kept or passed on
+      if r.kind:sub(6) == ns.Me() then applyClaim(r) end
+      return false
+    end
+  else
+    id = r.kind:sub(6) .. "/" .. r.origin
+    local old = bdb().rebuttals[id] or bdb().disputes[id]
+    if old and old.lc > lc then return false end
+  end
+end
+
 -- record kinds "owed:<host>" and "paid:<player>"
 if ns.Net then
+  setmetatable(ns.Net.gate, { __index = function(_, kind)
+    if type(kind) == "string" and (kind:sub(1, 5) == "owed:" or kind:sub(1, 5) == "paid:") then return gate end
+  end })
   setmetatable(ns.Net.kinds, { __index = function(_, kind)
     if type(kind) ~= "string" then return nil end
     if kind:sub(1, 5) == "owed:" then return applyClaim end
@@ -514,7 +550,7 @@ function B.Status(claim)
   if claim.bal <= 0 then return "settled", 0 end
   -- a claim from a client with the balance/cash-out split owes only what was requested
   local owed = claim.req and math.min(claim.req, claim.bal) or claim.bal
-  if rb and rb.lc > claim.lc and rb.bal < claim.bal then
+  if rb and owed > 0 and rb.lc > claim.lc and rb.bal < claim.bal then
     -- the answer counts only under the player's own key
     local pk, direct = F.PinnedKey(claim.player)
     if direct and rb.pk == pk then
@@ -524,7 +560,10 @@ function B.Status(claim)
   end
   local known, direct = F.PinnedKey(claim.host)
   if claim.host == ns.Me() and F.CanSign() then known, direct = select(2, F.MyKey()), true end
-  if direct and known ~= claim.hostPk then return "invalid", 0 end
+  if direct and known ~= claim.hostPk then
+    -- signed with a key the host used before: the debt stands (a reset can't erase it)
+    if not F.WasKey(claim.host, claim.hostPk) then return "other key", 0 end
+  end
   if not direct then return "unconfirmed", owed end
   if claim.req and claim.req <= 0 then return "settled", 0 end -- nothing requested: nothing owed
   local dp = bdb().disputes[claim.player .. "/" .. claim.host]
@@ -538,6 +577,10 @@ end
 function B.Describe(c, st)
   st = st or B.Status(c)
   local t = now()
+  if c.hostPk and F.WasKey(c.host, c.hostPk) and st ~= "settled" and st ~= "answered" then
+    local d = B.Describe({ host = c.host, asked = c.asked, mailed = c.mailed }, st)
+    return d .. " (host changed key)"
+  end
   if st == "mailed" and c.mailed then return ("mailed %s ago, awaiting receipt"):format(B.Ago(t - c.mailed)) end
   if (st == "unpaid" or st == "part paid" or st == "disputed" or st == "unconfirmed") and c.asked and c.asked > 0 then
     return ("%s %s"):format(st, B.Ago(t - c.asked))
@@ -570,7 +613,7 @@ function B.ForHost(host)
 end
 
 -- Every claim we hold, worst first, for the lobby page.
-local RANK = { unpaid = 1, ["part paid"] = 2, disputed = 3, mailed = 4, pending = 4, unconfirmed = 5, invalid = 6, answered = 7, settled = 8 }
+local RANK = { unpaid = 1, ["part paid"] = 2, disputed = 3, mailed = 4, pending = 4, unconfirmed = 5, ["other key"] = 6, invalid = 6, answered = 7, settled = 8 }
 function B.List()
   local list = {}
   for _, c in pairs(bdb().claims) do
@@ -637,7 +680,8 @@ function B.Tidy()
   if ns.db.archive then return end -- the owner's archive keeps everything until pruned
   local t = now()
   for id, c in pairs(bdb().claims) do
-    if (c.exp or 0) < t and B.Status(c) ~= "unpaid" then bdb().claims[id] = nil end
+    local _, owed = B.Status(c)
+    if (c.exp or 0) < t and (owed or 0) <= 0 then bdb().claims[id] = nil end
   end
   for id, rb in pairs(bdb().rebuttals) do
     if t - (rb.seen or 0) > 30 * 86400 and not bdb().claims[id] then bdb().rebuttals[id] = nil end

@@ -154,7 +154,8 @@ do
   check(pk == realPk and direct, "the host's own answer replaces the fake key")
   check(not table.concat(N2.out, " "):find("different key"),"without blaming the host for changing keys")
   check(N2.db().net.records[rec.id], "the waiting record now checks out and is kept")
-  check(N2.ns.Board.Status(fc) == "invalid", "and the made-up debt shows as invalid")
+  local fst, fowed = N2.ns.Board.Status(fc)
+  check((fst == "invalid" or fst == "other key") and fowed == 0, "and the made-up debt is shown under a key the host never used, not counted (" .. fst .. ")")
 end
 
 print("ALL NET TESTS PASSED")

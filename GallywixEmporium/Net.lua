@@ -68,6 +68,10 @@ end
 N.DB = db
 
 local offline, rate, seenIds, parked, asked, pieces = {}, {}, {}, {}, {}, {}
+-- Record times (seq, exp) come from the realm server's clock, like the debt board's, so a
+-- player whose computer clock is off can't publish records that look newer or older.
+local function clock() return (GetServerTime and GetServerTime()) or time() end
+N.Clock = clock
 local pieceRate, nsAnswered, verifies = {}, {}, { t0 = 0, n = 0 }
 local outq, sending = {}, false
 
@@ -111,6 +115,7 @@ end
 -- Peers
 ---------------------------------------------------------------------------
 
+N.TRUSTED = { pin = true, house = true, host = true, club = true }
 function N.AddPeer(name, src)
   if not name or name == "" or name == ns.Me() or name == ns.PRACTICE_HOST then return end
   local peers = db().peers
@@ -118,6 +123,8 @@ function N.AddPeer(name, src)
   if not e then
     e = { src = src, added = time() }
     peers[name] = e
+  elseif N.TRUSTED[src] then
+    e.src = src -- first-hand knowledge beats having been whispered by them
   end
   e.seen = time()
 end
@@ -139,9 +146,11 @@ function N.Bootstrap()
   for name in pairs((d.house and d.house.accounts) or {}) do N.AddPeer(name, "house") end
   for name in pairs(d.hostStats or {}) do if not name:find("#", 1, true) then N.AddPeer(name, "host") end end
   if d.session and not d.session.practice then N.AddPeer(d.session.partner, "host") end
-  -- keep the list to the most recently seen
+  -- keep the list to the most recently seen; characters we know first-hand (keys from
+  -- them, our house, our hosts, our communities) always stay, so a crowd of made-up
+  -- characters whispering us can't push the real ones out
   local list = {}
-  for name, e in pairs(db().peers) do list[#list + 1] = { name, e.seen or 0 } end
+  for name, e in pairs(db().peers) do list[#list + 1] = { name, (N.TRUSTED[e.src] and 1e12 or 0) + (e.seen or 0) } end
   if #list > N.MAX_PEERS then
     table.sort(list, function(a, b) return a[2] > b[2] end)
     for i = N.MAX_PEERS + 1, #list do db().peers[list[i][1]] = nil end
@@ -151,6 +160,7 @@ end
 -- k peers to pass something to: a random pick among the most recently seen.
 local pickPeers
 function N.Out(target, msg, own) return out(target, msg, own) end
+function N.PickPeers(k, except) return pickPeers(k, except or {}) end
 function pickPeers(k, except)
   local peers, list, t = db().peers, {}, GetTime()
   for name in pairs(peers) do
@@ -160,16 +170,34 @@ function pickPeers(k, except)
   end
   table.sort(list, function(a, b) return (peers[a].seen or 0) > (peers[b].seen or 0) end)
   local picked = {}
+  -- at least a third from characters we know first-hand (key from them, our house,
+  -- our hosts, our communities), so made-up characters can't become our only links
+  local trusted = {}
+  for _, name in ipairs(list) do if N.TRUSTED[peers[name].src] then trusted[#trusted + 1] = name end end
+  for i = 1, math.min(math.ceil(k / 3), #trusted) do
+    local j = math.random(i, #trusted)
+    trusted[i], trusted[j] = trusted[j], trusted[i]
+    picked[#picked + 1] = trusted[i]
+    except[trusted[i]] = true
+  end
+  if #picked > 0 then
+    local rest = {}
+    for _, name in ipairs(list) do if not except[name] then rest[#rest + 1] = name end end
+    list = rest
+    k = k - #picked
+  end
   -- half from the most recently seen (likely online), the rest from anyone we
   -- know, so a handful of chatty characters can't become our only links
   local recent = math.ceil(k / 2)
   local pool = math.min(#list, k * 3)
+  local got = 0
   for i = 1, math.min(recent, pool) do
     local j = math.random(i, pool)
     list[i], list[j] = list[j], list[i]
     picked[#picked + 1] = list[i]
+    got = i
   end
-  for i = #picked + 1, math.min(k, #list) do
+  for i = got + 1, math.min(k, #list) do
     local j = math.random(i, #list)
     list[i], list[j] = list[j], list[i]
     picked[#picked + 1] = list[i]
@@ -190,11 +218,15 @@ local function wire(r, hops)
 end
 
 -- Keep r if it's newer than what we hold for its origin and kind.
-local function accept(r)
+-- direct: its signature checked out under a key we had from its owner first-hand. A
+-- record that only checks out under a key a third player passed on never replaces one
+-- that was checked first-hand (that key may be a fake, made to push the real one out).
+local function accept(r, direct)
   local d = db()
   local key = r.origin .. "/" .. r.kind
   local old = d.latest[key] and d.records[d.latest[key]]
   if old and old.seq >= r.seq then return false end
+  if old and old.direct and not direct then N.stats.dropped = N.stats.dropped + 1 return false end
   local gate = N.gate[r.kind]
   if gate and gate(r) == false then N.stats.dropped = N.stats.dropped + 1 return false end
   if not old and r.origin ~= ns.Me() then
@@ -203,7 +235,7 @@ local function accept(r)
     if n >= N.PER_ORIGIN then N.stats.dropped = N.stats.dropped + 1 return false end
   end
   if old then d.records[old.id] = nil end
-  d.records[r.id] = { id = r.id, origin = r.origin, kind = r.kind, seq = r.seq, exp = r.exp, body = r.body, sig = r.sig }
+  d.records[r.id] = { id = r.id, origin = r.origin, kind = r.kind, seq = r.seq, exp = r.exp, body = r.body, sig = r.sig, direct = direct or nil }
   d.latest[key] = r.id
   N.stats.accepted = N.stats.accepted + 1
   local apply = N.kinds[r.kind]
@@ -225,13 +257,13 @@ end
 function N.Publish(kind, body, ttl)
   if not F.CanSign() or body:find("|", 1, true) then return end
   local d = db()
-  local seq = math.max(time(), (d.mySeq[kind] or 0) + 1)
+  local seq = math.max(clock(), (d.mySeq[kind] or 0) + 1)
   d.mySeq[kind] = seq
   local r = { origin = ns.Me(), kind = kind, seq = seq, exp = seq + (ttl or N.HOST_TTL), body = body }
   r.sig = F.SignHex(recText(r))
   r.id = recId(r)
-  seenIds[r.id] = time()
-  accept(r)
+  seenIds[r.id] = clock()
+  accept(r, true)
   spread(r, 0, {})
   return r
 end
@@ -287,8 +319,8 @@ local function process(r, hops, sender, pk, direct)
     ns.Log("Gallywix Net: dropped a record about %s from %s with a bad signature.", r.origin, sender)
     return
   end
-  seenIds[r.id] = time()
-  if accept(r) then spread(r, hops, { [sender] = true }) end
+  seenIds[r.id] = clock()
+  if accept(r, direct) then spread(r, hops, { [sender] = true }) end
 end
 
 ---------------------------------------------------------------------------
@@ -306,7 +338,7 @@ function NH.NR(sender, hops, origin, kind, seq, exp, body, sig)
   r.id = recId(r)
   if seenIds[r.id] then N.stats.duplicates = N.stats.duplicates + 1 return end
   -- nothing from the future (it could never be replaced), nothing stale, nothing too long-lived
-  if exp < time() or exp - seq > 30 * 86400 or seq > time() + N.CLOCK_SKEW or origin == ns.Me() then return end
+  if exp < clock() or exp - seq > 30 * 86400 or seq > clock() + N.CLOCK_SKEW or origin == ns.Me() then return end
   local pk, direct = F.PinnedKey(origin)
   if not pk then
     -- we don't know this character's key yet: hold the record and ask
@@ -349,7 +381,7 @@ function NH.NS(sender, since)
   if nsAnswered[sender] and GetTime() - nsAnswered[sender] < N.NS_EVERY then return end
   nsAnswered[sender] = GetTime()
   since = tonumber(since) or 0
-  local list, t = {}, time()
+  local list, t = {}, clock()
   for _, r in pairs(db().records) do
     if r.seq > since and r.exp > t then list[#list + 1] = r end
   end
@@ -460,7 +492,7 @@ end
 ---------------------------------------------------------------------------
 
 function N.Tidy()
-  local d, t = db(), time()
+  local d, t = db(), clock()
   local count = 0
   for id, r in pairs(d.records) do
     if r.exp < t then
