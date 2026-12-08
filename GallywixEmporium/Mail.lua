@@ -214,7 +214,7 @@ function ns.ScanPayoutMail()
     -- by subject, or by any gold from that host (the subject is editable by nobody but a
     -- sender who mails by hand, so a changed one still counts as arriving)
     if sender and (subject == ns.MAIL_PAYOUT or ((money or 0) > 0 and isMyHost(sender))) then
-      local sentAt = tonumber(daysLeft) and (time() - math.max(0, 30 - daysLeft) * 86400) or nil
+      local sentAt = tonumber(daysLeft) and (ns.Board.Now() - math.max(0, 30 - daysLeft) * 86400) or nil
       ns.Board.MailArrived(sender, sentAt)
     end
   end

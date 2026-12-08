@@ -747,3 +747,16 @@ anything else is a private trade. Built on v0.18.5. **Protocol 8: the whole tabl
   in fractions are ignored.
 - Tests: `tools/test_moneyflow.lua` (new, 19 cases). The harness's `completeTrade` lets the
   offer and acceptance cross first; `c.db()`/`c.house()`/`c.session()` read the per-character view.
+
+## 2026-12-08: the money audit's leftovers (after v0.18.7, no protocol change)
+
+Harness-tested only, not seen in game. Same protocol (8) and fingerprint as v0.18.7, so it mixes with v0.18.7 at a table.
+- A trade that finishes while the HOST is mid-/reload is booked when the house comes back, if its gold moved by
+  exactly the agreed amount with the player whose trade window was open. Otherwise the host is shown the exact
+  `/gallywix house received` (or `paid`) line.
+- A trade PAY OUT waits for the house's ledger before it leaves the player's balance, so a lost acceptance no longer
+  shows a payout for a few seconds and then takes it back. My table says "waiting for the house to book it".
+- A flood of spins the house must turn down gets 8 answers per 10 seconds, not one each.
+- Debt board times (asked, mailed, ages) use the realm server's clock (GetServerTime), the same for every player,
+  not each player's own computer clock.
+- test_moneyflow: 24 cases (20-24 new).

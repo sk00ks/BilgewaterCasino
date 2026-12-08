@@ -51,6 +51,12 @@ local function mine()
   return ns.db.myClaims
 end
 
+-- Debt board times come from the realm server's clock, the same for everyone, not each
+-- player's own computer clock: a player whose clock is off would otherwise publish (and
+-- read) wrong ages. Clients without GetServerTime fall back to their own clock.
+local function now() return (GetServerTime and GetServerTime()) or time() end
+B.Now = now
+
 local function num(x) return ("%.0f"):format(tonumber(x) or 0) end
 
 -- How long, in plain words: "1 min", "5 min", "2 hours", "3 days".
@@ -74,7 +80,7 @@ ns.On("HOST_SIGNED", function(s)
   local c = mine()[s.partner] or {}
   mine()[s.partner] = c
   if c.lc and c.lc >= hs.lc then return end
-  c.lc, c.lh, c.bal, c.sig, c.hostPk, c.t = hs.lc, hs.lh, hs.bal, hs.sig, F.PinnedKey(s.partner), time()
+  c.lc, c.lh, c.bal, c.sig, c.hostPk, c.t = hs.lc, hs.lh, hs.bal, hs.sig, F.PinnedKey(s.partner), now()
   if c.bal <= 0 and not c.mailed then c.asked = nil end
   B.CheckMyClaims() -- paid, part paid or mailed: the public claim follows at once
 end)
@@ -91,10 +97,10 @@ function B.NoteMailed(host, amount)
   local c = mine()[host]
   if not c or not c.sig or (amount or 0) <= 0 then return end
   if not c.mailed then
-    c.mailed = { t = time(), amount = 0, pre = { lc = c.lc, lh = c.lh, bal = c.bal, sig = c.sig, hostPk = c.hostPk } }
+    c.mailed = { t = now(), amount = 0, pre = { lc = c.lc, lh = c.lh, bal = c.bal, sig = c.sig, hostPk = c.hostPk } }
   end
   c.mailed.amount = c.mailed.amount + amount
-  c.asked = c.asked or time()
+  c.asked = c.asked or now()
 end
 ns.On("MAIL_PAID_TO_ME", function(host, amount) B.NoteMailed(host, amount) end)
 
@@ -127,7 +133,7 @@ function B.AwayMessage(host, cmd, a1, a2, a3, a4, a5)
     if not nx or nx.lc ~= lc or (c.lc and c.lc >= lc) then return end
     local key, direct = F.PinnedKey(host)
     if not direct or not F.VerifyHex(key, F.Statement(host, ns.Me(), nx.lc, nx.lh, nx.bal), sig) then return end
-    c.lc, c.lh, c.bal, c.sig, c.hostPk, c.t, c.next = nx.lc, nx.lh, nx.bal, sig, key, time(), nil
+    c.lc, c.lh, c.bal, c.sig, c.hostPk, c.t, c.next = nx.lc, nx.lh, nx.bal, sig, key, now(), nil
     if c.bal <= 0 and not c.mailed then c.asked = nil end
     B.CheckMyClaims()
     ns.Fire("BOARD_CHANGED", host)
@@ -145,7 +151,7 @@ function B.AskPayout(host, mode)
     return ns.Print("%s doesn't hold any of your gold.", host and ns.ShortName(host) or "That host")
   end
   ns.Send(host, "CASH", c.bal, mode)
-  c.asked = c.asked or time()
+  c.asked = c.asked or now()
   ns.Print("Asked %s to %s you %s. It's on the debt board until it's paid.", ns.ShortName(host),
     mode == "mail" and "mail" or "trade", ns.Money(c.bal))
   B.CheckMyClaims()
@@ -159,7 +165,7 @@ ns.RequestCashout = function(mode)
   requestCashout(mode)
   if s and not s.practice and (s.balance or 0) > 0 then
     local c = mine()[s.partner]
-    if c and c.bal and c.bal > 0 and not c.asked then c.asked = time() end
+    if c and c.bal and c.bal > 0 and not c.asked then c.asked = now() end
     B.CheckMyClaims()
     ns.Fire("BOARD_CHANGED", s.partner)
   end
@@ -176,13 +182,13 @@ function B.PublishClaim(host, c)
   local m = c.mailed
   local st = m and m.pre or c
   if not st.sig then return end
-  c.pubLc, c.pubAt, c.pubMailed = c.lc, time(), m and m.t or nil
+  c.pubLc, c.pubAt, c.pubMailed = c.lc, now(), m and m.t or nil
   ns.Fire("BOARD_CHANGED", host)
   return ns.Net.Publish("owed:" .. host, claimBody(st, c.asked, m and m.t), B.CLAIM_TTL)
 end
 
 function B.CheckMyClaims()
-  local t = time()
+  local t = now()
   for host, c in pairs(mine()) do
     local mailedAt = c.mailed and c.mailed.t or nil
     local stale = c.pubLc ~= c.lc or c.pubMailed ~= mailedAt or not c.pubAt or t - c.pubAt > 86400
@@ -227,7 +233,7 @@ local function applyClaim(r)
     return
   end
   local claim = { player = player, host = host, lc = lc, lh = lh, bal = bal, sig = sig, hostPk = key,
-    asked = asked, mailed = mailed and mailed > 0 and mailed or nil, seen = time(), exp = r.exp }
+    asked = asked, mailed = mailed and mailed > 0 and mailed or nil, seen = now(), exp = r.exp }
   -- a claim against us gets answered even if it's an old one replayed
   if host == ns.Me() then B.Answer(claim) end
   local id = player .. "/" .. host
@@ -243,7 +249,7 @@ local function applyClaim(r)
     if n >= B.PER_PLAYER then return end
   end
   -- when we first saw this debt (kept through renewals, reset once it was paid)
-  claim.first = old and old.bal > 0 and old.first or time()
+  claim.first = old and old.bal > 0 and old.first or now()
   bdb().claims[id] = claim
   if not direct and ns.Net and ns.Net.AskKey then ns.Net.AskKey(host) end
   B.stats.claims = B.stats.claims + 1
@@ -268,7 +274,7 @@ local function applyRebuttal(r)
     end
     local old = bdb().disputes[id]
     if old and old.lc >= lc then return end
-    bdb().disputes[id] = { lc = lc, lh = lh, bal = bal, sig = sig, pk = hk, seen = time() }
+    bdb().disputes[id] = { lc = lc, lh = lh, bal = bal, sig = sig, pk = hk, seen = now() }
     if not hdirect and ns.Net and ns.Net.AskKey then ns.Net.AskKey(host) end
     if player == ns.Me() then
       local c = mine()[host]
@@ -290,7 +296,7 @@ local function applyRebuttal(r)
   end
   local old = bdb().rebuttals[id]
   if old and old.lc >= lc then return end
-  bdb().rebuttals[id] = { lc = lc, lh = lh, bal = bal, sig = sig, pk = key, seen = time() }
+  bdb().rebuttals[id] = { lc = lc, lh = lh, bal = bal, sig = sig, pk = key, seen = now() }
   if not direct and ns.Net and ns.Net.AskKey then ns.Net.AskKey(player) end
   B.stats.rebuttals = B.stats.rebuttals + 1
   ns.Fire("BOARD_CHANGED", host)
@@ -363,14 +369,14 @@ function B.Status(claim)
   local dp = bdb().disputes[claim.player .. "/" .. claim.host]
   if dp and dp.lc > claim.lc and dp.bal < claim.bal and dp.pk == known then return "disputed", claim.bal end
   if claim.mailed then return "mailed", claim.bal end
-  if time() - (claim.first or 0) < B.GRACE then return "pending", claim.bal end
+  if now() - (claim.first or 0) < B.GRACE then return "pending", claim.bal end
   return "unpaid", claim.bal
 end
 
 -- A claim's standing in words, with how long: "unpaid 5 min", "mailed 2 hours ago".
 function B.Describe(c, st)
   st = st or B.Status(c)
-  local t = time()
+  local t = now()
   if st == "mailed" and c.mailed then return ("mailed %s ago, awaiting receipt"):format(B.Ago(t - c.mailed)) end
   if (st == "unpaid" or st == "part paid" or st == "disputed" or st == "unconfirmed") and c.asked and c.asked > 0 then
     return ("%s %s"):format(st, B.Ago(t - c.asked))
@@ -393,7 +399,7 @@ function B.ForHost(host)
           mailed = mailed + 1
         else
           sum, n = sum + owed, n + 1
-          if c.asked and c.asked > 0 then oldest = math.max(oldest, time() - c.asked) end
+          if c.asked and c.asked > 0 then oldest = math.max(oldest, now() - c.asked) end
         end
       end
     end
@@ -442,7 +448,7 @@ function B.AcceptPaid(host)
   end
   if c.lc and c.lc >= dp.lc then ns.Print("Your claim against %s is already up to date.", ns.ShortName(host)) return end
   -- the host's own signed statement replaces ours, and the claim is republished with it
-  c.lc, c.lh, c.bal, c.sig, c.hostPk, c.t = dp.lc, dp.lh, dp.bal, dp.sig, dp.pk, time()
+  c.lc, c.lh, c.bal, c.sig, c.hostPk, c.t = dp.lc, dp.lh, dp.bal, dp.sig, dp.pk, now()
   if c.bal <= 0 then c.asked = nil end
   if c.pubLc then B.PublishClaim(host, c) end
   ns.Print("Confirmed: %s paid you down to %s. Your claim is updated.", ns.ShortName(host), ns.Money(c.bal))
@@ -468,7 +474,7 @@ end
 -- Claims nobody renews and nobody can confirm go away; confirmed ones stay on record.
 function B.Tidy()
   if ns.db.archive then return end -- the owner's archive keeps everything until pruned
-  local t = time()
+  local t = now()
   for id, c in pairs(bdb().claims) do
     if (c.exp or 0) < t and B.Status(c) ~= "unpaid" then bdb().claims[id] = nil end
   end

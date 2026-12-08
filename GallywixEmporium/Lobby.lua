@@ -2290,7 +2290,7 @@ function L:RefreshDebts()
   if not B then return end
   -- our own cash-outs a host still holds
   local mine = B.Mine()
-  local now = time()
+  local now = B.Now()
   for i = 1, 3 do
     local m, row = mine[i], self.debtMineRows[i]
     local state
