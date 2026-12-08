@@ -4,9 +4,11 @@ A World of Warcraft: Forever addon (Classic-based client) for provably fair slot
 games between players. One player runs a **house** that banks the games with their own gold;
 other players with the addon sit down, deposit gold by trade, and spin against it.
 Both clients work out every result from secrets committed in advance, so neither side can
-cheat the other.
+cheat the other. Gold moves only by trades both addons agreed to, every balance is signed by
+both sides, and if the two books ever disagree the account freezes until both accept a fix.
 
-22 slots and 5 table games (Roulette, Keno, Hi-Lo/Deathroll dice, Blackjack, Plinko).
+22 slots, 5 table games (Roulette, Keno, Hi-Lo/Deathroll dice, Blackjack, Plinko) and one
+player-vs-player game, Gadgetzan Deathroll (2 to 8 players).
 
 > **Test build.** This is an early version shared with friends. Expect rough edges.
 
@@ -31,7 +33,9 @@ with the host's.
 - `/gallywix practice` opens a practice table with 5000g of pretend gold. No real gold moves.
 - `/gallywix menu` (or the gold-coin minimap button) opens the Emporium: games, your table,
   your house, history and settings. `/casino` works as a short alias.
-- To play for real, stand near the host and type `/gallywix play HostName`.
+- To play for real, stand near the host and type `/gallywix play HostName`. Deposit and cash
+  out with the buttons on My Table: only those agreed trades count, never mail or a hand trade.
+- `/gallywix safe` opens **Is it safe?**: what the addon can and can't do with your gold.
 
 The full friends' guide is in [FRIENDS_GUIDE.md](FRIENDS_GUIDE.md), and the in-game details
 are in [GallywixEmporium/README.md](GallywixEmporium/README.md).

@@ -74,17 +74,17 @@
   <div class="cover-top">
     <div class="kicker">WoW: Forever addon · design and operations guide</div>
     <div class="title">Gallywix's Emporium</div>
-    <div class="sub">Provably fair slots and table games you play against a friend's gold. How to get started, the 27 machines and their maths, the simulations behind every payout percentage, signed ledgers, the Gallywix Net player network, the debt board and the security model.</div>
+    <div class="sub">Provably fair slots and table games you play against a friend's gold. How to get started, the 28 machines and their maths, the simulations behind every payout percentage, signed ledgers, the Gallywix Net player network, the debt board and the security model.</div>
     <div class="cover-meta">
-      <div><b>0.18.7</b>addon version</div>
-      <div><b>7</b>wire protocol</div>
-      <div><b>22 + 5</b>slots + table games</div>
+      <div><b>0.19.0</b>addon version</div>
+      <div><b>8</b>wire protocol</div>
+      <div><b>22 + 5 + 1</b>slots, table games, PvP</div>
       <div><b>8 Dec 2026</b>document date</div>
     </div>
   </div>
   <figure style="margin:14pt 0 0">
     <img src="img/l_games.jpg">
-    <figcaption>The Emporium lobby in game on WoW: Forever (pictured with the first 13 machines; there are 26 now).</figcaption>
+    <figcaption>The Emporium lobby in game on WoW: Forever (pictured with the first 13 machines; there are 28 now).</figcaption>
   </figure>
   <div>
     <h2 style="margin-top:6pt">Contents</h2>
@@ -120,29 +120,30 @@
   <li><b>Fully restart WoW</b>, not just <code>/reload</code>: the art and sounds only load at startup.</li>
   <li>On the character screen, open <b>AddOns</b> and make sure <b>Gallywix's Emporium</b> is ticked. If it says "out of date", tick <b>Load out of date AddOns</b>.</li>
 </ol>
-<div class="note">Everyone at a table needs <b>the same build</b>. <code>/gallywix version</code> should show <b>v0.18.7</b> for everyone (older builds can't reach other players on WoW: Forever). A house turns away a different build, so grab the latest zip if that happens.</div>
+<div class="note">Everyone at a table needs <b>the same build</b>. <code>/gallywix version</code> should show <b>v0.19.0</b> for everyone: this build changes the game maths, so no v0.18 build can sit with it. A house turns away a different build, so grab the latest zip if that happens.</div>
 
 <div class="two">
 <div>
 <h2>Try it with pretend gold</h2>
 <ul>
   <li><code>/gallywix practice</code> opens a table with a pretend 5,000g bank. No real gold moves.</li>
-  <li><b>GAME</b> on the machine (or <code>/gallywix menu</code> › Games) picks one of 27 machines: 22 slots and five table games.</li>
+  <li><b>GAME</b> on the machine (or <code>/gallywix menu</code> › Games) picks one of 28 machines: 22 slots, five table games and <b>Gadgetzan Deathroll</b>, where you play the other players.</li>
+  <li>Big wins bring out your character and the machine's NPC. Settings has an on/off box and <b>PREVIEW WIN EFFECTS</b>.</li>
   <li><b>&lt; &gt;</b> set the bet, <b>SPIN</b> spins, <b>PAYTABLE</b> shows the rules. <b>AUTO</b> and <b>TURBO</b> are there too.</li>
 </ul>
 <h2>Play for real at a friend's house</h2>
 <ol>
   <li>Stand near the host. <code>/gallywix play HostName</code> (or Menu › My table).</li>
   <li>They click <b>Host</b> on their popup. You're seated.</li>
-  <li><b>Deposit:</b> type an amount, click <b>Deposit</b>; a trade opens with the gold filled in and you both accept.</li>
+  <li><b>Deposit:</b> type an amount, click <b>DEPOSIT BY TRADE</b>. Once the house's addon agrees, a trade opens with the gold filled in (or click <b>REFILL</b> if it didn't take) and you both accept.</li>
   <li>Spin. Your balance lives on the house's books, and both clients check every spin.</li>
-  <li><b>Cash out</b> when you're done, by trade. If the host is away, it stays on the debt board until they pay.</li>
+  <li><b>Cash out</b> when you want your gold: always your own click, and it works unseated or while the host is offline. The request goes on the debt board at once until it's paid.</li>
   <li>Only gold moved with these buttons counts: both addons agree to the amount first. A trade you make by hand is private and isn't on either book. Table gold never moves by mail.</li>
 </ol>
 </div>
 <div>
 <h2>Run a house</h2>
-<p><code>/gallywix house open</code>. Players' deposits are kept apart from your bankroll, and max bets are sized so you can always pay every seat's top win. The <b>My house</b> page shows what you owe and has the pay-out buttons.</p>
+<p><code>/gallywix house open</code>. Players' deposits are kept apart from your bankroll, and max bets are sized so you can always pay every seat's top win. The <b>My house</b> page shows each balance and cash-out request, with <b>PAY NEXT</b> for the longest-waiting one.</p>
 <h2>Find other players</h2>
 <p>Menu › <b>Gallywix Net</b> (<code>/gallywix net</code>) shows everyone online with the addon, a net chat and your communities. The first time you log in you'll be offered a Gallywix community to join: join it, that's how other players find you. A <b>Join Gallywix Net</b> popup means a member's addon invited you.</p>
 <h2>Something broke?</h2>
@@ -150,7 +151,7 @@
 </div>
 </div>
 
-<div class="warn"><b>Good to know.</b> Every spin is provably fair, but no addon can force anyone to pay out, so only play at houses you trust. Gold only moves when someone clicks Accept or Send. Don't take our word for it: <b>History › SPIN CHECKER</b> re-runs any spin on your own PC, and <b>Is it safe?</b> in the menu (<code>/gallywix safe</code>) says what the addon can and can't do. Moving gold for games of chance is at your own risk under Blizzard's rules: keep it among friends. The addon never advertises.</div>
+<div class="warn"><b>Good to know.</b> Every spin is provably fair, but no addon can force anyone to pay out, so only play at houses you trust. Gold only moves when someone clicks Trade. A real <code>/roll</code> is a yellow system message; a "rolls 37" line in chat is just typing. Never share your <code>WTF</code> folder: it holds your signing key. Don't take our word for it: <b>History › SPIN CHECKER</b> re-runs any spin on your own PC, and <b>Is it safe?</b> in the menu (<code>/gallywix safe</code>) says what the addon can and can't do. Moving gold for games of chance is at your own risk under Blizzard's rules: keep it among friends. The addon never advertises.</div>
 
 <h2>Commands</h2>
 <p><code>/gallywix</code> and <code>/casino</code> are the same command (the old <code>/kettle</code> still works). Every command is listed in appendix A.</p>
@@ -162,12 +163,12 @@
 <p class="lead">Gallywix's Emporium is a World of Warcraft addon for the WoW: Forever client. It runs slot machines and table games that players play against <b>another player's gold</b>, with every spin provably fair and every balance signed by both sides.</p>
 
 <h2>The idea in one paragraph</h2>
-<p>A player who wants to bank the games opens a <b>house</b>. Other players with the addon <b>sit down</b> at that house, deposit gold by trade, and play any of the 27 machines (22 slots and five table games). The house's gold pays the wins. Both clients compute every spin themselves from secrets both sides committed to in advance, so neither side can steer a result. Every change to a balance is chained and signed, so either side can later prove what the other agreed to. A player-to-player network spreads open houses and unpaid debts, so cheating becomes public instead of invisible.</p>
+<p>A player who wants to bank the games opens a <b>house</b>. Other players with the addon <b>sit down</b> at that house, deposit gold by trade, and play any of the 28 machines (22 slots, five table games, and Gadgetzan Deathroll, where players play each other and the house only holds the pot). The house's gold pays the wins. Both clients compute every spin themselves from secrets both sides committed to in advance, so neither side can steer a result. Every change to a balance is chained and signed, so either side can later prove what the other agreed to. A player-to-player network spreads open houses and unpaid debts, so cheating becomes public instead of invisible.</p>
 
 <h2>Roles</h2>
 <table>
   <tr><th style="width:18%">Role</th><th>What they do</th></tr>
-  <tr><td><b>House</b> (host)</td><td>Banks the games with their own gold. Seats up to several players at once. Accepts deposits, answers spins automatically, pays out by trade. Players' deposits are never counted as the house's bankroll.</td></tr>
+  <tr><td><b>House</b> (host)</td><td>Banks the games with their own gold. Seats up to several players at once. Accepts deposits, answers spins automatically, pays out by trade when a player asks. Players' deposits are never counted as the house's bankroll.</td></tr>
   <tr><td><b>Player</b></td><td>Sits at one house at a time, deposits, spins, cashes out. Their client checks every seed, every ledger entry and every signature the house sends.</td></tr>
   <tr><td><b>Practice table</b></td><td>A pretend house inside your own client with 5,000g of pretend gold. The full protocol runs (seeds, ledgers, checks), but nothing is whispered and no real gold moves. Practice play is never signed.</td></tr>
   <tr><td><b>Peers</b></td><td>Every addon user is a node of Gallywix Net. They pass on signed records (open houses, debt claims, answers) to a few other users.</td></tr>
@@ -183,12 +184,14 @@
   <li>Any edited ledger entry is caught on the next message.</li>
   <li>Balances are signed by the house and countersigned by the player.</li>
   <li>Forged or altered network records are rejected.</li>
+  <li>Gold is booked only by a trade both addons agreed to; a correction only when both accept it.</li>
+  <li>Books that disagree freeze play between the two until both accept a fix.</li>
 </ul>
 </div>
 <div>
 <h3>Not enforceable by any addon</h3>
 <ul>
-  <li>Gold only moves when someone clicks Accept or Send, so no addon can force a payout.</li>
+  <li>Gold only moves when someone clicks Trade, so no addon can force a payout.</li>
   <li>An addon can't read another player's real gold; it only sees what their client reports.</li>
   <li>A player can edit their own saved files; the design makes such edits <i>detectable</i>, not impossible.</li>
 </ul>
@@ -198,9 +201,9 @@
 
 <h2>Under the hood</h2>
 <div class="kpi">
-  <div><b>~41,400</b><span>lines of Lua across 66 files</span></div>
-  <div><b>26</b><span>game engines, each with its own UI</span></div>
-  <div><b>62</b><span>test and simulation scripts</span></div>
+  <div><b>~51,900</b><span>lines of Lua across 77 files</span></div>
+  <div><b>28</b><span>game engines, each with its own UI</span></div>
+  <div><b>85</b><span>test and simulation scripts</span></div>
   <div><b>3</b><span>crypto primitives: SHA-256, Ed25519, hash chains</span></div>
 </div>
 
@@ -225,7 +228,7 @@
   <div class="txt">
     <h3>My table</h3>
     <p>Before sitting down: find a house (open houses heard on Gallywix Net, plus a search of your guild and group), sit down by name, or open the practice table.</p>
-    <p>Once seated: your status, balance, max bet and verified spin count; deposit or cash out by trade; leave the table. Leaving never closes your account: your balance stays on the house's books until it's paid.</p>
+    <p>Once seated: your status, balance, max bet and verified spin count; deposit or cash out by trade; your cash-out request and who has seen it; <b>BOOKS</b>; leave the table. Leaving never closes your account and never asks for your gold: your balance stays on the house's books until you cash out.</p>
   </div>
 </div>
 
@@ -234,7 +237,7 @@
   <div class="txt">
     <h3>My house</h3>
     <p>Open or close your house. The header shows your gold, what you owe players (set aside and never risked), your bankroll at risk, seats taken and the max bet per seat.</p>
-    <p>Each player account is listed with its status, balance, spins and the house's net, with buttons to pay by trade or to stand a player up. A live feed shows deposits, spins and payouts as they happen.</p>
+    <p>Each player account is listed with its status, <b>BALANCE</b>, <b>CASH-OUT ASKED</b>, spins and the house's net, with TRADE, BOOKS and STAND UP buttons. <b>PAY NEXT</b> opens a trade for the oldest cash-out. A live feed shows deposits, spins and payouts as they happen.</p>
   </div>
 </div>
 
@@ -251,16 +254,19 @@
   <img src="img/l_settings.jpg">
   <div class="txt">
     <h3>Settings</h3>
-    <p><b>Left:</b> house open, auto-seat, voices, sound, turbo and the minimap button.</p>
-    <p><b>When you play at someone's house:</b> the deposit warning thresholds (500g overall, 100g with a new host) and an optional auto cash-out balance. 0 turns any of them off.</p>
+    <p><b>Left:</b> house open, auto-seat, voices, sound, turbo, character and spell effects on wins (<b>PREVIEW WIN EFFECTS</b>), the minimap button and <b>REHEARSE A BUSY HOUSE</b> (4 to 40 bot seats against a pretend house in your own client).</p>
+    <p><b>When you play at someone's house:</b> the deposit warning thresholds (500g overall, 100g with a new host) and a cash-out point, which only stops autospin and reminds you. 0 turns any of them off.</p>
     <p><b>House limits:</b> seats, idle timeout, bankroll limit and max bet (auto, or a fixed cap that can only lower it).</p>
   </div>
 </div>
 <h2>Pages added since these pictures</h2>
 <table>
   <tr><th style="width:18%">Page</th><th>What's on it</th></tr>
-  <tr><td><b>Gallywix Net</b></td><td>Everyone online with the addon (level, class, open house, communities), net chat (one line every 10 seconds per player), a <b>Communities</b> list of every Gallywix community on the net with its member count, health and <b>join code</b> (JOIN, or LINK for your own), <b>Say hello</b> for players standing near you, <b>Link my characters</b>, and an <b>INVITE</b> button when WoW asks for invites by click. Right-click a name to mute it.</td></tr>
-  <tr><td><b>Debt board</b></td><td>Your own gold with each host (and when an unpaid cash-out goes public), then every debt claim heard on the net, worst first, with its status explained on hover.</td></tr>
+  <tr><td><b>Gallywix Net</b></td><td>Everyone online on your faction with the addon (level, class, open house, communities), net chat (one line every 10 seconds per player; long messages wrap), a <b>Communities</b> list of every Gallywix community on the net with its member count, health and <b>join code</b> (JOIN, or LINK for your own), <b>Say hello</b> for players standing near you, <b>Link my characters</b>, and an <b>INVITE</b> button when WoW asks for invites by click. Right-click a name to mute it.</td></tr>
+  <tr><td><b>Debt board</b></td><td>Your own gold with each host, with <b>ASK FOR PAYOUT</b> / <b>CANCEL</b> and "seen by N members", then every debt claim heard on the net, worst first, with its status explained on hover.</td></tr>
+  <tr><td><b>Stats</b></td><td>Totals over time only, in three tabs: <b>REAL GOLD</b>, <b>PRACTICE</b> and <b>MY HOUSE</b> (spins hosted, cashed in and out, house net today, this week and overall, by game or by player, and a books check). <code>/gallywix stats house</code>.</td></tr>
+  <tr><td><b>Is it safe?</b></td><td>What the addon can and can't do with your gold, in plain words, and every kept spin checked again, house by house. <code>/gallywix safe</code>.<!-- TODO(keys-limits): mention the signing-key warning shown here once that PR merges. --></td></tr>
+  <tr><td><b>Books</b></td><td>Both books with one player or house side by side (chapter 3).</td></tr>
   <tr><td><b>Host lists</b></td><td>Each open house shows its reputation: "known 12d, paid you 3x", any unpaid debts, the host's level, and a tooltip with the first-met date, deposits and payouts.</td></tr>
 </table>
 
@@ -291,9 +297,9 @@
 <table>
   <tr><th style="width:14%">Step</th><th style="width:43%">Player</th><th>House</th></tr>
   <tr><td><b>Sit down</b></td><td>My table: pick a house or type its name (<code>/gallywix play Name</code>). The client sends its signing key.</td><td>Click <b>Host</b> on the popup, or turn on auto-seat. The house sends its seed-chain commitment, its key and the ledger head.</td></tr>
-  <tr><td><b>Deposit</b></td><td>Type an amount, <b>Deposit</b> (trade). A warning pops up first if it would leave too much gold with one host.</td><td>Accept the trade. Credit comes from the actual trade amount.</td></tr>
+  <tr><td><b>Deposit</b></td><td>Type an amount, <b>DEPOSIT BY TRADE</b>. A warning pops up first if it would leave too much gold with one host. The offer goes to the house's addon; the gold is filled in once it agrees.</td><td>The addon agrees to the offer; accept the trade. It's booked only if exactly that amount moved, one way, no items.</td></tr>
   <tr><td><b>Spin</b></td><td>Pick a bet and click <b>SPIN</b> (on a table game, place your pick first). The client commits to a fresh secret. Blackjack is dealt card by card as you hit, stand, double or split.</td><td>Nothing to do: the house reveals its next seed, both compute the result, the house signs the new balance.</td></tr>
-  <tr><td><b>Cash out</b></td><td><b>Cash out</b>, by trade. The request date is kept for the debt board.</td><td><b>Pay out</b> on the popup and accept.</td></tr>
+  <tr><td><b>Cash out</b></td><td><b>CASH OUT BY TRADE</b>, seated or not, host online or not. The host's addon signs a receipt; the request goes on the debt board at once.</td><td><b>TRADE</b> on the account or <b>PAY NEXT</b>: the player's addon agrees, the gold goes in, and you accept.</td></tr>
 </table>
 
 <h2>Running a house safely</h2>
@@ -301,7 +307,8 @@
   <li><b>Players' gold is never bankroll.</b> Everything owed to players is set aside first; only the rest of the house's gold (or less, with a bankroll limit) is at risk.</li>
   <li><b>Max bets are sized so the house can always pay.</b> Each seat gets an equal share of the bankroll, and each spin in flight reserves its game's full top win. A bet is accepted only if the house could pay that top win on top of every other reservation, so even if every seat hit the top win at once, the gold is there.</li>
   <li><b>The house checks every bet itself.</b> A modified player client can't bet more than its max (house test 5b in <code>tools/test_house.lua</code>).</li>
-  <li><b>Accounts outlive seats.</b> Leaving, going offline or idling out (15 minutes by default) loses the seat, not the gold. An interrupted spin is finished on reconnect, or refunded if its seed never went out. A spin whose seed went out but whose reveal never comes back counts as lost after ten minutes (a reveal that turns up later is still paid), and a blackjack hand left waiting stands.</li>  <li><b>Gold-drop warning.</b> If the house's gold falls below what it owes, max bets drop to zero, every seated player is warned at once (SHORT), and it goes on record.</li>
+  <li><b>Accounts outlive seats.</b> Leaving, going offline or idling out (15 minutes by default) loses the seat, not the gold. An interrupted spin is finished on reconnect, or refunded if its seed never went out. A spin whose seed went out but whose reveal never comes back counts as lost after ten minutes (a reveal that turns up later is still paid), and a blackjack hand left waiting stands.</li>  <li><b>Corrections need the player's yes.</b> <code>/gallywix house paid|received &lt;name&gt; &lt;copper&gt; [reason]</code> (or Credit / Debit in the BOOKS window) sends an offer; it's booked only once the player's addon accepts.</li>
+  <li><b>Gold-drop warning.</b> If the house's gold falls below what it owes, max bets drop to zero, every seated player is warned at once (SHORT), and it goes on record.</li>
 </ul>
 
 <div class="note"><b>Worked example.</b> With one seat and 1,000g spare, the max bet on a 5,000x game is 1,000g ÷ 5,000 = <b>20s</b>. With four seats, each gets a quarter of that. On a 15,000x game the same bankroll allows about 6s. A fixed max bet set in Settings can only ever lower these numbers.</div>
@@ -309,10 +316,27 @@
 <h2>Money movement</h2>
 <table>
   <tr><th style="width:20%">Path</th><th>How it works</th><th style="width:28%">Notes</th></tr>
-  <tr><td>Deposit by trade</td><td>The addon opens the trade and fills in the amount; both click Accept. The house credits what actually changed hands.</td><td>Instant.</td></tr>
+  <tr><td>Deposit by trade</td><td>The player's addon offers the amount (<code>TRI</code>); the house's addon agrees (<code>TRA</code>); then the gold is filled in and read back, and both click Trade. Booked only if exactly that amount moved.</td><td>Instant. A cancelled trade calls off the offer.</td></tr>
   <tr><td>Mail</td><td>Not used for table gold: only the recipient sees mail arrive, so it can't be agreed by both sides. Gold mailed to a table (an older version) is flagged and not booked.</td><td>Trade instead.</td></tr>
-  <tr><td>Payout by trade</td><td>The house fills in the trade; sending is a protected action, so a person clicks the button.</td><td>The player countersigns the new balance.</td></tr>
+  <tr><td>Payout by trade</td><td>Only for a cash-out the player asked for. The house offers it, the player's addon agrees, the gold is filled in; sending is a protected action, so a person clicks the button.</td><td>The player countersigns the new balance.</td></tr>
+  <tr><td>A hand trade</td><td>Any other trade between the two (another amount, items, no offer) is private: neither book counts it, and both players are told.</td><td>Fix with a correction both accept.</td></tr>
 </table>
+
+<h2>Balances, cash-outs and disagreements</h2>
+<div class="two">
+<ul>
+  <li><b>A balance is not a request.</b> Your balance stays with the house until you ask. Leaving, going offline or being stood up asks for nothing.</li>
+  <li><b>Asking</b> (<code>CASH|amount|mode|id</code>): the button, <b>ASK FOR PAYOUT</b> on the debt board, or <code>/gallywix cashout &lt;host&gt; [copper]</code>. Resent until the host's addon signs a receipt (<code>CACK</code>); a house coming online asks every account holder for anything it missed (<code>CQ</code>). A part payout leaves the rest requested. <code>/gallywix cashout cancel &lt;host&gt;</code> takes it back.</li>
+  <li><b>Seen by N.</b> Every Gallywix Net member that keeps your request tells you once, so My table and the debt board show "seen by N members; the host's addon has (not) confirmed it". N is a guide: one person can play many characters.</li>
+  <li><b>Trade watch.</b> While a table trade is open both addons ping every 3 s. If one goes quiet for 11 s, the other signs a note of what it saw. One side's report: it never books or freezes anything. <code>/gallywix flags [name]</code>.</li>
+</ul>
+<ul>
+  <li><b>The freeze.</b> If the two books still differ after a quiet re-check, the account freezes on both sides (<code>DSP</code>): no spins, deposits or payouts until both accept a correction or both books show one figure.</li>
+  <li><b>BOOKS</b> (My table, each My house row, or <code>/gallywix dispute &lt;name&gt;</code>) swaps the two books over their own channel, checks each chain, lines them up and shows where they part.</li>
+  <li><b>Automatic fix first.</b> Both addons compute the same fix from the books and their own trade records: a house entry neither addon agreed to is reversed; an agreed trade both saw but nobody booked is added. The player's addon accepts it only if it reached the same fix.</li>
+  <li><b>Then a proposal.</b> Anything else is a correction (<code>ADJ</code>) that's complete only after propose, accept, booked and acknowledged by both sides. Rejected, it stays disputed on both.</li>
+</ul>
+</div>
 </section>
 
 <!-- ===================== 4 ===================== -->
@@ -378,6 +402,9 @@
   <tr><td>Darkmoon Drop</td><td>Plinko on Stake's 27 tables: 8 to 16 rows of pegs, Low, Medium or High risk. The edges pay the most: High risk on 16 rows pays 1,000x, 1 drop in 32,768.</td><td class="r">98.9–99.2%</td><td class="r">1,000x</td></tr>
   <tr><td>Undermine Blackjack</td><td>6 decks, a fresh shoe every hand, blackjack pays 6 to 5, dealer hits soft 17 and peeks. Double on any two cards; split one pair once. Dealt card by card; the seed is revealed when the hand ends and your addon replays every card.</td><td class="r">~98% with basic strategy</td><td class="r">8x</td></tr>
 </table>
+
+<h2>Player vs player: Gadgetzan Deathroll</h2>
+<p>2 to 8 players at one house's table roll down in turn from 100, 1,000 or 10,000. <b>Last Man Standing:</b> a 1 knocks you out and the range resets; the last one left takes the pot (2x heads-up). <b>Sudden Death:</b> the first 1 loses their stake and the others split the pot. Players not in a Last Man round can <b>BACK</b> a seat with a rail bet. The house risks none of its gold: it holds the pot, referees and may take a rake of 0 to 3% (default 0, <code>/gallywix pit rake &lt;0-3&gt;</code>), shown before anyone sits and signed into the round. Every seat commits to a secret before the round locks and the rolls come from all the secrets together, so nobody can pick a number, and no roll is ever read from chat. A seat that never reveals is out first. Known limit: with 3 or more seats, a dishonest house plus two colluding seats could drop one of them to redraw, at the cost of that seat's stake; heads-up is immune.</p>
 
 <h2>Headline features</h2>
 <table>
@@ -561,7 +588,7 @@
 <!-- ===================== 8 ===================== -->
 <section class="chapter">
 <h1><span class="num">8</span>Signatures (Ed25519)</h1>
-<p class="lead">Since protocol 5 (now 7), the house signs the account after every ledger entry, and the player countersigns it when its own ledger agrees. Each side ends up holding the other's signature on every balance.</p>
+<p class="lead">Since protocol 5 (now 8), the house signs the account after every ledger entry, and the player countersigns it when its own ledger agrees. Each side ends up holding the other's signature on every balance.</p>
 
 <h2>Keys</h2>
 <ul>
@@ -609,8 +636,8 @@
 </ul>
 <p>The popup also lists anything worrying on record for that host: it reported being short of gold, ledger or signature faults, unsigned entries, or a remade character. Both thresholds are in Settings; 0 turns them off. The deposit still goes ahead if you confirm.</p>
 
-<h2>Auto cash-out</h2>
-<p>Pick a balance in Settings. When your balance at a host reaches it, autospin stops and a payout (by trade) is requested automatically.</p>
+<h2>Cash-out point</h2>
+<p>Pick a balance in Settings. When your balance at a host reaches it, autospin stops and you're reminded to cash out. Nothing is asked for automatically: cashing out is always your own click.</p>
 
 <h2>Character binding (GUID)</h2>
 <ul>
@@ -627,7 +654,10 @@
   <li><b>A host that goes quiet mid-hand</b> for 2 minutes is noted in your log and on its record in host lists. It can't be forced to deal; the last signed balance still covers your stake.</li>
   <li><b>A balance change you didn't ask for</b> when you're re-seated is shown in red with the difference, and goes on the host's record.</li>
   <li><b>Trades with items in them</b> are purchases, never deposits or payouts, on both sides.</li>
-  <li><b>Linked characters</b> (<code>/gallywix alts on</code>): an honest player can tie their characters together so reputation earned on one counts for all. Each character's own key signs the link, so nobody can claim someone else's character.</li>
+  <li><b>A balance change on the host's word</b> is never booked: a correction is an offer your addon shows you (amount, reason, new balance) to accept or reject.</li>
+  <li><b>Fake rolls.</b> A real <code>/roll</code> is a yellow system message. The addon never takes a roll from chat, so a "rolls 37 (1-100)" line in /say, a whisper or coloured text means nothing.</li>
+  <li><b>Your signing key</b> is in your saved data (<code>WTF</code> folder). Run only addons you trust alongside this one and never share that folder.<!-- TODO(keys-limits): add rotate-key and the key warning once that PR merges. --></li>
+  <li><b>Linked characters</b> (<code>/gallywix alts on</code>): an honest player can tie their characters together so reputation earned on one counts for all. Each character's own key signs the link, so nobody can claim someone else's character. Linked characters are public to everyone on Gallywix Net.</li>
 </ul>
 </section>
 
@@ -703,10 +733,11 @@
   <li>"Not online" errors for our own net whispers are hidden and mark that peer offline for 10 minutes.</li>
 </ul>
 </div>
+<!-- TODO(keys-limits): update these limits once the message-limits PR merges. -->
 <p>Tested in <code>tools/test_net.lua</code>: 12 players on a sparse web of contacts all heard a house open within seconds, with 31 forwards in total, and forged, stale, flooded and fake-key messages were all rejected.</p>
 
 <h2>Net chat</h2>
-<p>Slow mode: one line every 10 seconds per character, enforced by every client, so a modified client's extra lines are dropped, not passed on. <code>/gallywix chat &lt;text&gt;</code> talks; <code>/gallywix mute Name</code> (or right-click) hides someone.</p>
+<p>Slow mode: one line every 10 seconds per character, enforced by every client, so a modified client's extra lines are dropped, not passed on. Messages wrap; you can type up to 480 characters, sent as up to 3 lines one slow-mode gap apart. Net chat also shows in your chat window (<code>/gallywix netchat on|off</code>). <code>/gallywix chat &lt;text&gt;</code> talks; <code>/gallywix mute Name</code> (or right-click) hides someone. Players, houses and communities from the other faction (or realm, where the client names it) are hidden.</p>
 
 <h2>Communities: how players find each other</h2>
 <p>A whisper needs a name. WoW communities whose names start with <b>Gallywix</b> act as the directory: their online members become your contacts. Blizzard doesn't let addons create communities or post in them, so the addon does everything around that:</p>
@@ -714,6 +745,7 @@
   <li><b>Welcome.</b> On first load, a player in no Gallywix community gets a <b>Join / Not now</b> popup offering the biggest community with room (Not now: asked again in a week).</li>
   <li><b>Auto-invite.</b> Anyone allowed to invite (a community's leaders, or every member if the community allows it) invites addon users online who are in none, one every 20 seconds. The invited player gets a <b>Join / No thanks</b> popup; no thanks means not asked again for a week. If WoW only allows invites from a click, the addon stops after the first refusal and the page shows an <b>INVITE (n)</b> button instead (up to 5 a click). <code>/gallywix autoinvite on|off</code>.</li>
   <li><b>Growing.</b> Leaders are asked to make the next community (<i>Gallywix Net 2</i>, …) when theirs is 90% full, and share its invite once with <code>/gallywix invite &lt;code&gt;</code>.</li>
+  <li><b>Joining.</b> <b>JOIN</b> on the Communities list puts Blizzard's own invite link in your chat (WoW only lets a click join a community) and shows the join code to copy.</li>
   <li><b>Directory and health.</b> <code>/gallywix communities</code> (or hover COMMUNITIES on the page) lists every Gallywix community: members, addon users on the net in it, how many can invite, and how many also sit in another community and so link them into one net, with a health note.</li>
   <li><b>Relays.</b> Gaps get nudges: a player is asked to join a community nobody online links to theirs, and a leader who is the only one online able to invite is asked to let members invite. Nothing can keep players online around the clock (a relay character left running would be a bot), so the more players overlap, the better the net holds.</li>
   <li><b>Without communities:</b> guild, group and friends-list pings, everyone you've played with, and <b>Say hello</b> (one line in /say for addon users nearby).</li>
@@ -732,7 +764,7 @@
     <rect x="10" y="20" width="170" height="64" rx="6" fill="#eef3f9" stroke="#2c5d8f"/>
     <text x="95" y="40" text-anchor="middle" font-weight="600">Player asks to be paid</text>
     <text x="95" y="56" text-anchor="middle">keeps the host's latest</text><text x="95" y="70" text-anchor="middle">signed balance</text>
-    <line x1="180" y1="52" x2="235" y2="52" stroke="#555" marker-end="url(#ar3)"/><text x="207" y="44" text-anchor="middle" font-size="9">3 days</text>
+    <line x1="180" y1="52" x2="235" y2="52" stroke="#555" marker-end="url(#ar3)"/><text x="207" y="44" text-anchor="middle" font-size="9">at once</text>
     <rect x="237" y="20" width="170" height="64" rx="6" fill="#fbefec" stroke="#a8322a"/>
     <text x="322" y="40" text-anchor="middle" font-weight="600">CLAIM  owed:&lt;host&gt;</text>
     <text x="322" y="56" text-anchor="middle">host's own signature</text><text x="322" y="70" text-anchor="middle">over the balance</text>
@@ -755,7 +787,8 @@
 <h2>Claims</h2>
 <ul>
   <li>The player's client keeps the host's latest signed statement for every host, and when they asked to be paid.</li>
-  <li>A cash-out still unpaid <b>3 days</b> after asking is published as <code>owed:&lt;host&gt;</code>: <code>entry count ~ head ~ balance ~ host signature ~ host key ~ date asked</code>. It is renewed daily and republished with balance 0 once paid.</li>
+  <li>A cash-out request is published <b>at once</b> as <code>owed:&lt;host&gt;</code>: <code>entry count ~ head ~ balance ~ host signature ~ host key ~ date asked</code>, plus the amount asked, the request id and the host's signed receipt. Only what was asked for counts as owed. It shows how long it has been unpaid (by the realm's clock), is renewed daily for up to 30 days, and is republished with balance 0 once paid.</li>
+  <li>The newest statement wins across the net, not the newest publication, so an old claim can't be replayed over a newer one.</li>
   <li>The host is told in chat: "<i>Name</i> says you owe them …".</li>
 </ul>
 
@@ -768,13 +801,15 @@
   <tr><td>settled</td><td>The claim itself now shows a balance of 0.</td><td>No</td></tr>
   <tr><td>answered</td><td>The host showed the player's own countersignature on a later balance of 0.</td><td>No</td></tr>
   <tr><td>part paid</td><td>A countersigned later balance, lower but not zero. That amount is still owed.</td><td>Yes, the remainder</td></tr>
+  <tr><td>disputed</td><td>The host signed a later, lower balance the player never countersigned. One of them is wrong. The player can accept it with <code>/gallywix paid &lt;host&gt;</code>.</td><td>Shown separately</td></tr>
   <tr><td>invalid</td><td>The host's own key doesn't match the key the claim was signed with.</td><td>No</td></tr>
+  <tr><td>other key</td><td>Signed with a key we never had from the host. Maybe from before a reinstall, maybe made up. (A key we did have from the host earlier still counts: "host changed key".)</td><td>No, shown</td></tr>
   <tr><td>unconfirmed</td><td>We don't hold the host's key from the host directly yet (we ask for it).</td><td>Shown separately</td></tr>
-  <tr><td>pending</td><td>Confirmed, but first seen less than a day ago. Gives the host a day's notice.</td><td>Not yet</td></tr>
-  <tr><td>unpaid</td><td>Confirmed under the host's own key, a day old, no answer.</td><td><b>Yes</b></td></tr>
+  <tr><td>pending</td><td>Just reported.</td><td>Not yet</td></tr>
+  <tr><td>unpaid</td><td>Confirmed under the host's own key, no answer. Shows how long since the player asked ("unpaid 2 hours").</td><td><b>Yes</b></td></tr>
 </table>
 <p>The host list shows "<span class="bad">owes 340g to 2 players (5d)</span>", "unconfirmed debt claim" or "new to you". <code>/gallywix debts</code> prints the board. Each player can hold at most 10 claims on any board, and unconfirmed claims nobody renews expire.</p>
-<p>Tested in <code>tools/test_board.lua</code>: unpaid cash-out goes public after 3 days; doctored amounts and made-up host keys are rejected; payment clears it everywhere; a paid player replaying an old claim is answered with their own signature.</p>
+<p>Tested in <code>tools/test_board.lua</code> and <code>test_boardsec.lua</code>: an unpaid cash-out goes public at once; resets, expiry, replays and relayed keys can't erase or fake a debt; doctored amounts and made-up host keys are rejected; payment clears it everywhere; a paid player replaying an old claim is answered with their own signature.</p>
 </section>
 
 <!-- ===================== 12 ===================== -->
@@ -801,7 +836,7 @@
   <tr><td>Records from the future</td><td>A record dated far ahead could never be replaced.</td><td>Refused more than 1 hour ahead.</td></tr>
   <tr><td>Floods</td><td>Long-message pieces weren't rate-limited; catch-up requests could fill our send queue; signature checks cost 20 ms each.</td><td>Per-sender limits on pieces, buffers and catch-ups; 200 checks a minute; caps on parked records, records per character and record kinds.</td></tr>
   <tr><td>Board spam</td><td>Unlimited unconfirmed claims, kept forever.</td><td>10 claims per player; unconfirmed claims expire; names checked.</td></tr>
-  <tr><td>Unsigned "asked" date</td><td>The date a player asked to be paid isn't signed by the host, so a claim could be backdated.</td><td>A claim is "pending" for a day after it's first seen.</td></tr>
+  <tr><td>Unsigned "asked" date</td><td>The date a player asked to be paid isn't signed by the host, so a claim could be backdated.</td><td>A claim was "pending" for a day after it was first seen. Since v0.18.4 claims go public at once and show how long they've been unpaid.</td></tr>
   <tr><td>Crash on bad input</td><td>A malformed key could raise a Lua error inside a message handler.</td><td>Verification can't raise errors.</td></tr>
   <tr><td>Empty realm names<br><span class="tag">found in game</span></td><td>WoW: Forever reports no realm, so names are "Name-". The new name check would have rejected every record on this server.</td><td>Empty realms allowed; <code>tools/test_names.lua</code>.</td></tr>
 </table>
@@ -812,7 +847,7 @@
   <li><b>A player can refuse to countersign the payout itself.</b> The host then has no signed proof of paying, and the claim stands. Refusals are logged on the host's side. A possible next step: a signed "host says paid, player won't confirm" answer that shows such claims as <i>disputed</i>.</li>
   <li><b>A host who never answers key requests</b> keeps claims against them unconfirmed forever. The host list still shows "unconfirmed debt claim".</li>
   <li><b>Trust on first use.</b> The first key seen for a name is believed. A later key change is always flagged.</li>
-  <li><b>A host can take a trade deposit and never credit it.</b> The player's own trade record and the signed balances are the evidence.</li>
+  <li><b>A host can take a trade deposit and never credit it.</b> Both addons record every agreed trade, so the books freeze and the automatic fix adds the missing deposit; a host that won't accept it stays disputed, with the player's trade record and signed balances as evidence.</li>
   <li><b>Gold can't be forced to move.</b> All of this produces evidence and visibility, not enforcement.</li>
 </ul>
 </div>
@@ -824,7 +859,10 @@
   <tr><td>Rewrite past balances</td><td>Ledger chain on both sides (chapter 7).</td></tr>
   <tr><td>Deny an agreed balance</td><td>The other side holds a signature on it (chapter 8).</td></tr>
   <tr><td>Take bets they can't pay</td><td>Max bets reserve every seat's top win; the house checks every bet.</td></tr>
-  <tr><td>Keep a player's gold</td><td>Can't be prevented. Deposit warnings beforehand, the debt board afterwards.</td></tr>
+  <tr><td>Keep a player's gold</td><td>Can't be prevented. Deposit warnings beforehand, a signed receipt for the request and the debt board afterwards.</td></tr>
+  <tr><td>Book a trade nobody agreed to</td><td>Only agreed trades are booked; the freeze and the automatic fix reverse anything else.</td></tr>
+  <tr><td>Change a balance on their word</td><td>Corrections count only when the other addon accepts.</td></tr>
+  <tr><td>Fake a roll in chat</td><td>No roll is ever read from chat; Deathroll uses commit-reveal.</td></tr>
   <tr><td>Invent a debt against a host</td><td>Claims need the host's own signature, checked under the host's own key.</td></tr>
   <tr><td>Keep a paid debt open</td><td>The host answers with the player's own countersignature.</td></tr>
   <tr><td>Start fresh on a remade character</td><td>Character ID binding sets the old history aside and flags it.</td></tr>
@@ -835,12 +873,12 @@
 <!-- ===================== 13 ===================== -->
 <section class="chapter tight">
 <h1><span class="num">13</span>Testing</h1>
-<p class="lead">Every protocol and trust feature has a scripted test that runs several fake WoW clients against each other in one process, passing whispers, trades and mail between them.</p>
+<p class="lead">Every protocol and trust feature has a scripted test that runs several fake WoW clients against each other in one process, passing whispers and trades between them.</p>
 
 <h2>The harness</h2>
 <p><code>tools/harness.lua</code> builds complete clients from the real addon files: WoW API stand-ins (trades, mail, money, timers, GUIDs, chat errors for offline players), message queues between clients, and simulated time. A fast fake signer is used by default; <code>test_signatures.lua</code> switches to the real Ed25519.</p>
 
-<h2>Suites (all 37 passing, 6 Dec 2026)</h2>
+<h2>Suites (57 test scripts, 8 Dec 2026)</h2>
 <table>
   <tr><th style="width:24%">Test</th><th>What it proves</th></tr>
   <tr><td><code>test_verify.lua</code></td><td>Every spin is kept and re-runs to the same result; a changed seed, payout or balance is caught; the spin checker, replay, <code>/gallywix verify</code> and the Is it safe? page.</td></tr>
@@ -849,9 +887,13 @@
   <tr><td><code>test_house.lua</code></td><td>Several seats at once; bankroll limits; interleaved spins stay solvent and in sync; a spoofed client can't exceed its max bet.</td></tr>
   <tr><td><code>test_ledger.lua</code></td><td>Identical chains on both sides; tampering caught; gold-drop warning; practice tables.</td></tr>
   <tr><td><code>test_signatures.lua</code></td><td>Real Ed25519: keys swapped, every entry signed and countersigned, forgeries caught, unsigned entries counted, key changes flagged.</td></tr>
-  <tr><td><code>test_protect.lua</code></td><td>Character IDs, deposit warnings (never a block), auto cash-out, remade characters, strangers' IDs not collected.</td></tr>
+  <tr><td><code>test_protect.lua</code></td><td>Character IDs, deposit warnings (never a block), the cash-out point, remade characters, strangers' IDs not collected.</td></tr>
+  <tr><td><code>test_moneyflow.lua</code> · <code>test_plaintrade.lua</code> · <code>test_tradefill.lua</code> · <code>test_nomail.lua</code></td><td>Agreed trades only; hand and cancelled trades never booked; the fill read-back; mail never booked.</td></tr>
+  <tr><td><code>test_cashout.lua</code> · <code>test_dispute.lua</code> · <code>test_tradewatch.lua</code></td><td>Cash-out requests and receipts; the freeze, the automatic fix and four-step corrections; mid-trade warnings.</td></tr>
+  <tr><td><code>test_boardsec.lua</code> · <code>test_offline_host.lua</code></td><td>Debt board resets, expiry, replays and relayed keys; no error spam while the host is offline.</td></tr>
+  <tr><td><code>test_smallhouse.lua</code> · <code>test_housestats.lua</code> · <code>test_sim.lua</code></td><td>Per-game max bets for small houses; house stats; the busy-house rehearsal.</td></tr>
   <tr><td><code>test_net.lua</code></td><td>Spread through a sparse web, forgeries, catch-up, closing around an offline player, floods, junk, the fake-key attack.</td></tr>
-  <tr><td><code>test_board.lua</code></td><td>Claims, grace day, doctored claims, payment clearing, replayed claims answered.</td></tr>
+  <tr><td><code>test_board.lua</code></td><td>Claims, doctored claims, payment clearing, replayed claims answered.</td></tr>
   <tr><td><code>test_names.lua</code></td><td>Names with and without a realm.</td></tr>
   <tr><td><code>test_cheats.lua</code></td><td>Each attack from the 4 December audit, played against the real code.</td></tr>
   <tr><td><code>test_community.lua</code></td><td>Presence, chat, communities, auto-invite, the welcome popup, the directory and relay nudges.</td></tr>
@@ -862,6 +904,7 @@
 </table>
 
 <h2>Checked in game (WoW: Forever)</h2>
+<div class="note">Everything added since v0.18.7 (cash-out requests, the freeze and BOOKS window, corrections, trade watch, Deathroll, win models, the rehearsal) is <b>tested in the harness only</b> so far.</div>
 <ul>
   <li class="ok">No errors at login or reload after a full client restart.</li>
   <li class="ok">Signing key created; the open-house record goes out signed.</li>
@@ -890,7 +933,7 @@
   <tr><td>1 · Tamper-evident ledgers</td><td class="ok">Built: ledger chain, gold-drop warning.</td></tr>
   <tr><td>2 · Signatures</td><td class="ok">Built: Ed25519 on every spin, key pinning, character ID binding.</td></tr>
   <tr><td>3 · Gallywix Net</td><td class="ok">Built: signed records, open houses, catch-up, presence, net chat with slow mode, the communities directory, auto-invite and the welcome popup.</td></tr>
-  <tr><td>4 · Debt board and reputation</td><td class="ok">Built: deposit warnings, auto cash-out, host records, the debt board page, reputation on host lists, linked characters.</td></tr>
+  <tr><td>4 · Debt board and reputation</td><td class="ok">Built: deposit warnings, the cash-out point, host records, the debt board page, reputation on host lists, linked characters.</td></tr>
   <tr><td>5 · Public website</td><td><span class="ok">Built, not published:</span> the owner's client archives every signed record (<code>/gallywix archive on</code>); a script on the owner's PC exports them; a static site checks every signature itself and shows who owes what. Published only by the owner.</td></tr>
   <tr><td>Still to do</td><td>Two-account checks in game, the first community (<i>Gallywix Net 1</i>), and choosing where the website lives.</td></tr>
 </table>
@@ -909,7 +952,7 @@
 <!-- ===================== A ===================== -->
 <section class="chapter">
 <h1><span class="num">A</span>Wire protocol and commands</h1>
-<p class="lead">Table messages are addon whispers, fields joined by "|". Commands are unique per direction, so one client can play at someone's table and run its own house at the same time. Protocol version 7. Clients also compare a build fingerprint over every game's maths, so two different builds never play together.</p>
+<p class="lead">Table messages are addon whispers, fields joined by "|". Commands are unique per direction, so one client can play at someone's table and run its own house at the same time. Protocol version 8. Clients also compare a build fingerprint over every game's maths, so two different builds never play together.</p>
 <table>
   <tr><th style="width:8%">Dir</th><th style="width:36%">Message</th><th>Meaning</th></tr>
   <tr><td>P→H</td><td><code>INV|proto|nonce|n|e|pk</code></td><td>Sit down or come back (n/e: last reveal, for recovery); pk = player's key.</td></tr>
@@ -926,11 +969,17 @@
   <tr><td>H→P</td><td><code>CHAIN|head</code></td><td>A new seed chain.</td></tr>
   <tr><td>H→P</td><td><code>LIM|max</code></td><td>Max bet changed.</td></tr>
   <tr><td>H→P</td><td><code>SHORT|1/0|owed</code></td><td>The house holds less gold than it owes (1), or covers it again (0).</td></tr>
-  <tr><td>P→H</td><td><code>CASH|amount|mode</code></td><td>Pay me out (trade; "mail" from older versions is treated as trade).</td></tr>
+  <tr><td>both</td><td><code>TRI|kind|amount</code> · <code>TRA</code></td><td>"I'm about to trade you this" (dep, pay) and the other addon's yes. Only a trade matching an accepted offer is booked.</td></tr>
+  <tr><td>P→H</td><td><code>CHK</code></td><td>"Send me your balance": answered with a signed BAL when the two disagree.</td></tr>
+  <tr><td>P→H</td><td><code>CASH|amount|mode|id</code> · H→P <code>CACK|id|amount|sig</code></td><td>Pay me out (trade; "mail" from older versions is treated as trade), and the host's signed receipt.</td></tr>
+  <tr><td>H→P</td><td><code>CQ</code></td><td>The house, back online, asks for any request it missed.</td></tr>
+  <tr><td>both</td><td><code>DSP</code> · <code>DSPX</code></td><td>The books disagree: freeze / thaw this account.</td></tr>
+  <tr><td>H→P</td><td><code>ADJ|id|delta|reason</code> · P→H <code>ADJA</code> / <code>ADJR</code> · <code>ADJB</code> · <code>ADJK</code></td><td>A correction offered, accepted or rejected, booked, acknowledged.</td></tr>
   <tr><td>P→H</td><td><code>MAIL|amount</code></td><td>I mailed a deposit (older versions only: logged, never booked).</td></tr>
   <tr><td>P→H</td><td><code>LEAVE</code> · H→P <code>KICK|reason</code></td><td>Standing up / seat closed (the account stays open).</td></tr>
   <tr><td>P→*</td><td><code>PING</code> · H→P <code>HOST|free|max|games</code></td><td>Any houses open in my guild or group?</td></tr>
 </table>
+<p>Three more channels use their own addon prefixes, so older clients ignore them: <code>GWDISPUTE</code> (the BOOKS window swapping books), <code>GWTRADEW</code> (trade watch pings and flags) and <code>GWPIT</code> (Gadgetzan Deathroll).</p>
 
 <h2>Slash commands</h2>
 <p><code>/gallywix</code> and <code>/casino</code> are the same command; the old <code>/kettle</code> still works.</p>
@@ -947,8 +996,15 @@
   <tr><td><code>/gallywix play Name</code> · <code>/gallywix leave</code></td><td>Sit down at a house / stand up.</td></tr>
   <tr><td><code>/gallywix practice [gold]</code></td><td>Practice table with pretend gold.</td></tr>
   <tr><td><code>/gallywix house open|close</code></td><td>Open or close your house.</td></tr>
-  <tr><td><code>/gallywix payout Name [copper]</code></td><td>Pay a player out.</td></tr>
-  <tr><td><code>/gallywix debts</code></td><td>Print the debt board.</td></tr>
+  <tr><td><code>/gallywix house paid|received Name copper [reason]</code></td><td>Offer a correction; booked only when the player's addon accepts.</td></tr>
+  <tr><td><code>/gallywix payout Name [copper]</code></td><td>Offer a player a payout by trade.</td></tr>
+  <tr><td><code>/gallywix pit</code> · <code>/gallywix pit rake 0-3</code></td><td>Gadgetzan Deathroll: open it, show your rounds / set your house's rake.</td></tr>
+  <tr><td><code>/gallywix cashout [host] [copper]</code></td><td>Ask for your gold back, seated or not. <code>cancel &lt;host&gt;</code> takes it back; <code>confirm &lt;host&gt;</code> agrees the host paid part.</td></tr>
+  <tr><td><code>/gallywix dispute Name</code></td><td>The BOOKS window with that house or player.</td></tr>
+  <tr><td><code>/gallywix debts</code> · <code>/gallywix paid &lt;host&gt;</code></td><td>Print the debt board / accept a host's signed word that it paid you.</td></tr>
+  <tr><td><code>/gallywix flags [name]</code></td><td>Signed mid-trade warnings.</td></tr>
+  <tr><td><code>/gallywix stats [house]</code> · <code>/gallywix safe</code> · <code>/gallywix verify [n]</code></td><td>Stats / Is it safe? / check a spin again.</td></tr>
+  <tr><td><code>/gallywix netchat on|off</code></td><td>Net chat in your chat window.</td></tr>
   <tr><td><code>/gallywix voices on|off</code></td><td>Voice lines.</td></tr>
   <tr><td><code>/gallywix log</code></td><td>The security log.</td></tr>
 </table>
@@ -959,9 +1015,9 @@
   <tr><td>Crypto libraries</td><td><code>Libs/sha256.lua</code>, <code>Libs/ed25519.lua</code> (generated by <code>tools/gen_ed25519.js</code>)</td></tr>
   <tr><td>Core and fairness</td><td><code>Core.lua</code> (saved data, settings, money), <code>Fair.lua</code> (hash chains, spin stream, ledger chain, signing, key and character pinning)</td></tr>
   <tr><td>Game engines</td><td><code>Engine.lua</code> (Kettles), <code>WolfEngine</code>, <code>WorgenEngine</code>, <code>FaireEngine</code>, <code>BassEngine</code>, <code>HeistEngine</code>, <code>CrewEngine</code>, <code>AnubisEngine</code>, <code>BoarEngine</code>, <code>FishEngine</code>, <code>WindsEngine</code>, <code>TreatsEngine</code>, <code>WantedEngine</code>, <code>BootyEngine</code>, <code>OnyxiaEngine</code>, <code>KodoEngine</code>, <code>AzsharaEngine</code>, <code>VaultEngine</code>, <code>FirelandsEngine</code>, <code>SmokywoodEngine</code>, <code>LunarEngine</code>, <code>ArenaEngine</code>; table games <code>RouletteEngine</code>, <code>KenoEngine</code>, <code>DiceEngine</code>, <code>PlinkoEngine</code>, <code>BlackjackEngine</code></td></tr>
-  <tr><td>Table protocol</td><td><code>Session.lua</code> (player side and wire protocol), <code>House.lua</code> (house side), <code>Mail.lua</code> (mailed deposits and payouts)</td></tr>
+  <tr><td>Table protocol</td><td><code>Session.lua</code> (player side and wire protocol), <code>House.lua</code> (house side), <code>Dispute.lua</code> + <code>DisputeUI.lua</code> (BOOKS and corrections), <code>TradeWatch.lua</code> (mid-trade warnings), <code>Pit.lua</code> (Deathroll), <code>Mail.lua</code> (table mail, switched off)</td></tr>
   <tr><td>Network</td><td><code>Net.lua</code> (Gallywix Net), <code>Community.lua</code> (presence, chat, communities, invites), <code>Board.lua</code> (debt board), <code>Report.lua</code> (bug reports)</td></tr>
-  <tr><td>Interface</td><td><code>UI.lua</code> (machine frame), one <code>*UI.lua</code> per game, <code>Lobby.lua</code> (the Emporium), <code>FX.lua</code>, <code>Voices.lua</code></td></tr>
+  <tr><td>Interface</td><td><code>UI.lua</code> (machine frame), one <code>*UI.lua</code> per game, <code>Lobby.lua</code> (the Emporium), <code>FX.lua</code>, <code>Models.lua</code> (win models), <code>Voices.lua</code></td></tr>
 </table>
 
 <h2>Glossary</h2>

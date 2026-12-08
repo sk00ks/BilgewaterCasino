@@ -571,7 +571,7 @@ function B.Answer(c)
     local text = F.Statement(ns.Me(), player, a.lc, a.lh, a.balance or 0)
     local body = table.concat({ num(a.lc), a.lh, num(a.balance or 0), F.SignHex(text), "H" }, "~")
     ns.Net.Publish("paid:" .. player, body, B.CLAIM_TTL)
-    ns.Print("|cffff8040%s says you owe them %s|r, but your ledger has them at %s since. Your signed answer is posted; without their countersignature it shows as |cffffd100disputed|r. If you paid by mail, ask them to check their mailbox.",
+    ns.Print("|cffff8040%s says you owe them %s|r, but your ledger has them at %s since. Your signed answer is posted; without their countersignature it shows as |cffffd100disputed|r. If you did pay them, they can accept your answer with /gallywix paid <your name>.",
       ns.ShortName(player), ns.Money(c.bal), ns.Money(a.balance or 0))
     return
   end
