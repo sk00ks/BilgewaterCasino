@@ -7,16 +7,9 @@
 -- ns.db.noModels. Every model has a fallback: if the client doesn't have it
 -- (nothing loads), the frame stays hidden and the overlay looks as it always did.
 --
--- The spell-effect file IDs, the first creature display IDs and two client quirks (a
--- model frame must be shown before SetModel on 1.15/Forever; set the camera again
--- in OnModelLoaded) were learned from Gamble Mate, used under its MIT licence:
---   Copyright (c) 2026 Gamble Mate Contributors
---   Permission is hereby granted, free of charge, to any person obtaining a copy of
---   this software and associated documentation files, to deal in the Software
---   without restriction, subject to: the above copyright notice and this permission
---   notice shall be included in all copies or substantial portions of the Software.
---   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
--- None of its code is copied; the IDs are facts about the client.
+-- The spell-effect file IDs and creature display IDs are facts about the client.
+-- Two client quirks: a model frame must be shown before SetModel on 1.15/Forever,
+-- and the camera is set again in OnModelLoaded.
 local ADDON, ns = ...
 local FX = ns.FX
 local M = {}

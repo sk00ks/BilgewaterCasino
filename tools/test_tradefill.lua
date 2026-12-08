@@ -1,4 +1,4 @@
--- Trade helper pieces borrowed in spirit from Gamble Mate: the agreed gold goes in a
+-- Trade helper pieces: the agreed gold goes in a
 -- moment after the window opens and only for that same trade, it is read back (and the
 -- note says to type it when the client didn't take it, with REFILL), the other side's
 -- gold is checked against the agreement, out-of-range trades say so, and the house's

@@ -9,9 +9,6 @@
 -- with the house's. Messages to and from bots never leave this client (they loop
 -- through a local queue like the practice table's), no gold moves, and the real
 -- house (ns.db.house) and your seat are never touched.
---
--- The idea of a bot simulator comes from Gamble Mate (MIT, Copyright (c) 2026
--- Gamble Mate Contributors); none of its code is used.
 local ADDON, ns = ...
 local F = ns.Fair
 local sha256 = ns.sha256

@@ -844,7 +844,7 @@ No protocol or fingerprint change (protocol 8). Harness-tested only.
 
 ## 2026-12-08: Gadgetzan Deathroll, player vs player (harness only)
 
-The owner asked for a multiplayer deathroll (idea from the Gamble Mate audit; nothing copied).
+The owner asked for a multiplayer deathroll.
 Game id `pit`: PitEngine.lua (rules, payouts), Pit.lua (wire prefix GWPIT, house and player
 sides), PitUI.lua (the cabinet), tools/test_pit_quick.lua, tools/sim_pit.lua.
 
