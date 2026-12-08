@@ -686,6 +686,44 @@ function ns.HousePayout(name, amount)
   ns.WatchAnswer(name, "house")
 end
 
+-- "Pay next": the oldest cash-out asked for by trade that can be paid now. Books
+-- that disagree (a.dispute) are frozen and skipped; so are mail requests. Returns
+-- the name, the amount, and how many are waiting in all.
+function ns.HouseNextCashout(H)
+  H = H or db()
+  local best, bestReq, waiting = nil, nil, 0
+  for name, a in pairs(H.accounts) do
+    local cr = a.cashRequest
+    if cr and cr.mode ~= "mail" and not a.dispute and (a.balance or 0) > 0 and (cr.amount or 0) > 0 then
+      waiting = waiting + 1
+      if not best or (cr.t or 0) < (bestReq.t or 0) or ((cr.t or 0) == (bestReq.t or 0) and name < best) then
+        best, bestReq = name, cr
+      end
+    end
+  end
+  if not best then return nil, 0, 0 end
+  return best, min(bestReq.amount, H.accounts[best].balance), waiting
+end
+
+-- The house page's PAY NEXT: offer the next requested cash-out and open the trade.
+-- Still an agreed payout (TRI, then their TRA): nothing is paid without their addon.
+function ns.HousePayNext()
+  local H = db()
+  local pp = ns.FreshAgreement and ns.FreshAgreement(H.pendingPayout)
+  if pp and ns.trade and ns.trade.partner == pp.name then
+    ns.Print("Finish the trade with %s first.", ns.ShortName(pp.name))
+    return nil
+  end
+  local name, amount = ns.HouseNextCashout(H)
+  if not name then
+    ns.Print("No cash-outs are waiting to be paid by trade.")
+    return nil
+  end
+  ns.Print("Paying %s their %s cash-out.", ns.ShortName(name), ns.Money(amount))
+  ns.HousePayout(name, amount)
+  return name, amount
+end
+
 -- A completed trade with an account holder: delta > 0 means they paid us.
 function ns.HouseTradeDone(name, delta)
   local H = db()

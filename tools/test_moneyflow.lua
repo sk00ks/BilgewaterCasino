@@ -380,6 +380,8 @@ check(said(gm, "Paid out") and not gs.drift and not said(gm, "out of sync"), "no
 -- the house's BAL reaches the player before the player's own "Trade complete"
 bk.ns.HousePayout(gm.name, 1 * GOLD)
 pump()
+run(0.3, true) -- the accepted gold goes in a moment later
+pump()
 -- the house sees "Trade complete" first and books it; its BAL lands before the player's own
 bk.fire("TRADE_ACCEPT_UPDATE", 1, 1) gm.fire("TRADE_ACCEPT_UPDATE", 1, 1)
 bk.money, gm.money = bk.money - GOLD, gm.money + GOLD

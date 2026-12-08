@@ -3756,12 +3756,27 @@ local function showTradeHelper(role, partner)
     helper = CreateFrame("Frame", nil, TradeFrame)
     ns.TradeHelper = helper
     helper:SetSize(220, 76)
-    helper:SetPoint("TOPLEFT", TradeFrame, "TOPRIGHT", 4, -20)
     local bg = tex(helper, "BACKGROUND", "panel")
     bg:SetAllPoints()
     helper.text = text(helper, FRIZ, 11, "OUTLINE")
     helper.text:SetPoint("TOP", 0, -16)
     helper.text:SetWidth(196)
+    -- the gold check: did the agreed amount really go in, and what did they put in
+    helper.fill = text(helper, FRIZ, 10, "OUTLINE")
+    helper.fill:SetPoint("TOP", helper.text, "BOTTOM", 0, -6)
+    helper.fill:SetWidth(196)
+    helper.refill = pill(helper, "REFILL", 80, 20, function() ns.RefillTrade() end, { 0.15, 0.45, 0.6 })
+    helper.refill:SetPoint("BOTTOM", 0, 8)
+    helper.refill:Hide()
+  end
+  -- beside the trade window, on whichever side has room
+  helper:ClearAllPoints()
+  local right = TradeFrame.GetRight and TradeFrame:GetRight()
+  local screen = UIParent and UIParent.GetRight and UIParent:GetRight()
+  if type(right) == "number" and type(screen) == "number" and right + 228 > screen then
+    helper:SetPoint("TOPRIGHT", TradeFrame, "TOPLEFT", -4, -20)
+  else
+    helper:SetPoint("TOPLEFT", TradeFrame, "TOPRIGHT", 4, -20)
   end
   local txt
   if role == "player" then
@@ -3787,6 +3802,42 @@ local function showTradeHelper(role, partner)
   end
   helper.text:SetText(txt)
   ns.TradeHelperText = txt
+  -- the gold check (Session.lua FillTrade / CheckTradeFill)
+  local t = ns.trade
+  local lines, refill = {}, false
+  if t and t.partner == partner then
+    if t.fillWant then
+      if t.fillOK == nil then
+        lines[#lines + 1] = "|cffaaaaaaPutting in " .. ns.Money(t.fillWant) .. "...|r"
+      elseif t.fillOK then
+        lines[#lines + 1] = "|cff40ff40" .. ns.Money(t.fillWant) .. " is in. Check it, then press Trade.|r"
+      else
+        lines[#lines + 1] = "|cffff4040Enter " .. ns.Money(t.fillWant) .. " in your gold box yourself.|r"
+          .. ((t.fillHave or 0) > 0 and ("\n|cffff4040It shows " .. ns.Money(t.fillHave) .. " now.|r") or "")
+        refill = true
+      end
+    end
+    -- what they put in, against what was agreed for them to give
+    local want
+    if role == "player" then
+      local pay = ns.IntentOf(partner, "pay")
+      want = pay and pay.amount
+    else
+      local dep = ns.IntentOf(partner, "dep")
+      want = dep and dep.amount
+    end
+    local got = t.targetMoney or 0
+    if want and got > 0 and got ~= want then
+      lines[#lines + 1] = "|cffff4040They put in " .. ns.Money(got) .. ", not " .. ns.Money(want) .. ". Don't press Trade.|r"
+    end
+  end
+  local fillText = table.concat(lines, "\n")
+  helper.fill:SetText(fillText)
+  ns.TradeFillText = fillText
+  helper.refill:SetShown(refill)
+  local nl = select(2, txt:gsub("\n", "")) + 1 + (fillText ~= "" and select(2, fillText:gsub("\n", "")) + 1 or 0)
+  helper:SetHeight(max(76, 30 + nl * 14 + (refill and 28 or 0)))
+  helper.role, helper.partner = role, partner
   helper:Show()
 end
 
@@ -3875,6 +3926,9 @@ ns.On("CASHOUT_REQUEST", function(player, amount, mode)
   if dialog then dialog.data = { name = player, amount = amount } end
 end)
 ns.On("TRADE_SHOW", showTradeHelper)
+ns.On("TRADE_FILL", function(t)
+  if helper and helper:IsShown() and helper.partner == t.partner then showTradeHelper(helper.role, helper.partner) end
+end)
 ns.On("TRADE_CLOSED", function() if helper then helper:Hide() end end)
 
 -- Auto cash-out stops autospin.

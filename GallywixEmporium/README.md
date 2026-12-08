@@ -34,7 +34,7 @@ Every command works as `/gallywix` or the shorter `/casino`. The old `/kettle` s
 | **My Table** | Find a house (searches your guild and group), sit down by name, practice with pretend gold. Once seated: balance, max bet, deposit or cash out by trade, rejoin, leave. |
 | **My House** | Open or close your house, see your gold, what you owe players and your max bet per seat, every account with pay-by-trade / stand-up buttons, and a live feed. |
 | **History** | Every deposit, spin, seed and payout, newest first. |
-| **Settings** | Auto-seat, seats, bankroll limit, idle timeout, voices, sound, turbo, minimap button. |
+| **Settings** | Auto-seat, seats, bankroll limit, idle timeout, voices, sound, turbo, character and spell effects on wins (with a preview), minimap button, busy-house rehearsal. |
 
 ## Playing
 
@@ -118,6 +118,15 @@ the house owner. Nothing is sent for you.
   seed went out but whose reveal never comes back counts as lost after ten minutes; if the
   reveal turns up later, its win is still paid. A blackjack hand left waiting stands.
 - If your gold drops below what you owe, max bets go to zero and you're warned.
+- **PAY NEXT** (My house) offers the oldest cash-out a player asked for by trade and opens the
+  trade with them; their addon still has to accept before the gold goes in. Books that disagree
+  are frozen and skipped. The trade note checks the gold box after filling it: if your client
+  didn't take the amount it says **enter it yourself** and offers **REFILL**, and it warns when
+  the other side puts in a different amount than agreed. Out of trade range, it says so.
+- **Rehearse a busy house** (Settings) runs 4 to 40 bot seats against a pretend house inside
+  your client: they spin every machine (a third always at their max bet, a few asking for more
+  than allowed), and the window shows the gold held for spins in flight, every seed and balance
+  check, and anything turned down. Nothing is sent to anyone and no gold moves.
 
 ## Gallywix Net
 

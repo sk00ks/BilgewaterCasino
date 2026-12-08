@@ -1208,14 +1208,14 @@ function ns.TradeAccepted(sender, kind, amount)
     local pd = s and s.partner == sender and fresh(s.pendingDeposit)
     if pd and pd.amount == amount then
       pd.acked = true
-      if ns.trade and ns.trade.partner == sender then SetTradeMoney(amount) end
+      ns.FillTrade(sender, amount)
       ns.Fire("SESSION_CHANGED")
     end
   elseif kind == "pay" then
     local pp = fresh(H.pendingPayout)
     if pp and pp.name == sender and pp.amount == amount then
       pp.acked = true
-      if ns.trade and ns.trade.partner == sender then SetTradeMoney(amount) end
+      ns.FillTrade(sender, amount)
       ns.Fire("HOUSE_CHANGED")
     end
   elseif kind == "mpay" and ns.MailOfferAccepted then
@@ -1392,13 +1392,69 @@ local function unitFor(name)
   return nil
 end
 
+-- Opens a trade with name if they're targeted or in the group and close enough.
+-- Returns true when the trade was asked for.
 function ns.OpenTrade(name)
   local unit = unitFor(name)
-  if unit then
-    InitiateTrade(unit)
-  else
+  if not unit then
     ns.Print("Target %s (or group with them) and click again, or open a trade with them yourself.", ns.ShortName(name))
+    return false
   end
+  -- out of trade range the client just does nothing: say why instead
+  -- (index 2 is trade distance; idea from Gamble Mate, MIT)
+  if CheckInteractDistance then
+    local ok, near = pcall(CheckInteractDistance, unit, 2)
+    if ok and not near then
+      ns.Print("%s is too far away to trade. Move closer and click again.", ns.ShortName(name))
+      return false
+    end
+  end
+  InitiateTrade(unit)
+  return true
+end
+
+-- Put the agreed gold in the trade window. It goes in a moment after the window opens
+-- (the gold box may not take it inside TRADE_SHOW) and only if the same trade with the
+-- same partner is still open; then it's read back. If the client didn't take it, the
+-- trade note says to enter it by hand and offers REFILL. Never accepts the trade, and
+-- never types over an amount the player already put in themselves (force: REFILL).
+ns.FILL_DELAY = 0.15
+ns.tradeSeq = 0
+function ns.FillTrade(partner, amount, force)
+  local t = ns.trade
+  if not (t and t.partner == partner and amount and amount > 0) then return end
+  t.fillWant, t.fillOK, t.fillHave = amount, nil, nil
+  local seq = t.seq
+  C_Timer.After(ns.FILL_DELAY, function()
+    local cur = ns.trade
+    if cur ~= t or cur.seq ~= seq or cur.partner ~= partner or cur.fillWant ~= amount then return end
+    local have = (GetPlayerTradeMoney and GetPlayerTradeMoney()) or 0
+    if SetTradeMoney and (force or have == 0) then pcall(SetTradeMoney, amount) end
+    ns.CheckTradeFill()
+  end)
+end
+
+-- Compare the gold on our side of the trade with what was agreed (and refresh the note).
+function ns.CheckTradeFill()
+  local t = ns.trade
+  if not t then return end
+  t.playerMoney = (GetPlayerTradeMoney and GetPlayerTradeMoney()) or 0
+  t.targetMoney = (GetTargetTradeMoney and GetTargetTradeMoney()) or 0
+  if t.fillWant then
+    t.fillHave = t.playerMoney
+    local ok = t.fillHave == t.fillWant
+    if t.fillOK ~= false and not ok then
+      ns.Log("Trade with %s: the gold box shows %s, the agreed amount is %s.", t.partner, ns.Money(t.fillHave, true), ns.Money(t.fillWant, true))
+    end
+    t.fillOK = ok
+  end
+  ns.Fire("TRADE_FILL", t)
+end
+
+-- The note's REFILL button: try the agreed amount again.
+function ns.RefillTrade()
+  local t = ns.trade
+  if t and t.fillWant then ns.FillTrade(t.partner, t.fillWant, true) end
 end
 
 local function snapshotTrade()
@@ -1434,9 +1490,10 @@ local function onTradeShow()
   local seat, pd, pp, inDep, inPay = agreementsWith(partner)
   local acct = ns.HouseAccountFor(partner)
   if not (seat or acct or pd or pp or inDep or inPay or myHost(partner)) then return end
-  ns.trade = { partner = partner, playerMoney = 0, targetMoney = 0 }
+  ns.tradeSeq = ns.tradeSeq + 1
+  ns.trade = { partner = partner, playerMoney = 0, targetMoney = 0, seq = ns.tradeSeq }
   -- fill in the gold only for an offer the other addon has accepted
-  if pd and pd.acked then SetTradeMoney(pd.amount) elseif pp and pp.acked then SetTradeMoney(pp.amount) end
+  if pd and pd.acked then ns.FillTrade(partner, pd.amount) elseif pp and pp.acked then ns.FillTrade(partner, pp.amount) end
   local role = (pp or (acct and not seat)) and "house" or "player"
   ns.Fire("TRADE_SHOW", role, partner)
   if (pd and not pd.acked) or (pp and not pp.acked) then ns.WatchAnswer(partner, role) end
@@ -1759,6 +1816,7 @@ frame:SetScript("OnEvent", function(_, event, a1, a2, a3, a4)
     for i = 1, (GetNumGroupMembers and GetNumGroupMembers() or 0) do ns.SeeUnit((raid and "raid" or "party") .. i) end
   elseif event == "TRADE_MONEY_CHANGED" or event == "TRADE_ACCEPT_UPDATE" then
     snapshotTrade()
+    if event == "TRADE_MONEY_CHANGED" then ns.CheckTradeFill() end
   elseif event == "UI_INFO_MESSAGE" then
     local msg = type(a1) == "string" and a1 or a2
     if msg == ERR_TRADE_COMPLETE then onTradeComplete() end

@@ -1060,6 +1060,10 @@ function L:BuildHouse(p)
   self.openBtn = skinButton(p, "OPEN HOUSE", 120, 24, function() ns.SetHouseOpen(not (house().open and ns.db.allowHosting)) L:Refresh() end)
   self.openBtn:SetPoint("TOPRIGHT", -16, -10)
   tooltip(self.openBtn, "Open / close", "While open, players with the addon can ask for a seat (you approve each new player unless auto-seat is on in Settings). Closing stands everyone up; their balances stay on the books.")
+  -- pay the cash-outs players asked for, oldest first, one trade at a time
+  self.payNextBtn = skinButton(p, "PAY NEXT", 120, 24, function() ns.HousePayNext() L:Refresh() end, { 0.2, 0.5, 0.25 })
+  self.payNextBtn:SetPoint("RIGHT", self.openBtn, "LEFT", -8, 0)
+  tooltip(self.payNextBtn, "Pay next", "Offers the oldest cash-out a player asked for by trade and opens the trade with them (target them or group up, and stand close). Their addon must accept before the gold goes in. Books that disagree are frozen and skipped.")
   self.money = text(p, FRIZ, 11, "OUTLINE")
   self.money:SetPoint("TOPLEFT", 16, -42)
   self.money:SetJustifyH("LEFT")
@@ -1167,6 +1171,13 @@ function L:RefreshHouse()
   local open = hs.open and ns.db.allowHosting
   self.openBtn.text:SetText(open and "CLOSE HOUSE" or "OPEN HOUSE")
   self.openBtn:SetLit(open)
+  do
+    local nextName, nextAmt, waiting = ns.HouseNextCashout(hs)
+    self.payNextBtn.text:SetText(waiting > 0 and ("PAY NEXT (" .. waiting .. ")") or "PAY NEXT")
+    self.payNextBtn:SetEnabled(waiting > 0)
+    self.payNextBtn:SetLit(waiting > 0)
+    self.payNextBtn.next = nextName and (ns.ShortName(nextName) .. ": " .. ns.Money(nextAmt)) or nil
+  end
   local owed, risk = ns.HouseOwed(hs), ns.HouseRiskable(hs)
   local seated = ns.HouseSeated(hs)
   local gold = GetMoney()

@@ -19,7 +19,9 @@ check(ps.lastHash == hs.chain[0], "player holds the house's seed commitment")
 
 print("2. deposit 50g through the trade window")
 player.ns.RequestDeposit(50 * 10000)
-pump() -- the gold goes in once the house's addon accepts
+pump() -- the gold goes in once the house's addon accepts, a moment later
+run(0.3, true)
+pump()
 check(T.tradeOpen() and player.tradeMoney == 500000, "trade opened with 50g filled in")
 T.completeTrade()
 check(ps.balance == 500000 and hs.balance == 500000, "both ledgers show 50g")
