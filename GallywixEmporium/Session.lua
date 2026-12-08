@@ -1978,10 +1978,11 @@ SlashCmdList.GALLYWIXKETTLES = function(input)
   elseif cmd == "" or cmd == "show" then
     ns.Fire("TOGGLE_UI")
   else
-    ns.Print("/gallywix - the machine  |  /gallywix menu - games, tables, your house, history and settings")
-    ns.Print("/gallywix play <name> - sit at someone's house  |  /gallywix practice [house gold] - pretend gold  |  /gallywix leave")
-    ns.Print("/gallywix house open|close - run your own house  |  /gallywix payout <name> [copper]  |  /gallywix voices on/off  |  /gallywix log  |  /gallywix verify [n] - re-check a spin  |  /gallywix stats [house]  |  /gallywix safe")
-    ns.Print("/gallywix bug [what happened] - a report to copy for the house owner  |  /gallywix flags [name] - mid-trade warnings  |  /gallywix version")
+    ns.Print("/gallywix - the machine  |  /gallywix menu - games, tables, your house, history and settings  |  /gallywix safe - Is it safe?")
+    ns.Print("/gallywix play <name> - sit at someone's house  |  /gallywix practice [house gold] - pretend gold  |  /gallywix leave - your balance stays there")
+    ns.Print("/gallywix cashout [host] [copper] - ask for your gold back (seated or not)  |  /gallywix cashout cancel <host>  |  /gallywix debts  |  /gallywix dispute <name> - compare books  |  /gallywix flags [name] - mid-trade warnings")
+    ns.Print("/gallywix house open|close  |  /gallywix house paid|received <name> <copper> [reason] - offer a correction they must accept  |  /gallywix payout <name> [copper]  |  /gallywix pit rake <0-3> - deathroll rake")
+    ns.Print("/gallywix net  |  /gallywix chat <text>  |  /gallywix netchat on|off  |  /gallywix stats [house]  |  /gallywix verify [n] - re-check a spin  |  /gallywix log  |  /gallywix voices on|off  |  /gallywix bug [what happened]  |  /gallywix version")
     ns.Print("/gallywix rotate-key - a new signing key, handed over by the old one  |  /gallywix rotate-key revoke - your key may have leaked")
   end
 end

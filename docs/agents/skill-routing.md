@@ -2,7 +2,8 @@
 
 Which of Matt Pocock's skills to use for which job. They're linked into `.claude/skills/` on the
 owner's PC (see [.claude/AGENTS.md](../../.claude/AGENTS.md)); cloud sessions don't have them
-and follow these docs directly.
+and follow these docs directly. The vendored security skills (bottom of this page) are committed, so
+every clone has them.
 
 ## Small direct edits need no skill
 
@@ -48,6 +49,35 @@ the owner asks for one.
 - `wizard`: generates bash wizards; the owner's machine is Windows.
 - `teach`: multi-session learning, not delivery work. Link it if the owner wants it.
 - Writing skills (`writing-beats`, `writing-fragments`, `writing-shape`), TypeScript/web setup (`setup-ts-deep-modules`, `setup-pre-commit`, `migrate-to-shoehorn`, `scaffold-exercises`), `loop-me` and `claude-handoff` (`handoff` covers it): not addon work.
+
+## Security work: vendored skills
+
+Vetted copies, committed under `.claude/skills/` (source and commit in
+[VENDORED.md](../../.claude/skills/VENDORED.md)). Each folder's `VENDOR-NOTES.md` says what was cut.
+None of them installs or fetches anything; tools they mention (Semgrep, luacheck, selene, busted)
+need the owner's yes first.
+
+| Job | Skill |
+|---|---|
+| Threat-model the addon or a feature (comms, money, fairness) | `threat-modeling` |
+| Security review of a diff before the PR | `differential-review`, then `security-review` |
+| Is this finding real? | `fp-check`, `vulnerability-triage-brocards` |
+| Found one bug: find its siblings | `variant-analysis` |
+| Deep pass over a module before auditing it | `audit-context-building` |
+| API or config that is easy to misuse (wire formats, slash commands, defaults) | `sharp-edges`, `insecure-defaults` |
+| Design principles for a new protocol or money path | `secure-by-design`, `defense-in-depth`, `least-privilege-and-mediation`, `simplicity-and-isolation` |
+| Hardening checklist | `security-and-hardening` |
+| Secrets in the repo, SavedVariables keys, release tokens | `secrets-detection-patterns`, `secrets-management` |
+| CI, packager, release pipeline, Actions pinning | `pipeline-security` |
+| Review AI-written code | `ai-code-review` |
+| Fuzz/property tests for engines, wire parsing, ledger | `property-based-testing` (with the Fengari harness) |
+| A rule for a pattern search | `semgrep-rule-creator` (Semgrep install needs the owner's yes) |
+| Stress-test a risky decision with a fresh reviewer | `doubt-driven-development` |
+| Write a CONSTRAINTS.md quality bar | `constraint-driven-development` |
+| Vet a new third-party skill before vendoring it | `skill-scanner` |
+
+`security-review` and `code-review` share names with Claude Code's built-in commands; the project
+skill is the one in `.claude/skills/`.
 
 ## Addon-specific notes for every skill
 

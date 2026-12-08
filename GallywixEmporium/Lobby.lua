@@ -961,7 +961,7 @@ function L:BuildTable(p)
   self.atHelp:SetJustifyH("LEFT")
   self.atHelp:SetTextColor(0.8, 0.8, 0.8)
   self.atHelp:SetText("Your balance lives with the house until you cash out. If you leave with gold still there, your account stays open:"
-    .. " sit back down any time, or ask for a mail payout. Every spin is checked against the host's seed commitment.")
+    .. " sit back down any time, or cash out, even unseated or while the host is offline. Every spin is checked against the host's seed commitment.")
 end
 
 function L:RefreshTable()
@@ -1767,8 +1767,8 @@ function L:BuildHouseStats(p)
   local tileW = floor((PW - 32 - 4 * 8) / 5)
   local tips = {
     "Spins settled at your house.",
-    "Gold players deposited with you: agreed trades, collected mail, and deposits you booked by hand.",
-    "Gold you paid out to players: agreed trades, mail, and payouts you booked by hand.",
+    "Gold players deposited with you: agreed trades, and corrections the player's addon accepted.",
+    "Gold you paid out to players: agreed trades, and corrections the player's addon accepted.",
     "What the games won or lost for you: every bet placed at your house, less every win paid on it. This is your profit as the house.",
     "How much of every gold wagered went back to players as wins. The games are built to return about 96% over a long run.",
   }
@@ -1920,8 +1920,8 @@ function L:RefreshHouseStats()
   self.hsEmpty:SetShown(#list == 0)
   self.hsEmpty:SetText(view == "game" and "|cffaaaaaaNo spins at your house yet. Open it on My house and players can sit down.|r"
     or "|cffaaaaaaNo players at your house yet.|r")
-  local note = "HOUSE NET is your profit as the house: bets taken less wins paid (green = you're up). Only booked money counts: agreed trades,"
-    .. " collected mail and what you book by hand. Practice tables aren't counted."
+  local note = "HOUSE NET is your profit as the house: bets taken less wins paid (green = you're up). Only booked money counts: agreed trades"
+    .. " and corrections both addons accepted. Practice tables aren't counted."
   if (hs.unsplit or 0) > 0 then note = note .. (" %d spins from before these stats aren't split by game."):format(hs.unsplit) end
   self.hsNote:SetText("|cff7d7666" .. note .. "|r")
   self.hsPageText:SetText(#list > rows and ("Page %d / %d  |cffaaaaaa(%d %s)|r"):format(self.hsPage, pages, #list, view == "game" and "games" or "players") or "")
@@ -1946,8 +1946,9 @@ StaticPopupDialogs["GALLYWIX_RESET_HOUSE_STATS"] = {
 
 local TRUST = {
   { "It can't take your gold by itself",
-    "Gold only leaves your bags when you click Accept in the trade window. WoW doesn't let an addon"
-    .. " press it for you. On a deposit the addon fills in the amount you asked for, and you see it before you click." },
+    "Gold only leaves your bags when you click Trade in the trade window. WoW doesn't let an addon"
+    .. " press it for you. The amount goes in only after both addons agreed to it, and you see it before you click."
+    .. " Nobody can change your balance on their word: a correction counts only when your addon accepts it." },
   { "Table gold moves by trade only",
     "Both players' addons watch a trade as it happens, so both books agree. Mail can't be checked that way (only one side"
     .. " sees it arrive), so the addon never sends table gold by mail, and gold mailed to a table isn't booked." },
@@ -1961,8 +1962,9 @@ local TRUST = {
     "WoW addons can't reach the internet. It only talks to other players through WoW's own addon messages, and every"
     .. " file is plain text you can read in Interface\\AddOns\\GallywixEmporium." },
   { "What it can't promise",
-    "A house can refuse to pay you out. That's what the debt board, reputation and deposit warnings are for. Play at houses"
-    .. " you trust and keep deposits small with new ones." },
+    "A house can refuse to pay you out. Its addon signs a receipt for your cash-out request, and the debt board makes an"
+    .. " unpaid one public at once. If your books and the house's disagree, play between you freezes until you both accept"
+    .. " a fix (BOOKS). Play at houses you trust and keep deposits small with new ones." },
   { "Your signing key: keep your saved data to yourself",
     "Your key proves your balances and debts are yours. It lives in your SavedVariables file (WTF folder), and any other addon you"
     .. " install can read it while WoW runs, so only use addons you trust. Never share that file. If you have (or think your key"
@@ -2751,7 +2753,7 @@ function L:BuildSettings(p)
   local rows = {
     { "warnAt", "Warn above (gold)", "Asks before a deposit would leave more than this with one host." },
     { "newWarnAt", "...with a new host (gold)", "The same, for hosts who haven't paid you out yet or you met in the last 3 days." },
-    { "autoCashout", "Auto cash-out at (gold)", "When your balance reaches this, autospin stops and a mail payout is requested. 0 = off." },
+    { "autoCashout", "Cash-out point (gold)", "When your balance reaches this, autospin stops and you're reminded to cash out. Nothing is asked for automatically. 0 = off." },
   }
   for i, r in ipairs(rows) do
     local lbl = text(p, FRIZ, 11, "OUTLINE")

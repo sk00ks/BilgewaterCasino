@@ -31,19 +31,27 @@ Every command works as `/gallywix` or the shorter `/casino`. The old `/kettle` s
 | Tab | What it's for |
 |---|---|
 | **Games** | Every game as a card with its RTP, volatility, top win and features. Type in the search box to filter by name, feature or theme ("wolf", "jackpot", "bonus buy"). Click a card to put it on the machine. |
-| **My Table** | Find a house (searches your guild and group), sit down by name, practice with pretend gold. Once seated: balance, max bet, deposit or cash out by trade, rejoin, leave. |
-| **My House** | Open or close your house, see your gold, what you owe players and your max bet per seat, every account with pay-by-trade / stand-up buttons, and a live feed. |
-| **History** | Every deposit, spin, seed and payout, newest first. |
-| **Settings** | Auto-seat, seats, bankroll limit, idle timeout, voices, sound, turbo, character and spell effects on wins (with a preview), minimap button, busy-house rehearsal. |
+| **My Table** | Find a house (searches your guild and group), sit down by name, practice with pretend gold. Once seated: balance, max bet, deposit or cash out by trade, your cash-out request and who has seen it, BOOKS, rejoin, leave. |
+| **My House** | Open or close your house, see your gold, what you owe players and your max bet per seat, every account with its BALANCE and CASH-OUT ASKED, TRADE / BOOKS / STAND UP buttons, PAY NEXT, and a live feed. |
+| **History** | Every deposit, spin, seed and payout, newest first, and the SPIN CHECKER. |
+| **Stats** | Totals over time only: REAL GOLD, PRACTICE and MY HOUSE (spins hosted, cashed in and out, house net, by game or by player). |
+| **Gallywix Net** | Who's online with the addon, net chat, communities with their join codes. |
+| **Debt board** | Your gold with each host (with ASK FOR PAYOUT), then every unpaid cash-out heard on the net. |
+| **Settings** | Auto-seat, seats, bankroll limit, idle timeout, max bet, voices, sound, turbo, character and spell effects on wins (PREVIEW WIN EFFECTS), deposit warnings, cash-out point, minimap button, REHEARSE A BUSY HOUSE. |
+| **Is it safe?** | What the addon can and can't do with your gold, and your kept spins checked again, house by house. |
 
 ## Playing
 
 | Step | Player | House |
 |---|---|---|
 | Sit down | Menu > My Table: search or type the host's name (or `/gallywix play Name`) | Click **Host** on the popup (or turn on auto-seat) |
-| Deposit | Type an amount, **Deposit** (trade) | Accept the trade |
+| Deposit | Type an amount, **DEPOSIT BY TRADE**: once the house's addon agrees, the trade opens with the gold filled in | Accept the trade |
 | Spin | Pick a bet with `<` `>` and click **SPIN** | Nothing to do: the house answers automatically |
-| Cash out | **Cash Out** (by trade) | **Pay Out** on the popup, then accept |
+| Cash out | **CASH OUT BY TRADE** (also when not seated, or while the host is offline) | **TRADE** on the account row or **PAY NEXT**: once the player's addon agrees, the gold goes in; then accept |
+
+Only these agreed trades count: exactly the agreed amount, one way, no items. A hand trade, a
+cancelled one or a different amount is a private trade and isn't booked by either side. Table
+gold never moves by mail.
 
 **Stakes.** Every game takes every stake from 1c up. What you can actually bet is the
 house's max bet: set by the host, or worked out automatically from their bankroll.
@@ -86,9 +94,25 @@ banner to skip ahead.
 Solo? `/gallywix practice` (or **Practice** in the menu) opens a table against a pretend 5000g
 bank. No real gold moves and nothing is whispered.
 
-Commands: `/gallywix` (machine), `/gallywix menu`, `/gallywix play Name`, `/gallywix leave`,
-`/gallywix practice [gold]`, `/gallywix house open|close`, `/gallywix payout Name [copper]`,
-`/gallywix voices on|off`, `/gallywix log`, `/gallywix version`, `/gallywix bug [what happened]`.
+Commands:
+
+| Command | What it does |
+|---|---|
+| `/gallywix`, `/gallywix menu` | The machine; the Emporium menu |
+| `/gallywix play Name`, `/gallywix leave`, `/gallywix practice [gold]` | Sit at a house; leave (your balance stays there); a practice table |
+| `/gallywix cashout [host] [copper]`, `/gallywix cashout cancel <host>`, `/gallywix cashout confirm <host>` | Ask for your gold back, seated or not, host online or not; take the request back; agree that the host paid part of it (when it says less is owed) |
+| `/gallywix dispute <name>` | The books window: both books side by side (same as BOOKS) |
+| `/gallywix paid <host>` | Accept a host's signed word that it paid you (a "disputed" claim on the debt board) |
+| `/gallywix debts` | Print the debt board |
+| `/gallywix flags [name]` | Signed warnings from trades where an addon went silent |
+| `/gallywix house open\|close` | Open or close your house |
+| `/gallywix house paid\|received <name> <copper> [reason]` | Offer a correction to a player's balance; it counts only once their addon accepts |
+| `/gallywix payout Name [copper]` | Offer a player a payout by trade |
+| `/gallywix pit`, `/gallywix pit rake <0-3>` | Gadgetzan Deathroll: open it and show your rounds; your house's rake |
+| `/gallywix stats [house]`, `/gallywix safe`, `/gallywix verify [n]` | Stats; Is it safe?; check a spin again |
+| `/gallywix net`, `/gallywix chat <text>`, `/gallywix netchat on\|off`, `/gallywix mute\|unmute <name>` | Gallywix Net page; talk; net chat in your chat window; hide someone |
+| `/gallywix communities`, `/gallywix invite [code]`, `/gallywix autoinvite on\|off`, `/gallywix alts on\|off` | Communities list; share or check an invite code; auto-invite; linked characters |
+| `/gallywix voices on\|off`, `/gallywix log`, `/gallywix version`, `/gallywix bug [what happened]` | Voices; the security log; your build; a bug report to copy |
 
 **Same build only.** A house only seats players running exactly the same build: the same
 version and the same game math (`/gallywix version` shows both, e.g. `v0.17.0 (795abc00)`). If
@@ -118,6 +142,11 @@ the house owner. Nothing is sent for you.
   seed went out but whose reveal never comes back counts as lost after ten minutes; if the
   reveal turns up later, its win is still paid. A blackjack hand left waiting stands.
 - If your gold drops below what you owe, max bets go to zero and you're warned.
+- **Corrections need the player's yes.** `/gallywix house paid|received <name> <copper> [reason]`
+  (or Credit / Debit in the BOOKS window) sends an offer; the player's addon shows the amount,
+  reason and new balance, and only an accepted offer is booked. A rejected one stays disputed.
+- **House stats** (`/gallywix stats house`): spins hosted, gold cashed in and out, house net
+  today, this week and overall, by game or by player, and a books check.
 - **PAY NEXT** (My house) offers the oldest cash-out a player asked for by trade and opens the
   trade with them; their addon still has to accept before the gold goes in. Books that disagree
   are frozen and skipped. The trade note checks the gold box after filling it: if your client
@@ -127,6 +156,33 @@ the house owner. Nothing is sent for you.
   your client: they spin every machine (a third always at their max bet, a few asking for more
   than allowed), and the window shows the gold held for spins in flight, every seed and balance
   check, and anything turned down. Nothing is sent to anyone and no gold moves.
+
+## Balances, cash-outs and disagreements
+
+- **A balance and a cash-out request are separate.** Your balance stays with a house until you
+  ask for it, even after you leave, go offline or are stood up. Nothing asks for it for you:
+  the **cash-out point** in Settings only stops autospin and reminds you.
+- **Asking:** CASH OUT BY TRADE on My table, ASK FOR PAYOUT on the debt board, or
+  `/gallywix cashout <host> [copper]`. It works unseated and while the host is offline; the
+  request is resent until the host's addon signs a receipt for it, and a house coming online
+  asks every account holder for anything it missed. A part payout leaves the rest requested.
+- **The debt board** shows a request at once, with how long it has been unpaid and "seen by N
+  Gallywix Net members; the host's addon has (not) confirmed it". Only what was asked for
+  counts as owed.
+- **Frozen books.** When the two books still disagree after a quiet re-check, the account freezes
+  on both sides: no spins, deposits or payouts until a correction both accept, or both books show
+  the same figure. **BOOKS** (My table, or each account row on My house) or
+  `/gallywix dispute <name>` swaps the two books, lines them up and shows where they part.
+- **Automatic fixes first.** Both addons work out the same fix on their own: a deposit or payout
+  on the house's book that neither addon agreed to is reversed; an agreed trade both saw but
+  nobody booked is added. The player's addon accepts it only if it reached the same fix. Anything
+  else needs a manual correction, which is complete only after propose, accept and acknowledge
+  from both sides.
+- **Trade watch.** While a table trade is open both addons check on each other every 3 seconds.
+  If one goes quiet for 11 seconds, the other signs a note of what it saw (gold in the window,
+  whether the trade went through, offline or just silent). It's one side's report: it never
+  books or freezes anything, but it shows in the BOOKS window's Logs and as a count beside the
+  name. `/gallywix flags [name]` lists them.
 
 ## Gallywix Net
 
@@ -138,14 +194,21 @@ whispers; nobody can forge or alter one.
 - **Presence** is renewed every 10 minutes and lasts 20. A logout says goodbye.
 - **Net chat** keeps the last 200 lines. Slow mode: one line every 10 seconds per character,
   enforced by every client (a modified client's extra lines are dropped, not passed on).
+  Messages wrap; you can type up to 480 characters, sent as up to 3 lines. Net chat also shows
+  in your chat window (`/gallywix netchat on|off`, or the page's checkbox).
   `/gallywix chat <text>`, `/gallywix mute|unmute <name>`, or right-click a name.
+- **Your side only.** Players, houses and communities from the other faction (or another realm,
+  where the client names its realm) are hidden.
+  <!-- TODO(keys-limits): once the message-limits PR merges, describe the per-sender limits here. -->
 - **Communities** whose names start with "Gallywix" are a directory: their online members
   become your contacts. Blizzard doesn't let addons create communities or post in them, so
   leaders are prompted to make the next one when theirs is 90% full, and share its invite
   once with `/gallywix invite <code>`. Players in no community are offered one; a member is
   asked to join a second when nobody online links two of them.
 - **Communities list** (Gallywix Net page): every Gallywix community on the net, yours in gold,
-  with members, health and its **join code** (JOIN, or LINK for yours to share). A community you
+  with members, health and its **join code** (JOIN, or LINK for yours to share). JOIN puts
+  Blizzard's own invite link in your chat (WoW only lets a click join a community) and shows the
+  code in a box to copy. A community you
   make or join, or one anyone on the net announces, goes on the list at once, and a new one gets a
   line in chat. Anyone who may invite to a community shares its code: the addon reads the invite
   links from the Communities window (one with no use limit first) and sends every code it has in
@@ -185,12 +248,15 @@ whispers; nobody can forge or alter one.
 | Player picks winning spins | The player commits to their secret before seeing the house's seed, so they can't back out of a losing spin. |
 | Ledgers drift | Both clients compute every spin and the house sends its balance after each one; any difference is flagged on screen and logged. |
 | House takes bets it can't pay | Max bets cover every seat's top win at once; the house checks every bet itself, so a modified client can't bet more. |
-| Deposit isn't credited | Trades are credited from the actual trade amounts. Gold sent by mail is never credited: table gold moves by trade only. |
+| Deposit isn't credited | Trades are credited from the actual trade amounts, and only when both addons agreed to that exact amount first. Gold sent by mail is never credited: table gold moves by trade only. |
+| Balance changed on one side's word | Every correction is an offer the other addon must accept. Unaccepted, it shows as disputed on both sides. |
+| Books disagree | The account freezes on both sides until both accept a fix. The BOOKS window lines both books up, and an automatic fix runs first. |
+| An addon goes quiet mid-trade | The other addon signs a note of what it saw. Evidence only: it never books anything. |
 | Player hides a losing spin | A spin whose seed went out can't be taken back: the house asks for the reveal again, and after ten minutes counts the bet as lost. A late reveal is still paid. |
 | House swaps seeds mid-hand | Every spin and hand is pinned to the commitment held when it started; a new seed chain mid-spin is refused and logged. |
 | House goes quiet mid-hand | Noted on its record in your host list after 2 minutes. The last signed balance still covers your stake. |
 | Purchase counted as a deposit | A trade with items in it is never a deposit or payout. |
-| House keeps the gold | **Can't be prevented.** Gold only moves when someone clicks Accept or Send, and no addon can force a payout. The player's own log records every balance and seed as evidence. Play at houses you trust. |
+| House keeps the gold | **Can't be prevented.** Gold only moves when someone clicks Trade, and no addon can force a payout. The host's addon signs a receipt for every cash-out request, the debt board makes an unpaid one public at once, and the player's own log records every balance and seed as evidence. Play at houses you trust. |
 
 ### Check any spin yourself
 
@@ -204,6 +270,7 @@ the machine with nothing staked. In chat: `/gallywix verify` (the last spin) or
 
 **Is it safe?** (in the menu, or `/gallywix safe`) says in plain words what the addon can and
 can't do with your gold, and re-checks all your kept spins house by house.
+<!-- TODO(keys-limits): once the key-rotation PR merges, describe the key warning on this page and /gallywix rotate-key (check the final command name). -->
 
 ### Max payout
 
@@ -1076,6 +1143,9 @@ settles the hand when you come back.
   a ledger and flag any mismatch.
 - **Cheating stops play.** If the host's seed check ever fails, the machine stops and
   tells the player to cash out.
+
+- **Books that disagree freeze.** Deposits, spins and payouts stop between the two until both
+  addons accept a fix (see "Balances, cash-outs and disagreements").
 
 What it **can't** stop: the host can refuse to trade the money back. The addon can't
 see the host's real gold either, only what the host's addon reports. Only play with

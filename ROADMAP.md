@@ -897,3 +897,59 @@ Lua 5.3 allows 255, so the harness can't catch it (most today: 41).
 Known limits: the signing key's seed lives in SavedVariables, so any other addon the player
 runs (they share one Lua environment) or anyone with a copy of the WTF folder can sign as that
 character. Don't share SavedVariables files.
+
+## 2026-12-08: the rest of the changes since v0.18.8 (for v0.19.0)
+
+These were merged without their own entry here; listed so the changelog is complete. All
+harness-tested only, not yet seen in game. With the 32-bit strip fix and Gadgetzan Deathroll
+the build fingerprint changes, so the whole table needs v0.19.0 (protocol stays 8).
+
+- **Balance and cash-out request are separate** (Session/Board/House). A balance stays with the
+  host until the player asks; leaving or being stood up asks for nothing, and the old "auto
+  cash-out" is now a **cash-out point** that only stops autospin. Cash-out is manual only and
+  works unseated and while the host is offline: `CASH|amount|mode|id`, the host's signed receipt
+  `CACK`, resent until confirmed, the house asks every account holder (`CQ`) when it comes online,
+  part payouts leave the rest requested. `/gallywix cashout cancel <host>`, and
+  `/gallywix cashout confirm <host>` to accept a host's lower figure. My house shows BALANCE and
+  CASH-OUT ASKED apart. (`test_cashout`)
+- **Freeze on disagreement ("Option C").** Books that still differ after a quiet re-check freeze the
+  pair on both sides (`DSP`/`DSPX`): no spins, deposits or payouts until both accept a correction or
+  both books agree.
+- **Corrections are settlements.** `/gallywix house paid|received` and the BOOKS window's Credit and
+  Debit send an offer (`ADJ`); booked only after the player's addon accepts (`ADJA`), then booked
+  (`ADJB`) and acknowledged (`ADJK`). A rejection (`ADJR`) stays disputed on both sides.
+  (`test_plaintrade`)
+- **Dispute resolver** (Dispute.lua, DisputeUI.lua, prefix `GWDISPUTE`, `/gallywix dispute <name>`,
+  BOOKS buttons on My table and each My house row): both books exchanged, chain-checked and lined
+  up. An automatic fix runs first (unagreed house entries reversed, agreed-but-unbooked trades
+  added), accepted by the player's addon only if it computed the same fix; anything else is a manual
+  proposal. (`test_dispute`)
+- **A cancelled trade calls off its DEPOSIT/PAY OUT offer** on both clients; no ACCEPT TRADE button.
+- **Trade helper**: the agreed gold goes in only after the other addon accepts, only into the same
+  trade window, and is read back; **REFILL** if the client didn't take it; a warning when the other
+  side puts in a different amount; a trade-range check; **PAY NEXT** on My house. (`test_tradefill`)
+- **Trade watch** (TradeWatch.lua, prefix `GWTRADEW`): a signed note when the other addon goes silent
+  or offline mid-trade; evidence only, never books or freezes. `/gallywix flags [name]`.
+- **Debt board hardening**: claims under an older host key still count ("host changed key"), unknown
+  keys show as "other key"; claims live 30 days and renew daily; the newest statement wins across
+  the net; relayed keys never replace first-hand ones; known peers are never evicted by strangers.
+  **Delivery tracker**: "seen by N Gallywix Net members; the host's addon has (not) confirmed it".
+  (`test_boardsec`)
+- **MAX BET** only offers stakes the balance pays for (roulette chips, Plinko balls, mode prices).
+- **Net chat**: long messages wrap (up to 480 characters, sent as up to 3 lines), your own lines show
+  in your chat window, `/gallywix netchat on|off`.
+- **Faction and realm**: communities and houses on another faction (or realm, where known) are hidden.
+- **Community JOIN** no longer calls a protected function: it prints Blizzard's clickable invite and
+  shows the join code to copy.
+- **32-bit strip fix**: eight slots built different reel strips in game than the harness tuned (the
+  harness wraps at 32 bits). The shuffle now wraps on purpose in both. Fingerprint changes.
+- **Win models**: your character, the machine's NPC or creature (with fallbacks) and a spell effect on
+  big wins and bonuses; Settings box and **PREVIEW WIN EFFECTS**. Cosmetic.
+- **Busy-house rehearsal**: Settings > REHEARSE A BUSY HOUSE, 4 to 40 bot seats against a pretend house
+  in your own client. (`test_sim`)
+- **Icons and backdrops**: real-item icons and one backdrop per game, with fallbacks. Cosmetic.
+- **Docs**: README, FRIENDS_GUIDE (with the safety notes from the threat model), the addon README,
+  the guide HTML, the slash-command help and the "Is it safe?" page brought up to date. The guide PDF
+  needs reprinting on the owner's PC.
+<!-- TODO(keys-limits): add the key rotation (rotate-key), the key warning on "Is it safe?" and the
+     message limits once that PR merges. -->
