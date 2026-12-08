@@ -1,0 +1,68 @@
+# AGENTS.md: GallywixEmporium/ (the addon)
+
+## Purpose
+
+The folder that ships: it is copied into `Interface\AddOns\GallywixEmporium` as is.
+`GallywixEmporium.toc` lists every file in load order.
+
+## Ownership
+
+Engines (`*Engine.lua`, `Engine.lua`, `PitEngine.lua`) own game math and are part of the build
+fingerprint. `*UI.lua`, `UI.lua`, `Lobby.lua`, `FX.lua`, `Voices.lua`, `Models.lua` own
+presentation. `Core.lua`, `Fair.lua`, `Session.lua`, `House.lua`, `Verify.lua`, `Net.lua`,
+`Board.lua`, `Community.lua`, `Dispute.lua`, `TradeWatch.lua`, `Mail.lua`, `Pit.lua` own money,
+fairness and networking. `Media/` holds art and sound made by `tools/make_*.js`.
+
+## Local Contracts
+
+- **Lua 5.1** with the client's `bit` library. No 5.2+ syntax (`goto`, `//`, `&`, `|`, `~`, `<<`).
+- **No leaked globals.** Every file starts `local ADDON, ns = ...` (or `local _, ns = ...`) and
+  shares state through `ns`. The intended globals are the SavedVariables table
+  `GallywixKettlesDB`, `SLASH_GALLYWIXKETTLES1..4`, entries in Blizzard tables (`SlashCmdList`,
+  `StaticPopupDialogs`), and named frames, which must start with `Gallywix` (for example
+  `GallywixEmporiumFrame`). Anything else at global scope is a bug.
+- **.toc:** keep `## Interface: 16001, 16000, 11508` current with the Forever client. Add every
+  new `.lua` file in load order. New files and new media need a full WoW restart, not `/reload`.
+- **SavedVariables (`GallywixKettlesDB`) need a migration path.** Existing players keep their
+  data: add new fields with `x = x or default` in `ns.InitDB` / `charRec` (Core.lua), never
+  assume a field exists, and convert or clear old shapes explicitly (as `db.sessions = nil` and
+  the per-character move into `db.chars` do). Money records (ledger, balances, debts, claims)
+  are never dropped by a migration.
+- **Protocol and fingerprint.** `ns.PROTOCOL` (Core.lua) changes when the wire format changes.
+  The build fingerprint covers engine tables except `Symbols`/`BonusSyms`/`JudgeSyms`
+  (`COSMETIC` in Core.lua). Changing either means everyone at a table needs the same build: say
+  so in the PR and in ROADMAP.md.
+- **Combat lockdown and taint.** Don't call protected functions or create/move secure frames in
+  combat; guard with `InCombatLockdown()` (as Community.lua does) and defer until
+  `PLAYER_REGEN_ENABLED`. Never touch Blizzard frames' secure attributes. Community invite links
+  can be read, not created (`C_Club.CreateTicket` is protected).
+- **Forever names.** The client gives no realm: names are "First Surname" and whispers must not
+  get a trailing "-". Use `ns.WhisperTarget` / `ns.ShortName`.
+- **Chat output** goes through `ns.Print`, never bare `print()`.
+- No localization: there is no `Locales/` folder and text is English only. If one is added, give
+  it its own AGENTS.md.
+
+## Work Guidance
+
+- Every game meets the minimum standard: own skin (cabinet, panel, LED, tile, spin buttons from
+  `tools/make_media.js`, a SKINS entry in UI.lua), icons with fallbacks, voice lines in
+  Voices.lua, reel spin, anticipation, bonus overlays, big-win tiers, a paytable/rules page, a
+  simulator tuned to the original's RTP (~96%), a quick test, and a passing `tools/audit_polish.js`.
+- Stakes: no per-game stake ranges. The house sets one max bet (or auto from its bankroll); each
+  game's max is scaled to its top win.
+- Engine math must stay below 2^31 or wrap on purpose: the harness is 32-bit, the game is not.
+- Gold moves only by agreement of both clients; table gold moves by trade only (`ns.TABLE_MAIL`
+  is off). Read [ROADMAP.md](../ROADMAP.md) for the decision behind any money rule before you
+  change it.
+
+## Verification
+
+Preflight in [docs/agents/quality-gates.md](../docs/agents/quality-gates.md): syntax check,
+the quick test of each touched game, the money suites for any change in the money files,
+`test_version_quick.lua` for engine/Core/.toc changes, and `audit_polish.js` for game/UI/media.
+
+## Child DOX Index
+
+| Path | What it owns |
+|---|---|
+| [Libs/AGENTS.md](Libs/AGENTS.md) | SHA-256 and Ed25519 |

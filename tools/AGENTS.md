@@ -1,0 +1,45 @@
+# AGENTS.md: tools/
+
+## Purpose
+
+Everything that isn't the addon: the Fengari test harness, quick tests and suites, RTP
+simulators, media generators, the polish audit, website export and packaging.
+
+## Ownership
+
+- `run.js` + `harness.lua`: run addon Lua under Fengari (Lua 5.3 in JS) with a WoW-style `bit`
+  and stubbed client API.
+- `test_*.lua` / `test_*.js`: tests. `sim_*.lua`, `Sim.lua`-based sims: RTP tuning.
+- `make_media.js`, `make_ui_media.js`, `make_table_media.js`: generate `GallywixEmporium/Media`.
+- `audit_polish.js`: the minimum-standard check for every game.
+- `gen_ed25519.js` + `ed25519.template.lua`: build `Libs/ed25519.lua`.
+- `make_zip.ps1`: builds the friends' release zip on the owner's Windows PC.
+- `export_site.*`, `upload_site.js`: website data. `upload_site.config.json` is git-ignored and
+  must stay out of the repo.
+
+## Local Contracts
+
+- Run from this folder: `node run.js <script.lua>`. Needs `npm install` here first (fengari is
+  the only dependency); installing is a download, so ask the owner first.
+- `run.js` exits 0 even on a Lua error. Always grep the output for `LUA ERROR` and the suite's
+  `PASSED` line. `test_fair.lua` prints no PASSED line (it asserts).
+- Fengari integers are 32-bit and wrap; WoW's Lua uses doubles. `GetPoint` is a stub.
+- The full suite takes 45+ minutes in the cloud. Run it in the foreground with a long timeout,
+  only when asked or for engine-wide changes; otherwise run the suites for what changed.
+- `*.txt` files here are old simulator outputs. Don't add new scratch output to the repo, and
+  never one with a local path in it.
+
+## Work Guidance
+
+- A new game gets `test_<game>_quick.lua` and `sim_<game>.lua`, and an entry in
+  `audit_polish.js`'s game list.
+- Tests that send many refused spins with the clock stopped must raise `HN.REJ_MAX`.
+- Quick tests wait for the trade fill delay after the house accepts a deposit.
+
+## Verification
+
+The tool you changed runs clean on the current tree, and the suites that use it still pass.
+
+## Child DOX Index
+
+None.
