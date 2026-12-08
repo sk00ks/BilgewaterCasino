@@ -702,8 +702,6 @@ function ns.HouseMailPaid(name, amount)
   changed(H)
 end
 
--- A payout that already happened outside the addon's view (a trade it didn't count):
--- book it like a trade payout, signed, so the player's client agrees.
 -- The account a typed name means: exact, or by the name without its realm part
 -- (an old "Name-" key from before v0.18.2, another case) if exactly one fits.
 local function findAccount(H, name)
@@ -718,48 +716,122 @@ local function findAccount(H, name)
   return name, nil
 end
 
--- A deposit that really reached us but that the addon didn't book (a trade during a
--- reload, gold mailed by hand that was flagged "not booked"): the host books it by hand.
-function ns.HouseRecordReceived(name, amount)
+-- Settlements (owner, 2026-12-08: no one-sided fixes). When gold moved that the addon
+-- didn't book (a trade it didn't count, a deposit during a reload, mail from an old
+-- build), the host can't just write it off: /gallywix house paid|received proposes a
+-- correction, the player's own addon shows it with the amount and reason, and only if
+-- the player accepts does the balance change (signed, countersigned, like any payout).
+-- A rejected one stays on both sides as disputed; an unanswered one stays "waiting" and
+-- is offered again whenever the player's addon is heard from.
+--   house -> player  ADJ|id|delta|reason     (delta in copper: + credits them, - debits them)
+--   player -> house  ADJA|id|delta  accepted  ADJR|id  rejected
+ns.SETTLE_RESEND = 60
+
+local function settleText(st)
+  return (st.delta < 0 and "-" or "+") .. ns.Money(math.abs(st.delta), true)
+end
+ns.SettleText = settleText
+
+local function offerSettle(H, name, st)
+  st.sent = GetTime()
+  send(H, name, "ADJ", st.id, st.delta, st.reason)
+end
+
+-- Offer again what's still waiting, when we hear from them (House.lua DeliverHouse).
+function ns.HouseSettleNudge(H, name)
+  local a = H.accounts[name]
+  local st = a and a.settle
+  if st and st.state == "offered" and (not st.sent or GetTime() - st.sent > ns.SETTLE_RESEND) then offerSettle(H, name, st) end
+end
+
+local function proposeSettle(name, delta, reason)
   local H = db()
   local n, a, many = findAccount(H, name)
   if many then return end
   if not a then return ns.Print("No account for %s. They need to sit down at your house first.", tostring(name)) end
-  amount = math.floor(tonumber(amount) or 0)
-  if amount <= 0 then return ns.Print("Usage: /gallywix house received <name> <amount in copper>  (10000 = 1g)") end
   a = account(H, n)
-  a.balance = a.balance + amount
-  a.deposited = (a.deposited or 0) + amount
-  ns.Log("Recorded by hand: received %s from %s that the addon didn't count. Balance %s.", ns.Money(amount, true), n, ns.Money(a.balance, true))
-  ns.Print("Recorded: %s deposited %s. Their balance: %s", ns.ShortName(n), ns.Money(amount), ns.Money(a.balance))
-  feed(H, "%s deposited %s (recorded by hand)", ns.ShortName(n), ns.Money(amount))
-  F.LedgerAppend(a, "dep", 0, amount, 0)
-  send(H, n, "BAL", a.balance, "dep", amount, a.lh, a.lc)
-  signHead(H, n, a)
+  if delta < 0 then delta = -min(-delta, a.balance) end
+  if delta == 0 then return ns.Print("%s's balance is already 0.", ns.ShortName(n)) end
+  reason = tostring(reason or ""):gsub("[|~\n]", " "):sub(1, 60)
+  if reason == "" then reason = delta < 0 and "gold paid outside the addon" or "gold received outside the addon" end
+  H.settleSeq = (H.settleSeq or 0) + 1
+  local old = a.settle
+  if old and old.state == "offered" then ns.Print("(This replaces the correction you offered before: %s.)", settleText(old)) end
+  local st = { id = H.settleSeq, delta = delta, reason = reason, t = time(), state = "offered" }
+  a.settle = st
+  offerSettle(H, n, st)
+  ns.Log("Proposed a correction to %s's balance: %s (%s). Waiting for them to accept.", n, settleText(st), reason)
+  ns.Print("Proposed to %s: %s (%s). Nothing changes until their addon accepts; their balance stays %s.",
+    ns.ShortName(n), settleText(st), reason, ns.Money(a.balance))
+  feed(H, "Proposed %s to %s (%s): waiting for them", settleText(st), ns.ShortName(n), reason)
+  changed(H)
+end
+
+-- /gallywix house received <name> <copper> [reason]: gold reached us that wasn't booked.
+function ns.HouseRecordReceived(name, amount, reason)
+  amount = math.floor(tonumber(amount) or 0)
+  if amount <= 0 then return ns.Print("Usage: /gallywix house received <name> <amount in copper> [reason]  (10000 = 1g)") end
+  proposeSettle(name, amount, reason)
+end
+
+-- /gallywix house paid <name> <copper> [reason]: gold went to them that wasn't booked
+-- (or was booked when it shouldn't have been).
+function ns.HouseRecordPaid(name, amount, reason)
+  amount = math.floor(tonumber(amount) or 0)
+  if amount <= 0 then return ns.Print("Usage: /gallywix house paid <name> <amount in copper> [reason]  (10000 = 1g)") end
+  proposeSettle(name, -amount, reason)
+end
+
+local function applySettle(H, name, a, st)
+  if a.pending then
+    -- a spin in flight: book it once that's settled
+    C_Timer.After(2, function() if a.settle == st and st.state == "accepting" then applySettle(H, name, a, st) end end)
+    return
+  end
+  local amount = math.abs(st.delta)
+  local kind
+  if st.delta < 0 then
+    amount = min(amount, a.balance)
+    a.balance = a.balance - amount
+    a.withdrawn = (a.withdrawn or 0) + amount
+    if a.cashRequest then
+      a.cashRequest.amount = (a.cashRequest.amount or 0) - amount
+      if a.cashRequest.amount <= 0 then a.cashRequest = nil end
+    end
+    kind = "pay"
+  else
+    a.balance = a.balance + amount
+    a.deposited = (a.deposited or 0) + amount
+    kind = "dep"
+  end
+  st.state, st.done = "accepted", time()
+  ns.Log("%s accepted the correction %s (%s). Balance %s.", name, settleText(st), st.reason, ns.Money(a.balance, true))
+  ns.Print("%s accepted your correction: %s (%s). Their balance: %s", ns.ShortName(name), settleText(st), st.reason, ns.Money(a.balance))
+  feed(H, "%s accepted %s (%s)", ns.ShortName(name), settleText(st), st.reason)
+  if amount > 0 then F.LedgerAppend(a, kind, 0, amount, 0) end
+  send(H, name, "BAL", a.balance, kind, amount, a.lh, a.lc)
+  signHead(H, name, a)
   updateLimits(H)
   changed(H)
 end
 
-function ns.HouseRecordPaid(name, amount)
-  local H = db()
-  local n, a, many = findAccount(H, name)
-  if many then return end
-  name = n
-  if a and a.pending then return ns.Print("%s has a spin in flight. Try again in a moment.", ns.ShortName(name)) end
-  if a then a = account(H, name) end -- (an account from before chained ledgers gets its chain first)
-  if not a then return ns.Print("No account for %s.", tostring(name)) end
-  amount = min(amount or 0, a.balance)
-  if amount <= 0 then return ns.Print("%s's balance is already 0.", ns.ShortName(name)) end
-  a.balance = a.balance - amount
-  a.withdrawn = (a.withdrawn or 0) + amount
-  a.cashRequest = nil
-  ns.Log("Recorded by hand: paid %s %s in a trade the addon didn't count. Balance %s.", name, ns.Money(amount, true), ns.Money(a.balance, true))
-  ns.Print("Recorded: %s was paid %s. Their balance: %s", ns.ShortName(name), ns.Money(amount), ns.Money(a.balance))
-  feed(H, "%s was paid %s (recorded by hand)", ns.ShortName(name), ns.Money(amount))
-  F.LedgerAppend(a, "pay", 0, amount, 0)
-  send(H, name, "BAL", a.balance, "pay", amount, a.lh, a.lc)
-  signHead(H, name, a)
-  updateLimits(H)
+function HH.ADJA(H, name, id, delta)
+  local a = account(H, name)
+  local st = a and a.settle
+  if not st or st.state ~= "offered" or st.id ~= tonumber(id) or st.delta ~= tonumber(delta) then return end
+  st.state = "accepting"
+  applySettle(H, name, a, st)
+end
+
+function HH.ADJR(H, name, id)
+  local a = account(H, name)
+  local st = a and a.settle
+  if not st or st.id ~= tonumber(id) or (st.state ~= "offered" and st.state ~= "disputed") then return end
+  st.state, st.done = "disputed", time()
+  ns.Log("%s rejected the correction %s (%s). Disputed; their balance stays %s.", name, settleText(st), st.reason, ns.Money(a.balance, true))
+  ns.Print("|cffff8040%s rejected your correction %s|r (%s). It stays disputed; their balance is still %s.",
+    ns.ShortName(name), settleText(st), st.reason, ns.Money(a.balance))
+  feed(H, "%s rejected %s (%s): disputed", ns.ShortName(name), settleText(st), st.reason)
   changed(H)
 end
 
@@ -767,7 +839,7 @@ end
 function ns.HouseTidy()
   local H = db()
   for name, a in pairs(H.accounts) do
-    if not a.seated and a.balance <= 0 and not a.pending then
+    if not a.seated and a.balance <= 0 and not a.pending and not (a.settle and a.settle.state ~= "accepted") then
       -- keep the last proof of where the account stood, to answer a debt claim later (Board.lua)
       if a.lc and a.lh then
         H.proofs = H.proofs or {}
@@ -816,6 +888,8 @@ function ns.DeliverHouse(H, sender, args, channel)
   local h = HH[args[1]]
   if not h then return end
   if args[1] ~= "PING" and channel and channel ~= "WHISPER" then return end
+  -- their addon is running: offer again a correction still waiting for their answer
+  if channel == "WHISPER" and args[1] ~= "ADJA" and args[1] ~= "ADJR" and ns.HouseSettleNudge then ns.HouseSettleNudge(H, sender) end
   h(H, sender, args[2], args[3], args[4], args[5], args[6], args[7], args[8], args[9])
 end
 

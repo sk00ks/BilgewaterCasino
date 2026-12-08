@@ -1019,6 +1019,10 @@ local function onAddonMessage(prefix, text, channel, sender)
   if sender == ns.Me() and channel ~= "WHISPER" then return end -- our own PING echoed back
   local args = split(text)
   local cmd = args[1]
+  if cmd == "ADJ" then
+    if channel ~= "WHISPER" or sender == ns.Me() then return end
+    return ns.SettleOffer(sender, args[2], args[3], args[4])
+  end
   if cmd == "TRI" or cmd == "TRA" then
     if channel ~= "WHISPER" or sender == ns.Me() then return end
     if cmd == "TRI" then ns.TradeOffer(sender, args[2], args[3]) else ns.TradeAccepted(sender, args[2], args[3]) end
@@ -1142,6 +1146,65 @@ function ns.TradeAccepted(sender, kind, amount)
   end
   -- the trade window's note says "accepted" now
   if ns.trade and ns.trade.partner == sender then ns.Fire("TRADE_SHOW", kind == "dep" and "player" or "house", sender) end
+end
+
+-- A host proposes a correction to our balance with them (House.lua proposeSettle). We
+-- show it with the amount and reason; nothing changes unless we accept. Our answer goes
+-- back to the host, and the record stays with our claims on that host (Debt board page).
+StaticPopupDialogs["GALLYWIXKETTLES_SETTLE"] = {
+  text = "%s",
+  button1 = "Accept",
+  button2 = "Reject",
+  OnAccept = function(_, data) if data then ns.SettleAnswer(data, true) end end,
+  OnCancel = function(_, data, reason) if data and reason == "clicked" then ns.SettleAnswer(data, false) end end,
+  timeout = 0, whileDead = true, hideOnEscape = false, preferredIndex = 3,
+}
+
+local function heldBy(host)
+  local s = S()
+  if s and not s.practice and s.partner == host then return s.balance or 0 end
+  return ns.Board and ns.Board.Holds and ns.Board.Holds(host) or 0
+end
+
+function ns.SettleOffer(sender, id, delta, reason)
+  id, delta = tonumber(id), tonumber(delta)
+  if not id or not delta or delta == 0 or delta ~= math.floor(delta) then return end
+  local held = heldBy(sender)
+  if not myHost(sender) and delta < 0 then return end -- they hold nothing of ours to correct
+  ns.db.myClaims = ns.db.myClaims or {}
+  local c = ns.db.myClaims[sender] or {}
+  ns.db.myClaims[sender] = c
+  local old = c.settle
+  if old and old.id == id and old.state ~= "offered" then
+    -- we already answered this one (our answer may have been lost): say it again
+    if old.state == "accepted" then send(sender, "ADJA", id, delta) else send(sender, "ADJR", id) end
+    return
+  end
+  reason = tostring(reason or ""):sub(1, 60)
+  c.settle = { id = id, delta = delta, reason = reason, t = time(), state = "offered" }
+  local after = math.max(0, held + delta)
+  ns.Log("%s proposes a correction to your balance: %s (%s). %s -> %s if you accept.", sender,
+    ns.SettleText(c.settle), reason, ns.Money(held, true), ns.Money(after, true))
+  ns.Print("|cffffd100%s proposes a correction to your balance with them:|r %s (%s). Accept or reject it in the popup.",
+    ns.ShortName(sender), ns.SettleText(c.settle), reason)
+  local txt = ("%s proposes a correction to your balance with them:\n\n|cffffd100%s|r  (%s)\n\nYour balance there: %s -> %s.\n\nAccept only if that's right. If you reject it, nothing changes and it stays disputed on both sides.")
+    :format(ns.ShortName(sender), ns.SettleText(c.settle), reason, ns.Money(held), ns.Money(after))
+  local dialog = StaticPopup_Show("GALLYWIXKETTLES_SETTLE", txt)
+  if dialog then dialog.data = sender end
+  ns.Fire("BOARD_CHANGED", sender)
+end
+
+-- yes: accept the host's correction (the balance follows when its signed BAL arrives).
+function ns.SettleAnswer(host, yes)
+  local c = ns.db.myClaims and ns.db.myClaims[host]
+  local st = c and c.settle
+  if not st or st.state ~= "offered" then return end
+  st.state, st.done = yes and "accepted" or "disputed", time()
+  if yes then send(host, "ADJA", st.id, st.delta) else send(host, "ADJR", st.id) end
+  ns.Log("You %s %s's correction %s (%s).", yes and "accepted" or "rejected", host, ns.SettleText(st), st.reason)
+  ns.Print("You %s %s's correction %s.%s", yes and "accepted" or "rejected", ns.ShortName(host), ns.SettleText(st),
+    yes and "" or " It stays disputed; your balance there is unchanged.")
+  ns.Fire("BOARD_CHANGED", host)
 end
 
 local function unitFor(name)
@@ -1271,7 +1334,7 @@ local function onTradeComplete()
   if not acked then
     local who = kind == "house pay" and "the player's" or "the house's"
     return notBooked(t, who .. " addon never accepted the offer (out of date, or not running?)",
-      kind == "house pay" and ("If you meant it as their payout, type |cffffd100/gallywix house paid " .. ns.ShortName(t.partner) .. " " .. amount .. "|r to book it by hand.") or nil)
+      kind == "house pay" and ("If you meant it as their payout, type |cffffd100/gallywix house paid " .. ns.ShortName(t.partner) .. " " .. amount .. "|r to propose booking it. It counts only if they accept.") or nil)
   end
   if amount ~= agreed then
     return notBooked(t, ("the agreed amount was %s but %s moved"):format(ns.Money(agreed), ns.Money(amount)))
@@ -1372,7 +1435,7 @@ function ns.CheckReloadTrade()
   ns.Log("Gold changed by %s%s while this client was reloading, with a table offer open. Not booked (%s).",
     delta > 0 and "+" or "-", ns.Money(math.abs(delta), true),
     hit and "the trade window wasn't open with them" or "it isn't exactly one agreed amount")
-  ns.Print("|cffff8040Your gold changed by %s%s while you were reloading, with a table offer open.|r It wasn't booked. If a table trade went through, book it: %s",
+  ns.Print("|cffff8040Your gold changed by %s%s while you were reloading, with a table offer open.|r It wasn't booked. If a table trade went through, propose booking it (they must accept): %s",
     delta > 0 and "+" or "-", ns.Money(math.abs(delta)), table.concat(lines, "  or  "))
 end
 
@@ -1588,16 +1651,17 @@ SlashCmdList.GALLYWIXKETTLES = function(input)
     if rest == "open" or rest == "on" then ns.SetHouseOpen(true)
     elseif rest == "close" or rest == "off" then ns.SetHouseOpen(false)
     elseif rest:match("^paid%s") then
-      -- /gallywix house paid <name> <copper>: a payout that already happened in a trade
-      -- the addon didn't count (before v0.18.4, between players hosting each other)
-      local name, amt = rest:match("^paid%s+(.-)%s+(%d+)$")
-      if name then ns.HouseRecordPaid(ns.FullName(name), tonumber(amt))
-      else ns.Print("Usage: /gallywix house paid <name> <amount in copper>  (10000 = 1g)") end
+      -- /gallywix house paid <name> <copper> [reason]: propose taking gold off their balance
+      -- (a payout the addon didn't count, a deposit it shouldn't have). They must accept it.
+      local name, amt, why = rest:match("^paid%s+(.-)%s+(%d+)%s*(.-)$")
+      if name then ns.HouseRecordPaid(ns.FullName(name), tonumber(amt), why)
+      else ns.Print("Usage: /gallywix house paid <name> <amount in copper> [reason]  (10000 = 1g). They must accept it.") end
     elseif rest:match("^received%s") then
-      -- /gallywix house received <name> <copper>: a deposit that reached you but wasn't booked
-      local name, amt = rest:match("^received%s+(.-)%s+(%d+)$")
-      if name then ns.HouseRecordReceived(ns.FullName(name), tonumber(amt))
-      else ns.Print("Usage: /gallywix house received <name> <amount in copper>  (10000 = 1g)") end
+      -- /gallywix house received <name> <copper> [reason]: propose crediting a deposit that
+      -- reached you but wasn't booked. They must accept it.
+      local name, amt, why = rest:match("^received%s+(.-)%s+(%d+)%s*(.-)$")
+      if name then ns.HouseRecordReceived(ns.FullName(name), tonumber(amt), why)
+      else ns.Print("Usage: /gallywix house received <name> <amount in copper> [reason]  (10000 = 1g). They must accept it.") end
     else ns.Fire("TOGGLE_MENU", "house") end
   elseif cmd == "payout" then
     -- names can be two words ("First Last"): the amount, if any, is the trailing number

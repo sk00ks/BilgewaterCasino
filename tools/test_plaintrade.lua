@@ -83,11 +83,37 @@ check(host.ns.TradeHelper and host.ns.TradeHelper:IsShown(), "the note shows bes
 check(not host.ns.TradeHelper.btn, "no ACCEPT TRADE button beside Blizzard's Trade button")
 cancelTrade(host, player)
 
-print("7. the host's hand fix for phantom deposits: /gallywix house paid <First Last> <copper>")
+print("7. the host can't fix a phantom deposit alone: /gallywix house paid proposes it, the player decides")
 hs.balance = 5 * GOLD -- what the old build left behind
-host.env.SlashCmdList.GALLYWIXKETTLES("house paid Ama Lia 20000")
+host.out = {}
+host.env.SlashCmdList.GALLYWIXKETTLES("house paid Ama Lia 20000 phantom deposits")
+pump() run(3) pump()
+check(hs.balance == 5 * GOLD, "nothing changes on the host's word alone")
+local pst = player.ns.db.myClaims[host.name] and player.ns.db.myClaims[host.name].settle
+check(pst and pst.delta == -2 * GOLD and pst.reason == "phantom deposits", "the player's addon shows -2g and the reason")
+check(said(player, "proposes a correction"), "and says so")
+print("   7a. rejected -> disputed on both sides, nothing booked")
+player.ns.SettleAnswer(host.name, false)
+pump() run(3) pump()
+check(hs.balance == 5 * GOLD and hs.settle.state == "disputed" and pst.state == "disputed", "disputed on both sides, balance unchanged")
+print("   7b. offered again and accepted -> booked, signed, both books 3g")
+host.env.SlashCmdList.GALLYWIXKETTLES("house paid Ama Lia 20000 phantom deposits")
+pump()
+player.ns.SettleAnswer(host.name, true)
 pump() run(6) pump()
-check(hs.balance == 3 * GOLD, "the house's book is back to 3g")
+check(hs.balance == 3 * GOLD and hs.settle.state == "accepted", "the house's book is back to 3g")
 check(player.session().balance == 3 * GOLD, "the player's client follows the house's signed ledger")
+print("   7c. a replayed acceptance books nothing twice")
+host.ns.HouseHandlers.ADJA(host.house(), player.name, hs.settle.id, -2 * GOLD)
+check(hs.balance == 3 * GOLD, "still 3g")
+print("   7d. a player who's offline gets the proposal when their addon is next heard")
+player.offline = true
+host.env.SlashCmdList.GALLYWIXKETTLES("house received Ama Lia 5000 mailed by hand")
+pump()
+player.offline = nil
+run(host.ns.SETTLE_RESEND + 5)
+pump() run(player.ns.SYNC_EVERY + 5) pump()
+local p2 = player.ns.db.myClaims[host.name].settle
+check(p2 and p2.delta == 5000 and p2.state == "offered", "the proposal reached them once they were heard from")
 
 print("test_plaintrade PASSED")

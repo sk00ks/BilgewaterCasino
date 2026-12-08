@@ -80,6 +80,9 @@ check(hs.cin - hs.cout - (hs.wager - hs.paid) == owed, "30g in - out - net = " .
 
 print("5. a hand-booked deposit counts; the practice table doesn't")
 HN.HouseRecordReceived(b.name, 5000)
+T.pump()
+b.ns.SettleAnswer(host.name, true)
+T.pump()
 check(hs.cin == 30 * GOLD + 5000, "hand-booked 50s counted")
 local before = hs.n
 local pr = T.newClient("Solo", 100 * GOLD)

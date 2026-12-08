@@ -214,6 +214,11 @@ local ac = h3.house().accounts["Gallywix Pitboss"]
 ac.balance = ac.balance + 10000
 local before8 = ac.balance
 h3.env.SlashCmdList.GALLYWIXKETTLES("house paid gallywix pitboss 10000")
+T.pump()
+check(ac.balance == before8, "proposed only, until they accept")
+-- (the harness delivers h3's whispers under its own short name here, so hand the answer straight to the house)
+h3.ns.HouseHandlers.ADJA(h3.house(), "Gallywix Pitboss", ac.settle.id, -10000)
+T.pump()
 check(ac.balance == before8 - 10000, "/gallywix house paid Gallywix Pitboss 10000 takes 1g off their balance")
 
 print("ALL TESTS PASSED")

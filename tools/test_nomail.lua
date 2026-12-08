@@ -75,9 +75,11 @@ check(said(host, "Return it to them") or said(host, "RETURN it"), "the mail is f
 host.env.TakeInboxMoney(1)
 run(12) pump()
 check(hs.balance == 20 * GOLD and ps.balance == 20 * GOLD, "taking it doesn't book it")
-host.env.SlashCmdList.GALLYWIXKETTLES("house received pitboss 50000")
+host.env.SlashCmdList.GALLYWIXKETTLES("house received pitboss 50000 mailed by an old build")
+pump()
+player.ns.SettleAnswer(host.name, true)
 pump() run(6) pump()
-check(hs.balance == 25 * GOLD and ps.balance == hs.balance, "the host can still book it by hand")
+check(hs.balance == 25 * GOLD and ps.balance == hs.balance, "the host can still propose booking it; the player accepts")
 host.fire("MAIL_CLOSED") player.fire("MAIL_CLOSED")
 
 print("5. leaving with gold asks for a trade payout, on the debt board")
