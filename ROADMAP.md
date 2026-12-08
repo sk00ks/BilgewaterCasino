@@ -951,5 +951,20 @@ the build fingerprint changes, so the whole table needs v0.19.0 (protocol stays 
 - **Docs**: README, FRIENDS_GUIDE (with the safety notes from the threat model), the addon README,
   the guide HTML, the slash-command help and the "Is it safe?" page brought up to date. The guide PDF
   needs reprinting on the owner's PC.
-<!-- TODO(keys-limits): add the key rotation (rotate-key), the key warning on "Is it safe?" and the
-     message limits once that PR merges. -->
+
+## 2026-12-08: signing keys and message limits (PR #20, harness only)
+
+Issues #11, #12 and #14. No protocol or fingerprint change, but Keys.lua is a new file: a full WoW
+restart is needed. Not yet seen in game.
+- `/gallywix rotate-key` (once a day), `rotate-key revoke` (now, for a leaked key), `confirm`
+  (whisper your key to your partners, which settles a contested key) and `cancel`. The old key
+  signs a handover; balances, debts, disputes and cash-outs never change; old signatures stay valid.
+- Two handovers from one old key: "signing key contested" and money with that character freezes
+  until they show their key. A key change with no handover: "new key, unverified" for 30 days.
+  "rotated key" in host lists and on the debt board.
+- The seed stays out of GallywixKettlesDB while the game runs and is written back at logout. New
+  keys get extra randomness.
+- "Is it safe?" has a new card: keep your saved data to yourself.
+- Inbound message gate per sender: partners 40/s (burst 400, delayed, never dropped), known
+  characters 12/s (burst 200), strangers 4/s (burst 40), 120/s shared, then a 600-message queue.
+- Docs (README, FRIENDS_GUIDE, guide HTML) describe all of this. The guide PDF needs a reprint.

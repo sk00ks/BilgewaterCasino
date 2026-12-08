@@ -265,7 +265,7 @@
   <tr><td><b>Gallywix Net</b></td><td>Everyone online on your faction with the addon (level, class, open house, communities), net chat (one line every 10 seconds per player; long messages wrap), a <b>Communities</b> list of every Gallywix community on the net with its member count, health and <b>join code</b> (JOIN, or LINK for your own), <b>Say hello</b> for players standing near you, <b>Link my characters</b>, and an <b>INVITE</b> button when WoW asks for invites by click. Right-click a name to mute it.</td></tr>
   <tr><td><b>Debt board</b></td><td>Your own gold with each host, with <b>ASK FOR PAYOUT</b> / <b>CANCEL</b> and "seen by N members", then every debt claim heard on the net, worst first, with its status explained on hover.</td></tr>
   <tr><td><b>Stats</b></td><td>Totals over time only, in three tabs: <b>REAL GOLD</b>, <b>PRACTICE</b> and <b>MY HOUSE</b> (spins hosted, cashed in and out, house net today, this week and overall, by game or by player, and a books check). <code>/gallywix stats house</code>.</td></tr>
-  <tr><td><b>Is it safe?</b></td><td>What the addon can and can't do with your gold, in plain words, and every kept spin checked again, house by house. <code>/gallywix safe</code>.<!-- TODO(keys-limits): mention the signing-key warning shown here once that PR merges. --></td></tr>
+  <tr><td><b>Is it safe?</b></td><td>What the addon can and can't do with your gold, in plain words, and every kept spin checked again, house by house. <code>/gallywix safe</code>. Its last card is about your signing key (chapter 8).</td></tr>
   <tr><td><b>Books</b></td><td>Both books with one player or house side by side (chapter 3).</td></tr>
   <tr><td><b>Host lists</b></td><td>Each open house shows its reputation: "known 12d, paid you 3x", any unpaid debts, the host's level, and a tooltip with the first-met date, deposits and payouts.</td></tr>
 </table>
@@ -605,6 +605,15 @@
   <li>A key learned from a third player over Gallywix Net is marked <b>relayed</b>. It never replaces a key we hold; the owner's own key always replaces it; and it never confirms a debt or a payment.</li>
 </ul>
 
+<h2>Rotating and revoking a key</h2>
+<ul>
+  <li><code>/gallywix rotate-key</code> makes a new key (once a day). It goes live after a <code>/reload</code> saves it; the old key signs a handover sent to everyone you have a seat, gold or a debt with, and across Gallywix Net. <code>cancel</code> throws a waiting key away.</li>
+  <li><code>/gallywix rotate-key revoke</code> does the same at once for a key that may have leaked: anything new signed with the old key still shows as owed but never counts as confirmed.</li>
+  <li>A rotation never changes balances, debts, disputes or cash-outs; old signatures stay valid. Recent rotations show "rotated key" in host lists and on the debt board.</li>
+  <li>Two different handovers from one old key: the character shows <b>signing key contested</b> and gold with them freezes until they show their key themselves (being seated, or <code>/gallywix rotate-key confirm</code>). A key change with no handover shows <b>new key, unverified</b> for 30 days.</li>
+  <li>While WoW runs the seed is kept out of the saved data and written back at logout; a crash keeps the last saved copy. New keys mix in extra randomness.</li>
+</ul>
+
 <h2>What gets signed</h2>
 <p>The <b>statement</b> is a short text both sides can rebuild:</p>
 <p style="text-align:center"><code>GALLYWIX-LEDGER-SIG | host | player | entry count | chain head | balance</code></p>
@@ -656,7 +665,7 @@
   <li><b>Trades with items in them</b> are purchases, never deposits or payouts, on both sides.</li>
   <li><b>A balance change on the host's word</b> is never booked: a correction is an offer your addon shows you (amount, reason, new balance) to accept or reject.</li>
   <li><b>Fake rolls.</b> A real <code>/roll</code> is a yellow system message. The addon never takes a roll from chat, so a "rolls 37 (1-100)" line in /say, a whisper or coloured text means nothing.</li>
-  <li><b>Your signing key</b> is in your saved data (<code>WTF</code> folder). Run only addons you trust alongside this one and never share that folder.<!-- TODO(keys-limits): add rotate-key and the key warning once that PR merges. --></li>
+  <li><b>Your signing key</b> is in your saved data (<code>WTF</code> folder). Run only addons you trust alongside this one and never share that folder. If you did, or think the key leaked, <code>/gallywix rotate-key revoke</code> (chapter 8).</li>
   <li><b>Linked characters</b> (<code>/gallywix alts on</code>): an honest player can tie their characters together so reputation earned on one counts for all. Each character's own key signs the link, so nobody can claim someone else's character. Linked characters are public to everyone on Gallywix Net.</li>
 </ul>
 </section>
@@ -733,7 +742,7 @@
   <li>"Not online" errors for our own net whispers are hidden and mark that peer offline for 10 minutes.</li>
 </ul>
 </div>
-<!-- TODO(keys-limits): update these limits once the message-limits PR merges. -->
+<p><b>The inbound gate.</b> Before any of the above, every client limits how fast it handles one character's addon messages: table partners 40 a second (bursts to 400, delayed but never dropped), characters it knows 12 a second (bursts to 200), strangers 4 a second (bursts to 40). Everyone but partners shares 120 a second, then a 600-message queue. Floods from anyone but a partner are dropped. Real play peaked at 6 of 400 in the harness.</p>
 <p>Tested in <code>tools/test_net.lua</code>: 12 players on a sparse web of contacts all heard a house open within seconds, with 31 forwards in total, and forged, stale, flooded and fake-key messages were all rejected.</p>
 
 <h2>Net chat</h2>
@@ -1005,6 +1014,7 @@
   <tr><td><code>/gallywix flags [name]</code></td><td>Signed mid-trade warnings.</td></tr>
   <tr><td><code>/gallywix stats [house]</code> · <code>/gallywix safe</code> · <code>/gallywix verify [n]</code></td><td>Stats / Is it safe? / check a spin again.</td></tr>
   <tr><td><code>/gallywix netchat on|off</code></td><td>Net chat in your chat window.</td></tr>
+  <tr><td><code>/gallywix rotate-key [revoke|confirm|cancel]</code></td><td>A new signing key handed over by the old one; <code>revoke</code> if it may have leaked.</td></tr>
   <tr><td><code>/gallywix voices on|off</code></td><td>Voice lines.</td></tr>
   <tr><td><code>/gallywix log</code></td><td>The security log.</td></tr>
 </table>
@@ -1015,7 +1025,7 @@
   <tr><td>Crypto libraries</td><td><code>Libs/sha256.lua</code>, <code>Libs/ed25519.lua</code> (generated by <code>tools/gen_ed25519.js</code>)</td></tr>
   <tr><td>Core and fairness</td><td><code>Core.lua</code> (saved data, settings, money), <code>Fair.lua</code> (hash chains, spin stream, ledger chain, signing, key and character pinning)</td></tr>
   <tr><td>Game engines</td><td><code>Engine.lua</code> (Kettles), <code>WolfEngine</code>, <code>WorgenEngine</code>, <code>FaireEngine</code>, <code>BassEngine</code>, <code>HeistEngine</code>, <code>CrewEngine</code>, <code>AnubisEngine</code>, <code>BoarEngine</code>, <code>FishEngine</code>, <code>WindsEngine</code>, <code>TreatsEngine</code>, <code>WantedEngine</code>, <code>BootyEngine</code>, <code>OnyxiaEngine</code>, <code>KodoEngine</code>, <code>AzsharaEngine</code>, <code>VaultEngine</code>, <code>FirelandsEngine</code>, <code>SmokywoodEngine</code>, <code>LunarEngine</code>, <code>ArenaEngine</code>; table games <code>RouletteEngine</code>, <code>KenoEngine</code>, <code>DiceEngine</code>, <code>PlinkoEngine</code>, <code>BlackjackEngine</code></td></tr>
-  <tr><td>Table protocol</td><td><code>Session.lua</code> (player side and wire protocol), <code>House.lua</code> (house side), <code>Dispute.lua</code> + <code>DisputeUI.lua</code> (BOOKS and corrections), <code>TradeWatch.lua</code> (mid-trade warnings), <code>Pit.lua</code> (Deathroll), <code>Mail.lua</code> (table mail, switched off)</td></tr>
+  <tr><td>Table protocol</td><td><code>Session.lua</code> (player side and wire protocol), <code>House.lua</code> (house side), <code>Dispute.lua</code> + <code>DisputeUI.lua</code> (BOOKS and corrections), <code>TradeWatch.lua</code> (mid-trade warnings), <code>Pit.lua</code> (Deathroll), <code>Keys.lua</code> (key rotation), <code>Mail.lua</code> (table mail, switched off)</td></tr>
   <tr><td>Network</td><td><code>Net.lua</code> (Gallywix Net), <code>Community.lua</code> (presence, chat, communities, invites), <code>Board.lua</code> (debt board), <code>Report.lua</code> (bug reports)</td></tr>
   <tr><td>Interface</td><td><code>UI.lua</code> (machine frame), one <code>*UI.lua</code> per game, <code>Lobby.lua</code> (the Emporium), <code>FX.lua</code>, <code>Models.lua</code> (win models), <code>Voices.lua</code></td></tr>
 </table>
