@@ -74,3 +74,5 @@ PlinkoUI.lua
 ArenaUI.lua
 Lobby.lua
 Report.lua
+Dispute.lua
+DisputeUI.lua
