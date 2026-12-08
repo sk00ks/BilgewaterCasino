@@ -69,6 +69,20 @@ function D.ListLines(rep, showAll, showLogs)
     local theirs = rep.got and rep.got.lines or {}
     for _, l in ipairs(theirs) do out[#out + 1] = { "", "|cffdddddd" .. l .. "|r", nil, nil, wide = true } end
     if #theirs == 0 then out[#out + 1] = { "", "|cff909090(nothing yet)|r" } end
+    -- signed mid-trade reports (TradeWatch.lua): one side's word, evidence for a proposal only
+    local TW = ns.TradeWatch
+    if TW and TW.Between then
+      local ok, flags = pcall(TW.Between, rep.house, rep.player)
+      out[#out + 1] = { "", "|cffffd100Trades where one addon went quiet (signed reports)|r" }
+      if ok and type(flags) == "table" and #flags > 0 then
+        for _, fl in ipairs(flags) do
+          local okd, line = pcall(TW.Describe, fl)
+          out[#out + 1] = { "", "|cffdddddd" .. tostring(okd and line or "?") .. "|r", nil, nil, wide = true }
+        end
+      else
+        out[#out + 1] = { "", "|cff909090(none)|r" }
+      end
+    end
     return out
   end
   local cmp = rep.cmp

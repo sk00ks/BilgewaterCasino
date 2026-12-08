@@ -198,6 +198,13 @@ w:Hide()
 pb.scripts.OnClick(pb)
 pump()
 check(w:IsShown() and w.mySide == "P" and w.other == host.name, "it opens the player's side of the books")
+player.ns.TradeWatch = player.ns.TradeWatch or { Between = function() return { { id = 1 } } end, Describe = function() return "Grizzle went quiet mid-trade" end }
+w.logs.scripts.OnClick(w.logs)
+local logLines = player.ns.Dispute.ListLines(w.rep, false, true)
+local seen = false
+for _, l in ipairs(logLines) do if tostring(l[2]):find("went quiet") or tostring(l[2]):find("signed reports") then seen = true end end
+check(seen, "Logs shows both logs and the signed mid-trade reports")
+w.logs.scripts.OnClick(w.logs)
 local row
 for _, r in ipairs(host.ns.Lobby.acctRows) do if r.acct == player.name then row = r end end
 check(row and row.books, "the player's row on My house has BOOKS")
