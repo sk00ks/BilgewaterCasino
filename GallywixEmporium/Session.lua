@@ -145,11 +145,18 @@ local levelsFor = ns.LevelsFor
 function ns.AllowedBets(s, game, opt)
   game = ns.IsGame(game) and game or ns.GAME_ORDER[1]
   local maxBet = math.min(ns.MaxBetFor(game, opt, ns.SeatGameMax(s, game)), s.balance or 0)
-  local list = {}
+  local list, cut = {}, false
   local bets = ns.BET_LADDER
   for i = 1, #bets do
-    if bets[i] <= maxBet then list[#list + 1] = bets[i] end
+    -- several roulette chips, Plinko balls or a mode's price cost more than one bet:
+    -- only offer what the balance pays for, so MAX BET never picks a refused spin
+    local b = bets[i]
+    if b <= maxBet then
+      local cost = (opt and opt ~= "") and ns.SpinCost(game, b, false, opt, ns.LevelsFor(s, b, game)) or b
+      if not cost or cost <= (s.balance or 0) then list[#list + 1] = b else cut = true end
+    end
   end
+  if cut then maxBet = list[#list] or 0 end
   return list, maxBet
 end
 
