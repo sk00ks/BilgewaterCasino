@@ -26,6 +26,10 @@ simulators, media generators, the polish audit, website export and packaging.
 - `run.js` exits 0 even on a Lua error. Always grep the output for `LUA ERROR` and the suite's
   `PASSED` line. `test_fair.lua` prints no PASSED line (it asserts).
 - Fengari integers are 32-bit and wrap; WoW's Lua uses doubles. `GetPoint` is a stub.
+- `run.js` makes `string.format` as strict as Lua 5.1 for `%s`/`%q` (a nil, boolean or table is
+  an error in game, #27). Fengari has no `io` library: tools read text files with
+  `HARNESS_READ(path)` (run.js), which addon code must never use. Fengari still parses 5.3
+  syntax, so `check_syntax.lua` can't catch `goto`, `//` or bit operators.
 - The full suite takes 45+ minutes in the cloud. Run it in the foreground with a long timeout,
   only when asked or for engine-wide changes; otherwise run the suites for what changed.
 - `*.txt` files here are old simulator outputs. Don't add new scratch output to the repo, and

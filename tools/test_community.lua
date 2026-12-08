@@ -22,6 +22,8 @@ do
   local m = C(P[1]).Members()
   check(#m == 5, ("Gob1 sees the 5 others online (%d)"):format(#m))
   check(C(P[1]).Level(P[3].name) == 42, "with their level")
+  local who = C(P[1]).online[P[3].name]
+  check(who and who.class == "ROGUE", "and their class token (" .. tostring(who and who.class) .. ")") -- issue #15
   P[6].ns.Net.Publish("here", "off", 60)
   run(5, true)
   check(#C(P[1]).Members() == 4, "a goodbye takes them off the list")

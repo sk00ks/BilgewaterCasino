@@ -92,7 +92,8 @@ function C.AnnounceHere()
   if not N or not F.CanSign() then return end
   local H = ns.db.house
   local open = H and H.open and ns.db.allowHosting and 1 or 0
-  local _, class = UnitClass and UnitClass("player")
+  -- (UnitClass gives the class name first, then the token: keep the token, issue #15)
+  local class = UnitClass and select(2, UnitClass("player")) or nil
   local body = table.concat({ UnitLevel and UnitLevel("player") or 0, class or "", open, table.concat(C.MyClubEntries(), ","), ns.MyWorld() }, "~")
   return N.Publish("here", body, C.HERE_TTL)
 end
