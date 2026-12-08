@@ -1946,6 +1946,7 @@ function UI:BuildOverlays(parent)
   nice:Hide()
   self.nice = nice
   self:BuildBigWin(parent)
+  if ns.Models then ns.Models.Attach(self) end
 end
 
 -- Big-win banner: a plaque that climbs a five-step ladder (BIG -> LEGENDARY),
@@ -2047,11 +2048,13 @@ function UI:ShowBigWin(name, rayColor)
   self.overlayActive = true
   FX.Fade(o, 0, 1, 0.2)
   FX.Pop(o.holder, 0.3, 1, 0.55, Ease.outElastic)
+  if ns.Models then ns.Models.BigWin(self, name) end
 end
 
 function UI:HideBigWin(done)
   local o = self.bigWin
   self.coinFountain = nil
+  if ns.Models then ns.Models.HideWin(self) end
   FX.Fade(o, o:GetAlpha(), 0, 0.25, function()
     o:Hide()
     self.overlayActive = false
@@ -2968,11 +2971,13 @@ function UI:ShowOverlay(title, sub, color, hint)
   self.overlayActive = true
   FX.Fade(o, 0, 1, 0.2)
   FX.Pop(o.titleHolder, 0.2, 1, 0.5, Ease.outElastic)
+  if ns.Models then ns.Models.Overlay(self, title) end
 end
 
 function UI:HideOverlay(done)
   local o = self.overlay
   self.coinFountain = nil
+  if ns.Models then ns.Models.HideOverlay(self) end
   FX.Fade(o, o:GetAlpha(), 0, 0.25, function()
     o:Hide()
     self.overlayActive = false
@@ -3095,6 +3100,7 @@ function UI:FinishPlay(st, bet, win, s, balanceBefore, balanceAfter, W)
         if not UI.overlayActive then return end
         local o = UI.bigWin
         local c = UI:BigWinTier(t.name)
+        if ns.Models then ns.Models.Tier(UI, t.name) end
         FX.Pop(o.holder, 1.25, 1, 0.45, Ease.outElastic)
         local x, y = FX.Pos(o.holder)
         FX.Shockwave(x, y, 160 + k * 40, c[1], c[2], c[3])
@@ -3152,6 +3158,7 @@ function UI:Play(res, bet, win, n)
   self.featureHit = false
   self.overlay:Hide()
   if self.bigWin then self.bigWin:Hide() end
+  if ns.Models then ns.Models.HideWin(self) ns.Models.HideOverlay(self) end
   self.wheel:Hide()
   self.overlayActive = false
   for k = 1, 2 do self.boards[k].frame:Hide() end

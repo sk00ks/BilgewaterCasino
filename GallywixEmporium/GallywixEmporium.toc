@@ -38,6 +38,7 @@ PlinkoEngine.lua
 ArenaEngine.lua
 FX.lua
 Voices.lua
+Models.lua
 Session.lua
 House.lua
 Verify.lua

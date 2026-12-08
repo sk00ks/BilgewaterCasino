@@ -2632,10 +2632,12 @@ function L:BuildSettings(p)
     check(p, "Voice lines", function() return not ns.db.noVoice end, function(v) ns.db.noVoice = not v end),
     check(p, "Sound", function() return not ns.db.mute end, function(v) ns.db.mute = not v UI:Refresh() end),
     check(p, "Turbo spins", function() return ns.db.turbo end, function(v) ns.db.turbo = v UI:Refresh() end),
+    check(p, "Character and spell effects on wins", function() return not ns.db.noModels end, function(v) ns.db.noModels = not v end,
+      "Your own character cheers beside big wins and bonuses, with a spell effect behind the banner and, on some machines, its boss or beast. Cosmetic only."),
     check(p, "Minimap button", function() return not ns.db.minimap.hide end, function(v) ns.db.minimap.hide = not v L:UpdateMinimap() end),
   }
   if not ns.TABLE_MAIL then table.remove(self.checks, 3):Hide() end -- (collect mailed deposits)
-  for i, c in ipairs(self.checks) do c:SetPoint("TOPLEFT", 16, -40 - (i - 1) * 28) end
+  for i, c in ipairs(self.checks) do c:SetPoint("TOPLEFT", 16, -40 - (i - 1) * 26) end
   local col2 = 370
   local sh = text(p, BOLD, 12, "")
   sh:SetPoint("TOPLEFT", col2, -44)
@@ -2681,6 +2683,19 @@ function L:BuildSettings(p)
   bxn:SetJustifyH("LEFT")
   bxn:SetTextColor(0.75, 0.75, 0.75)
   self.capNote = bxn
+
+  -- show-and-check tools: the win models, and a pretend house full of bots
+  local pv = skinButton(p, "PREVIEW WIN EFFECTS", 160, 22, function()
+    ns.Fire("TOGGLE_UI", true)
+    if ns.Models then ns.Models.Preview(UI) end
+  end)
+  pv:SetPoint("TOPLEFT", col2, -262)
+  tooltip(pv, "Preview win effects", "Plays every big-win tier and this machine's bonus look on the open machine, to check the character, boss and spell-effect models show in your client. No spin, no gold.")
+  if ns.Sim then
+    local sb = skinButton(p, "REHEARSE A BUSY HOUSE", 170, 22, function() ns.Sim.Toggle() end)
+    sb:SetPoint("TOPLEFT", col2 + 166, -262)
+    tooltip(sb, "Rehearse a busy house", "Opens a pretend house in this client with 4 to 40 bot seats spinning against it, to watch max bets, reserves and checks under load. Pretend gold only; nothing is sent to anyone.")
+  end
 
   -- Player protection: warnings and auto cash-out (amounts in gold, 0 = off)
   local ph = text(p, BOLD, 12, "")

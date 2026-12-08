@@ -2,7 +2,7 @@
 const fs = require("fs"), path = require("path");
 const A = path.join(__dirname, "../GallywixEmporium"), T = __dirname;
 const rd = (f) => { try { return fs.readFileSync(path.join(A, f), "utf8"); } catch { return ""; } };
-const ui = rd("UI.lua"), voices = rd("Voices.lua"), readme = rd("README.md");
+const ui = rd("UI.lua"), voices = rd("Voices.lua"), readme = rd("README.md"), models = rd("Models.lua");
 const listfile = process.argv[2] ? fs.readFileSync(process.argv[2], "utf8").toLowerCase() : "";
 const media = new Set(fs.readdirSync(path.join(A, "Media")));
 const games = [
@@ -52,6 +52,8 @@ for (const [id, name] of games) {
   r.voiceCalls = (uiFile.match(/FX\.(Voice|Sfx)\(/g) || []).length;
   r.shake = has(/FX\.Shake/) ? "ok" : "none";
   r.paytable = has(/Paytable/) ? "ok" : "none";
+  // win models (Models.lua): every machine names its bonus spell effect
+  r.winModels = new RegExp(`\n  ${id} = \{ fx = "\\w+"`).test(models) ? "ok" : "none";
   const sim = fs.readdirSync(T).find((f) => f === `sim_${name.toLowerCase()}.lua` || (id === "kettles" && f === "sim.lua"));
   r.sim = sim || rd("../tools/sim_tables.lua").includes(name + "Engine.lua") ? "ok" : "none";
   const quick = fs.readdirSync(T).find((f) => f.startsWith("test_") && f.includes(name.toLowerCase() || "kettles") && f.endsWith(".lua"));
