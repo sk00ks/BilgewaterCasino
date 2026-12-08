@@ -1,7 +1,7 @@
 -- Multi-client WoW mock for the integration tests. dofile("harness.lua") returns T.
 local ROOT = "../GallywixEmporium/"
 local FILES = { "Libs/sha256.lua", "Libs/ed25519.lua", "Core.lua", "Fair.lua", "Engine.lua", "WolfEngine.lua", "WorgenEngine.lua", "FaireEngine.lua", "BassEngine.lua", "HeistEngine.lua", "CrewEngine.lua", "AnubisEngine.lua", "BoarEngine.lua", "FishEngine.lua", "WindsEngine.lua", "TreatsEngine.lua", "WantedEngine.lua", "BootyEngine.lua", "OnyxiaEngine.lua", "KodoEngine.lua", "AzsharaEngine.lua", "VaultEngine.lua", "RouletteEngine.lua", "KenoEngine.lua", "DiceEngine.lua", "BlackjackEngine.lua", "FirelandsEngine.lua", "SmokywoodEngine.lua", "LunarEngine.lua", "PlinkoEngine.lua", "ArenaEngine.lua", "FX.lua", "Voices.lua", "Models.lua",
-  "Session.lua", "House.lua", "Verify.lua", "Mail.lua", "Net.lua", "Board.lua", "Community.lua", "Sim.lua", "UI.lua", "WolfUI.lua", "WorgenUI.lua", "FaireUI.lua", "BassUI.lua", "HeistUI.lua", "CrewUI.lua", "AnubisUI.lua", "BoarUI.lua", "FishUI.lua", "WindsUI.lua", "TreatsUI.lua", "WantedUI.lua", "BootyUI.lua", "OnyxiaUI.lua", "KodoUI.lua", "AzsharaUI.lua", "VaultUI.lua", "RouletteUI.lua", "KenoUI.lua", "DiceUI.lua", "BlackjackUI.lua", "FirelandsUI.lua", "SmokywoodUI.lua", "LunarUI.lua", "PlinkoUI.lua", "ArenaUI.lua", "Lobby.lua", "Report.lua", "Dispute.lua", "DisputeUI.lua" }
+  "Session.lua", "House.lua", "Verify.lua", "Mail.lua", "Net.lua", "Board.lua", "Community.lua", "Sim.lua", "UI.lua", "WolfUI.lua", "WorgenUI.lua", "FaireUI.lua", "BassUI.lua", "HeistUI.lua", "CrewUI.lua", "AnubisUI.lua", "BoarUI.lua", "FishUI.lua", "WindsUI.lua", "TreatsUI.lua", "WantedUI.lua", "BootyUI.lua", "OnyxiaUI.lua", "KodoUI.lua", "AzsharaUI.lua", "VaultUI.lua", "RouletteUI.lua", "KenoUI.lua", "DiceUI.lua", "BlackjackUI.lua", "FirelandsUI.lua", "SmokywoodUI.lua", "LunarUI.lua", "PlinkoUI.lua", "ArenaUI.lua", "Lobby.lua", "Report.lua", "Dispute.lua", "DisputeUI.lua", "TradeWatch.lua" }
 local T = { clients = {}, list = {}, sounds = {}, now = 0, timers = {} }
 
 -- Generic mock widget: any method call works and returns another mock.
@@ -225,18 +225,19 @@ function T.newClient(name, money)
     RegisterAddonMessagePrefix = function() end,
     SendAddonMessage = function(prefix, msg, channel, target)
       assert(#msg <= 255, "addon message too long: " .. #msg)
+      if c.addonOff then return 0 end -- (a test switched this client's addon off: nothing leaves)
       if channel == "WHISPER" then
         -- the server takes a bare name (same realm) or Name-Realm
         local to = T.clients[ns_full(target)]
         if not to or to.offline then -- (a name nobody plays is just offline)
           T.later(c, "CHAT_MSG_SYSTEM", ("No player named '%s' is currently playing."):format(to and to.short or tostring(target):match("^[^-]+")))
-        else
+        elseif not to.addonOff then
           to.queue = to.queue or {}
           table.insert(to.queue, { prefix, msg, "WHISPER", c.name })
         end
       else
         for _, o in ipairs(T.list) do
-          if o ~= c and not o.offline and (channel ~= "GUILD" or o.guild) then
+          if o ~= c and not o.offline and not o.addonOff and (channel ~= "GUILD" or o.guild) then
             o.queue = o.queue or {}
             table.insert(o.queue, { prefix, msg, channel, c.name })
           end

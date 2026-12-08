@@ -9,7 +9,7 @@ local function pump() T.pump() T.run(0.5, true) end
 local GOLD = 10000
 
 local house = T.newClient("Gallywix Pitboss", 3000 * GOLD)
-local p = T.newClient("Brixi Coilspring", 500 * GOLD)
+local p = T.newClient("Rusty Sprocket", 500 * GOLD)
 local w = T.newClient("Wit", 10 * GOLD)
 p.house().open, w.house().open = false, false
 house.house().autoSeat = true

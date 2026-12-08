@@ -1031,6 +1031,7 @@ function L:RefreshTable()
     .. (s.dispute and ("\n|cffff4040FROZEN: your books disagree (%s). The house says %s, you have %s. No play, deposits or payouts until you both agree on a correction.|r"):format(
       s.dispute.why or "", ns.Money(s.dispute.host, true), ns.Money(s.dispute.mine, true)) or "")
     .. (s.hostOffline and "\n|cffaaaaaaThe house is offline right now.|r" or "")
+    .. (ns.TradeWatch and not s.practice and ns.TradeWatch.Line(s.partner) and ("\n" .. ns.TradeWatch.Line(s.partner)) or "")
     .. (function()
       local amt, req = ns.Board.Requested(s.partner)
       if not req or s.practice then return "" end
@@ -1213,7 +1214,7 @@ function L:RefreshHouse()
     if a then
       r.acct = a.name
       local net = (a.wagered or 0) - (a.won or 0)
-      r.cells[1]:SetText("|cffffffff" .. ns.ShortName(a.name) .. "|r")
+      r.cells[1]:SetText("|cffffffff" .. ns.ShortName(a.name) .. "|r" .. (ns.TradeWatch and ns.TradeWatch.Tag(a.name) or ""))
       local st = a.settle
       r.cells[2]:SetText(a.dispute and "|cffff4040FROZEN|r" or st and st.state == "offered" and "|cffffd040fix offered|r"
         or st and st.state == "disputed" and "|cffff8040disputed|r"
@@ -2628,8 +2629,8 @@ function L:RefreshDebts()
       local c = e.claim
       r.status = e.status
       local col = STATUS_COL[e.status] or "ffffff"
-      r.cells[1]:SetText("|cffffffff" .. ns.ShortName(c.host) .. "|r")
-      r.cells[2]:SetText(ns.ShortName(c.player))
+      r.cells[1]:SetText("|cffffffff" .. ns.ShortName(c.host) .. "|r" .. (ns.TradeWatch and ns.TradeWatch.Tag(c.host) or ""))
+      r.cells[2]:SetText(ns.ShortName(c.player) .. (ns.TradeWatch and ns.TradeWatch.Tag(c.player) or ""))
       r.cells[3]:SetText(e.owed > 0 and money(e.owed) or ("|cff808080" .. ns.Money(c.bal, true) .. "|r"))
       r.cells[4]:SetText("|cff" .. col .. B.Describe(c, e.status):gsub(", awaiting receipt", "") .. "|r"
         .. (c.acked and e.owed > 0 and " |cff70d070signed receipt|r" or ""))

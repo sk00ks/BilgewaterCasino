@@ -15,6 +15,7 @@ pump()
 local ps, hs = player.session(), host.acct(player)
 check(ps and ps.seated and hs and hs.seated, "player is seated")
 player.ns.RequestDeposit(50 * 10000)
+pump() -- (the house accepts the offer before the gold goes in)
 T.completeTrade()
 check(ps.balance == 500000 and hs.balance == 500000, "both ledgers show 50g")
 

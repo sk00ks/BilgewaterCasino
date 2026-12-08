@@ -1940,6 +1940,8 @@ SlashCmdList.GALLYWIXKETTLES = function(input)
     ns.Fire("TOGGLE_MENU", "trust", true)
   elseif cmd == "verify" or cmd == "check" then
     ns.VerifyCommand(rest)
+  elseif cmd == "flags" or cmd == "warnings" then
+    if ns.TradeWatch then ns.TradeWatch.Slash(rest) end
   elseif cmd == "log" then
     local h = ns.db.history
     for i = math.max(1, #h - 15), #h do DEFAULT_CHAT_FRAME:AddMessage(h[i]) end
@@ -1951,6 +1953,6 @@ SlashCmdList.GALLYWIXKETTLES = function(input)
     ns.Print("/gallywix - the machine  |  /gallywix menu - games, tables, your house, history and settings")
     ns.Print("/gallywix play <name> - sit at someone's house  |  /gallywix practice [house gold] - pretend gold  |  /gallywix leave")
     ns.Print("/gallywix house open|close - run your own house  |  /gallywix payout <name> [copper]  |  /gallywix voices on/off  |  /gallywix log  |  /gallywix verify [n] - re-check a spin  |  /gallywix stats [house]  |  /gallywix safe")
-    ns.Print("/gallywix bug [what happened] - a report to copy for the house owner  |  /gallywix version")
+    ns.Print("/gallywix bug [what happened] - a report to copy for the house owner  |  /gallywix flags [name] - mid-trade warnings  |  /gallywix version")
   end
 end
