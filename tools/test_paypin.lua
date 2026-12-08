@@ -8,7 +8,7 @@ local GOLD = 10000
 local p = T.newClient("Nib", 1000 * GOLD)
 p.fire("PLAYER_LOGIN")
 local ns, UI = p.ns, p.ns.UI
-p.env.SlashCmdList.GALLYWIXKETTLES("practice")
+p.env.SlashCmdList.BILGEWATERCASINO("practice")
 T.run(1)
 ns.RequestDeposit(200 * GOLD)
 T.run(6, true)

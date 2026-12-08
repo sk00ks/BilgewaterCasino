@@ -26,7 +26,7 @@ local function spins(k)
 end
 
 print("1. sitting down swaps keys")
-a.env.SlashCmdList.GALLYWIXKETTLES("play Hobart")
+a.env.SlashCmdList.BILGEWATERCASINO("play Hobart")
 pump()
 local hostKey = house.db().keys[HOST].pk
 local myKey = a.db().keys[ME].pk

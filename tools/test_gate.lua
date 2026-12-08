@@ -1,7 +1,7 @@
 -- The inbound message gate (issue #12, Core.lua ns.Admit) under the heaviest traffic real
 -- play makes, with the clock running: 8 seats spinning flat out, every seat re-syncing
 -- at once after a reload, an 8-seat Deathroll, a dispute-sized burst from a seated
--- player, and a big Gallywix Net catch-up. No table message may be dropped, and real
+-- player, and a big Bilgewater Net catch-up. No table message may be dropped, and real
 -- play shouldn't even be delayed. Then a griefer floods the house during play: cut
 -- off, while the seated players don't notice.
 -- node run.js test_gate.lua
@@ -19,7 +19,7 @@ local function seatPlayer(name)
   local p = T.newClient(name, 300 * GOLD)
   p.fire("PLAYER_LOGIN")
   T.trade(p, host)
-  p.env.SlashCmdList.GALLYWIXKETTLES("play Grizzle")
+  p.env.SlashCmdList.BILGEWATERCASINO("play Grizzle")
   pump()
   host.ns.HouseSeat(p.name)
   pump()
@@ -77,7 +77,7 @@ check(all and agree(), "everyone is seated again with matching books")
 check(d == 0 and x == 0, "nothing delayed, nothing dropped")
 
 print("3. an 8-seat Deathroll: every commit and reveal at once")
-host.env.SlashCmdList.GALLYWIXKETTLES("pit rake 0")
+host.env.SlashCmdList.BILGEWATERCASINO("pit rake 0")
 for _, p in ipairs(players) do p.ns.Pit.Ask() end
 pump()
 players[1].ns.Pit.Open("last", 10000, 1 * GOLD, 8)
@@ -113,7 +113,7 @@ check(got == 1000 and inOrder, "all 1000 handled, in the order sent")
 check(G.stats.dropped == 0, "none dropped")
 D.OnMessage = real
 
-print("5. a big Gallywix Net catch-up: 12 peers we know each send 80 messages at the net's own pace")
+print("5. a big Bilgewater Net catch-up: 12 peers we know each send 80 messages at the net's own pace")
 for i = 1, 12 do host.db().pins["Peer" .. i .. "-Realm"] = { pk = host.ns.sha256("peer" .. i) } end
 local before = G.stats.dropped
 for i = 1, 12 do

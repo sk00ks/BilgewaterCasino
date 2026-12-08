@@ -1,5 +1,5 @@
 -- Signing keys (issues #11, #14): the secret stays out of the saved table while the game
--- runs and goes back at logout; /gallywix rotate-key hands an identity to a new key
+-- runs and goes back at logout; /bilgewater rotate-key hands an identity to a new key
 -- without touching balances, debts, disputes or cash-outs; a stolen key racing the
 -- owner marks the character contested and freezes money until the owner shows up;
 -- revoking a leaked key can't erase a debt.
@@ -25,7 +25,7 @@ local function said(c, pat) for _, l in ipairs(c.out) do if l:find(pat) then ret
 local function hex64(c, s) return c.ns.sha256(s) end
 
 print("1. the secret stays out of the saved table while the game runs")
-a.env.SlashCmdList.GALLYWIXKETTLES("play Hobart")
+a.env.SlashCmdList.BILGEWATERCASINO("play Hobart")
 pump()
 T.trade(a, house)
 a.ns.RequestDeposit(100 * GOLD)
@@ -34,10 +34,10 @@ T.completeTrade()
 pump()
 check(a.session().balance == 100 * GOLD, "Sassy seated with 100g")
 local _, pk0 = a.ns.Fair.MyKey()
-local SV = a.env.GallywixKettlesDB
+local SV = a.env.BilgewaterCasinoDB
 check(SV.keys[ME] and SV.keys[ME].pk == pk0 and SV.keys[ME].seed == nil, "the saved table has the public key, not the seed")
 local anySeed = false
-for _, x in ipairs(T.list) do for _, k in pairs(x.env.GallywixKettlesDB.keys or {}) do if k.seed then anySeed = true end end end
+for _, x in ipairs(T.list) do for _, k in pairs(x.env.BilgewaterCasinoDB.keys or {}) do if k.seed then anySeed = true end end end
 check(not anySeed, "no client's saved table holds a seed while running")
 a.fire("PLAYER_LOGOUT")
 check(SV.keys[ME].seed and #SV.keys[ME].seed == 64, "PLAYER_LOGOUT puts the seed back just before WoW writes the file")
@@ -60,8 +60,8 @@ check(st == "unpaid" and owed == 40 * GOLD, "Wit sees 40g asked, unpaid (" .. to
 local psig0 = house.acct(a).psig
 check(psig0 and house.ns.Fair.VerifyHex(pk0, psig0.text, psig0.sig), "the house holds Sassy's countersignature under her first key")
 
-print("3. /gallywix rotate-key: the new key waits for a /reload before going live")
-a.env.SlashCmdList.GALLYWIXKETTLES("rotate-key")
+print("3. /bilgewater rotate-key: the new key waits for a /reload before going live")
+a.env.SlashCmdList.BILGEWATERCASINO("rotate-key")
 local _, nextPk, saved = a.ns.Fair.NextKey()
 check(nextPk and not saved, "a new key is made and waiting")
 check(select(2, a.ns.Fair.MyKey()) == pk0, "still signing with the old key")
@@ -81,7 +81,7 @@ check(house.db().pins[ME].pk == pk1, "the house pinned the new key")
 check(house.ns.Fair.WasKey(ME, pk0), "and keeps the old one as Sassy's earlier key")
 check(not said(house, "different key"), "without the 'different key' warning")
 check(house.ns.Fair.KeyNote(ME) == "rotated key", "the house shows 'rotated key' by the name")
-check(w.db().pins[ME] and w.db().pins[ME].pk == pk1, "Wit (Gallywix Net) has the new key too")
+check(w.db().pins[ME] and w.db().pins[ME].pk == pk1, "Wit (Bilgewater Net) has the new key too")
 
 print("4. nothing else changed: balance, cash-out, debt, old signatures")
 check(a.session().balance == 100 * GOLD and house.acct(a).balance == 100 * GOLD, "both ledgers still 100g")
@@ -99,13 +99,13 @@ check(a.session().balance == house.acct(a).balance, "ledgers agree")
 
 print("5. one rotation a day; revoke skips the wait")
 a.out = {}
-a.env.SlashCmdList.GALLYWIXKETTLES("rotate-key")
+a.env.SlashCmdList.BILGEWATERCASINO("rotate-key")
 check(said(a, "less than a day") and not a.ns.Fair.NextKey(), "a second rotation the same day is refused")
 
 print("6. the host revokes a leaked key: debts stay owed, the leaked key confirms nothing new")
 local hostOldSeed = house.ns.Fair.SeedFor(HOST)
 local _, hpk0 = house.ns.Fair.MyKey()
-house.env.SlashCmdList.GALLYWIXKETTLES("rotate-key revoke")
+house.env.SlashCmdList.BILGEWATERCASINO("rotate-key revoke")
 house.fire("PLAYER_LOGOUT") house.ns.Fair.HideKeys()
 house.ns.Keys.Resume()
 run(15)
@@ -150,7 +150,7 @@ a.ns.Spin(bet, "kettles")
 pump() run(3)
 check(house.acct(a).lc == lcF, "the house plays no spin with her while frozen")
 -- Sassy's own whisper settles it: the server stamps who sent it
-a.env.SlashCmdList.GALLYWIXKETTLES("rotate-key confirm")
+a.env.SlashCmdList.BILGEWATERCASINO("rotate-key confirm")
 run(10)
 check(not p.contested and p.pk == pk1, "Sassy showed her key herself: contest over, her key pinned")
 check(not house.acct(a).dispute, "the freeze it caused is lifted")
@@ -170,7 +170,7 @@ a.db().keys[ME].handovers = nil
 p.contested = { old = pk1, keys = {}, t = os.time() }
 house.ns.Keys.Freeze(ME, true)
 check(house.acct(a).dispute, "frozen again")
-a.env.SlashCmdList.GALLYWIXKETTLES("rotate-key confirm")
+a.env.SlashCmdList.BILGEWATERCASINO("rotate-key confirm")
 run(10)
 check(not p.contested and p.pk == pk1 and not house.acct(a).dispute, "settled by her whisper alone, freeze lifted")
 a.db().keys[ME].handovers = saved

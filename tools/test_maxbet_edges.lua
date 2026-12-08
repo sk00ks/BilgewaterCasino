@@ -53,7 +53,7 @@ local players = {}
 local function sit(name, gold)
   local c = T.newClient(name, 200 * GOLD)
   c.fire("PLAYER_LOGIN")
-  c.env.SlashCmdList.GALLYWIXKETTLES("play Jessie")
+  c.env.SlashCmdList.BILGEWATERCASINO("play Jessie")
   pump()
   T.trade(c, host)
   c.ns.RequestDeposit(gold * GOLD)
@@ -163,7 +163,7 @@ for round = 1, ROUNDS do
   elseif r < 0.06 then
     local who = players[math.random(#players)]
     local ws = who.session()
-    if ws and not ws.seated then who.env.SlashCmdList.GALLYWIXKETTLES("play Jessie") stir() end
+    if ws and not ws.seated then who.env.SlashCmdList.BILGEWATERCASINO("play Jessie") stir() end
   elseif r < 0.08 then
     -- the host moves the bankroll setting (only between spins: lowering it can't
     -- take back a bet already covered, and the invariant measures against it)

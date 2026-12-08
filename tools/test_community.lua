@@ -1,4 +1,4 @@
--- Gallywix Net, the people layer: presence and the member list, net chat with its
+-- Bilgewater Net, the people layer: presence and the member list, net chat with its
 -- slow mode, the communities directory (scan, invites, full and bridge prompts),
 -- finding players without communities, linked alts, the owner's archive, and new
 -- communities reaching everyone's list with their join codes.
@@ -42,16 +42,16 @@ do
   check(got == 5, ("all 5 others have the line (%d)"):format(got))
   check(P[4].out[#P[4].out]:find("anyone up for the Kettles", 1, true), "and see it in chat")
   local mine = false
-  for _, m in ipairs(P[1].out) do if m:find("[Gallywix Net]", 1, true) and m:find("anyone up for the Kettles", 1, true) then mine = true end end
+  for _, m in ipairs(P[1].out) do if m:find("[Bilgewater Net]", 1, true) and m:find("anyone up for the Kettles", 1, true) then mine = true end end
   check(mine, "the sender sees their own line in the chat window too")
-  P[4].env.SlashCmdList.GALLYWIXKETTLES("netchat off")
+  P[4].env.SlashCmdList.BILGEWATERCASINO("netchat off")
   local n4 = #P[4].out
   P[3].ns.Net.Publish("chat", "quiet please", 1800)
   run(1, true)
   local shown = false
   for i = n4 + 1, #P[4].out do if P[4].out[i]:find("quiet please", 1, true) then shown = true end end
-  check(not shown and C(P[4]).Chat()[#C(P[4]).Chat()].text == "quiet please", "/gallywix netchat off keeps net chat out of the chat window (the page still has it)")
-  P[4].env.SlashCmdList.GALLYWIXKETTLES("netchat on")
+  check(not shown and C(P[4]).Chat()[#C(P[4]).Chat()].text == "quiet please", "/bilgewater netchat off keeps net chat out of the chat window (the page still has it)")
+  P[4].env.SlashCmdList.BILGEWATERCASINO("netchat on")
   check(P[4].ns.db.netChatPrint == true, "and netchat on brings it back")
   local ok2, why = C(P[1]).Say("spam")
   check(not ok2 and why:find("slow mode"), "a second line within 10 s is held back (" .. tostring(why) .. ")")
@@ -109,25 +109,25 @@ do
   loner.house().open = false
   loner.ns.Net.AddPeer(P[6].name, "test")
   P[6].ns.Net.AddPeer(loner.name, "test")
-  T.clubs = { { id = 1, name = "Gallywix Net 1", members = { A, B, Cc }, leader = A, ticket = "AbCd1234" } }
+  T.clubs = { { id = 1, name = "Bilgewater Net 1", members = { A, B, Cc }, leader = A, ticket = "AbCd1234" } }
   A.ns.Community.Scan()
   run(5, true)
   check(A.ns.Net.DB().peers[Cc.name].src ~= nil, "a community's online members become peers")
-  check(A.ns.Community.tickets["Gallywix Net 1"] == "AbCd1234", "the leader's client picked up the invite code")
+  check(A.ns.Community.tickets["Bilgewater Net 1"] == "AbCd1234", "the leader's client picked up the invite code")
   A.ns.Community.AnnounceClubs()
   run(10, true)
-  local heard = loner.ns.Community.clubs["Gallywix Net 1"]
+  local heard = loner.ns.Community.clubs["Bilgewater Net 1"]
   check(heard and heard.ticket == "AbCd1234", "the invite reaches a player in no community")
   local s = loner.ns.Community.Suggestion()
-  check(s and s.kind == "home" and s.name == "Gallywix Net 1", "who is told to join it")
+  check(s and s.kind == "home" and s.name == "Bilgewater Net 1", "who is told to join it")
   T.blocked = 0
   loner.popups = {}
-  local code = loner.ns.Community.Join("Gallywix Net 1")
+  local code = loner.ns.Community.Join("Bilgewater Net 1")
   run(5, true)
   check((T.blocked or 0) == 0, "JOIN calls nothing WoW blocks (no RedeemTicket from addon code)")
   check(code == "AbCd1234" and loner.out[#loner.out]:find("|HclubTicket:AbCd1234|h", 1, true), "JOIN puts a clickable invite in the chat")
   local pop = loner.popups[#loner.popups]
-  check(pop and pop.which == "GALLYWIXKETTLES_NET_JOINCODE" and pop.data.code == "AbCd1234", "and shows the code in a box to copy")
+  check(pop and pop.which == "BILGEWATERCASINO_NET_JOINCODE" and pop.data.code == "AbCd1234", "and shows the code in a box to copy")
   check(#loner.ns.Community.mine == 0, "nothing is joined until the player clicks the invite")
   T.clickInvite(loner)
   run(25, true)
@@ -137,22 +137,22 @@ do
   A.out = {}
   A.ns.Community.Scan()
   local told = false
-  for _, m in ipairs(A.out) do if m:find("Gallywix Net 2", 1, true) then told = true end end
-  check(told, "a nearly full community's leader is asked to make Gallywix Net 2")
+  for _, m in ipairs(A.out) do if m:find("Bilgewater Net 2", 1, true) then told = true end end
+  check(told, "a nearly full community's leader is asked to make Bilgewater Net 2")
   T.clubs[1].count = nil
   -- a second community nobody online links to ours: suggest a bridge
   local F1 = T.newClient("Faro", 10 * GOLD)
   F1.house().open = false
   F1.ns.Net.AddPeer(P[6].name, "test") P[6].ns.Net.AddPeer(F1.name, "test")
-  T.clubs[2] = { id = 2, name = "Gallywix Net 2", members = { F1 }, leader = F1, ticket = "ZzYy9876" }
+  T.clubs[2] = { id = 2, name = "Bilgewater Net 2", members = { F1 }, leader = F1, ticket = "ZzYy9876" }
   F1.ns.Community.Scan()
   run(5, true)
   F1.ns.Community.AnnounceClubs()
   for _, c in ipairs({ A, B, Cc, P[4], P[5], P[6], loner }) do c.ns.Community.Scan() c.ns.Community.AnnounceHere() end
   run(10, true)
   local sb = B.ns.Community.Suggestion()
-  check(sb and sb.kind == "bridge" and sb.name == "Gallywix Net 2", "with no online link between two communities, a member is asked to bridge them")
-  B.ns.Community.Join("Gallywix Net 2")
+  check(sb and sb.kind == "bridge" and sb.name == "Bilgewater Net 2", "with no online link between two communities, a member is asked to bridge them")
+  B.ns.Community.Join("Bilgewater Net 2")
   T.clickInvite(B)
   run(5, true)
   B.ns.Community.Scan()
@@ -224,7 +224,7 @@ do
   check(not owner.db().board.claims["X-Realm/Y-Realm"], "prune clears a settled one")
 end
 
-print("7. the Gallywix Net page")
+print("7. the Bilgewater Net page")
 do
   local L = P[2].ns.Lobby
   L:Show("net", true)
@@ -245,7 +245,7 @@ do
   T.invites = T.invites or {}
   local function popup(c)
     local inv
-    for _, p in ipairs(c.popups) do if p.which == "GALLYWIXKETTLES_NET_INVITE" then inv = p end end
+    for _, p in ipairs(c.popups) do if p.which == "BILGEWATERCASINO_NET_INVITE" then inv = p end end
     return inv
   end
   local function invitesTo(c)
@@ -253,15 +253,15 @@ do
     for _, i in ipairs(T.invites) do if i.name == c.short then n = n + 1 end end
     return n
   end
-  -- Gob1 leads Gallywix Net 1 (just Gob1 and Gob2); Gob4 and Gob5 are in no community
-  T.clubs = { { id = 1, name = "Gallywix Net 1", members = { A, P[2] }, leader = A } }
+  -- Gob1 leads Bilgewater Net 1 (just Gob1 and Gob2); Gob4 and Gob5 are in no community
+  T.clubs = { { id = 1, name = "Bilgewater Net 1", members = { A, P[2] }, leader = A } }
   A.ns.db.net.invited = {}
   T.invites = {}
   for _, c in ipairs(P) do c.popups = {} c.invitations = nil C(c).offered = {} C(c).Scan() C(c).AnnounceHere() end
   run(90, true)
   local inv = popup(X)
-  check(inv and inv.a == "Gallywix Net 1", "Gob4, in no community, got a Join popup from the leader's client")
-  X.env.StaticPopupDialogs.GALLYWIXKETTLES_NET_INVITE.OnAccept(nil, inv.data)
+  check(inv and inv.a == "Bilgewater Net 1", "Gob4, in no community, got a Join popup from the leader's client")
+  X.env.StaticPopupDialogs.BILGEWATERCASINO_NET_INVITE.OnAccept(nil, inv.data)
   run(10, true)
   check(#C(X).mine == 1, "one click on Join puts them in")
   local heard = C(A).online[X.name]
@@ -270,7 +270,7 @@ do
   check(invitesTo(X) == 1, ("so they're invited once only (%d)"):format(invitesTo(X)))
   local invY = popup(Y)
   check(invY ~= nil, "Gob5 got one too")
-  Y.env.StaticPopupDialogs.GALLYWIXKETTLES_NET_INVITE.OnCancel(nil, invY.data, "clicked")
+  Y.env.StaticPopupDialogs.BILGEWATERCASINO_NET_INVITE.OnCancel(nil, invY.data, "clicked")
   run(300, true)
   check(invitesTo(Y) == 1 and #C(Y).mine == 0, "No thanks: not asked again this week")
   check(not C(P[2]).InviteClub(), "an ordinary member can't invite...")
@@ -303,12 +303,12 @@ do
   L.netInvite.scripts.OnClick(L.netInvite)
   A.clicking = false
   run(5, true)
-  check(popup(Z) and popup(Z).a == "Gallywix Net 1", "a click sends it, and Newbie gets the popup")
+  check(popup(Z) and popup(Z).a == "Bilgewater Net 1", "a click sends it, and Newbie gets the popup")
   L:RefreshNet()
   check(not L.netInvite:IsShown(), "the button hides when nobody is waiting")
   T.blockInvites = nil
   A.ns.Community.SetAutoInvite(true)
-  check(not A.ns.db.net.inviteBlocked, "/gallywix autoinvite on tries automatic invites again")
+  check(not A.ns.db.net.inviteBlocked, "/bilgewater autoinvite on tries automatic invites again")
 end
 
 print("9. the directory: sizes, relays, and the welcome popup")
@@ -321,44 +321,44 @@ do
   local function link(a, b) a.ns.Net.AddPeer(b.name, "test") b.ns.Net.AddPeer(a.name, "test") end
   link(L1, M1) link(L1, L2) link(L2, W) link(M1, W) link(W, W2)
   T.clubs = {
-    { id = 11, name = "Gallywix Net 1", members = { L1, M1 }, leader = L1, ticket = "Tick11", count = 412 },
-    { id = 12, name = "Gallywix Net 2", members = { L2 }, leader = L2, ticket = "Tick12" },
+    { id = 11, name = "Bilgewater Net 1", members = { L1, M1 }, leader = L1, ticket = "Tick11", count = 412 },
+    { id = 12, name = "Bilgewater Net 2", members = { L2 }, leader = L2, ticket = "Tick12" },
   }
   for _, c in ipairs(fresh) do c.fire("PLAYER_LOGIN") end
   run(90, true)
   local byName = {}
   for _, e in ipairs(C(W).Directory()) do byName[e.name] = e end
-  local n1, n2 = byName["Gallywix Net 1"], byName["Gallywix Net 2"]
+  local n1, n2 = byName["Bilgewater Net 1"], byName["Bilgewater Net 2"]
   check(n1 and n2, "a newcomer's directory lists both communities")
   check(n1.count == 412, ("with their member counts (%s)"):format(tostring(n1 and n1.count)))
   check(n1.online == 2 and n1.inviters == 1 and n1.bridges == 0, "who is on the net in each, and who can invite")
   check(select(1, C(W).Health(n2, 2)) == "not linked to the other communities", "and spots that nobody links them")
   local pop
-  for _, p in ipairs(W.popups) do if p.which == "GALLYWIXKETTLES_NET_WELCOME" then pop = p end end
-  check(pop and pop.data == "Gallywix Net 1" and pop.a:find("412 members", 1, true), "first load: a welcome popup offers the biggest one")
+  for _, p in ipairs(W.popups) do if p.which == "BILGEWATERCASINO_NET_WELCOME" then pop = p end end
+  check(pop and pop.data == "Bilgewater Net 1" and pop.a:find("412 members", 1, true), "first load: a welcome popup offers the biggest one")
   local function said(c, text)
     for _, l in ipairs(c.out) do if l:find(text, 1, true) then return true end end
   end
   check(said(L1, "only leaders can invite"), "a leader whose members can't invite is asked to let them")
-  check(said(L1, "Nobody online links Gallywix Net 1 to Gallywix Net 2"), "and to join the other community, to link them")
-  W.env.StaticPopupDialogs.GALLYWIXKETTLES_NET_WELCOME.OnAccept(nil, pop.data)
+  check(said(L1, "Nobody online links Bilgewater Net 1 to Bilgewater Net 2"), "and to join the other community, to link them")
+  W.env.StaticPopupDialogs.BILGEWATERCASINO_NET_WELCOME.OnAccept(nil, pop.data)
   T.clickInvite(W)
   run(10, true)
   check(#C(W).mine == 1, "Join, then a click on the invite, puts the newcomer in")
   local again
-  for _, e in ipairs(C(L1).Directory()) do if e.name == "Gallywix Net 1" then again = e end end
+  for _, e in ipairs(C(L1).Directory()) do if e.name == "Bilgewater Net 1" then again = e end end
   check(again.online == 3, ("and the leader sees 3 on the net there (%d)"):format(again.online))
   W.out = {}
-  W.env.SlashCmdList.GALLYWIXKETTLES("communities")
-  check(said(W, "412 of 1000 members"), "/gallywix communities lists them")
+  W.env.SlashCmdList.BILGEWATERCASINO("communities")
+  check(said(W, "412 of 1000 members"), "/bilgewater communities lists them")
   local Lb = W.ns.Lobby
   Lb:Show("net", true)
   check((Lb.netClubs:GetText() or ""):find("412 members", 1, true), "the page shows your community's size")
 
   local shy
-  for _, p in ipairs(W2.popups) do if p.which == "GALLYWIXKETTLES_NET_WELCOME" then shy = p end end
+  for _, p in ipairs(W2.popups) do if p.which == "BILGEWATERCASINO_NET_WELCOME" then shy = p end end
   check(shy ~= nil, "Shy got the welcome too")
-  W2.env.StaticPopupDialogs.GALLYWIXKETTLES_NET_WELCOME.OnCancel(nil, shy.data, "clicked")
+  W2.env.StaticPopupDialogs.BILGEWATERCASINO_NET_WELCOME.OnCancel(nil, shy.data, "clicked")
   C(W2).welcomed = false
   W2.popups = {}
   C(W2).Welcome()
@@ -372,53 +372,53 @@ do
   for _, c in ipairs(trio) do c.house().open = false c.ns.db.autoInvite = false end
   local function link(a, b) a.ns.Net.AddPeer(b.name, "test") b.ns.Net.AddPeer(a.name, "test") end
   link(Ld, Mid) link(Mid, Far)
-  T.clubs = { { id = 21, name = "Gallywix Net 6", members = { Ld }, leader = Ld, ticket = "Six666" } }
+  T.clubs = { { id = 21, name = "Bilgewater Net 6", members = { Ld }, leader = Ld, ticket = "Six666" } }
   for _, c in ipairs(trio) do c.fire("PLAYER_LOGIN") end
   run(90, true)
   local function said(c, text)
     for _, l in ipairs(c.out) do if l:find(text, 1, true) then return true end end
   end
-  check(C(Far).JoinCode("Gallywix Net 6") == "Six666", "a community's join code reaches a player two hops away")
+  check(C(Far).JoinCode("Bilgewater Net 6") == "Six666", "a community's join code reaches a player two hops away")
   -- the leader makes the next one, with no invite link yet
   Ld.out, Far.out = {}, {}
-  T.clubs[2] = { id = 22, name = "Gallywix Net 7", members = { Ld }, leader = Ld }
+  T.clubs[2] = { id = 22, name = "Bilgewater Net 7", members = { Ld }, leader = Ld }
   Ld.fire("CLUB_ADDED")
   run(10, true)
-  check(not said(Ld, "can't see an invite link for Gallywix Net 7"), "one empty link list isn't trusted yet (links may still be loading)")
+  check(not said(Ld, "can't see an invite link for Bilgewater Net 7"), "one empty link list isn't trusted yet (links may still be loading)")
   C(Ld).Scan()
   run(5, true)
-  check(said(Ld, "can't see an invite link for Gallywix Net 7"), "a second empty one: its maker is told how to make a never-expiring, unlimited link")
-  check(said(Ld, "Gallywix Net 7|r is on the communities list"), "and that it's on the list")
+  check(said(Ld, "can't see an invite link for Bilgewater Net 7"), "a second empty one: its maker is told how to make a never-expiring, unlimited link")
+  check(said(Ld, "Bilgewater Net 7|r is on the communities list"), "and that it's on the list")
   local seen
-  for _, e in ipairs(C(Ld).Directory()) do if e.name == "Gallywix Net 7" then seen = e end end
+  for _, e in ipairs(C(Ld).Directory()) do if e.name == "Bilgewater Net 7" then seen = e end end
   check(seen and seen.mine and not seen.ticket, "it's on the maker's list straight away, without a code yet")
   -- they make the link: its code goes out at once, next to the first community's
   T.clubs[2].ticket = "Sev777"
   Ld.fire("CLUB_TICKET_CREATED", 22, { ticketId = "Sev777", allowedRedeemCount = 0, currentRedeemCount = 0, expirationTime = 0 })
   run(10, true)
-  check(said(Ld, "found the invite link for |cffffd100Gallywix Net 7|r (join code |cffffd100Sev777|r)"), "its maker sees the addon found the link")
-  check(C(Far).JoinCode("Gallywix Net 7") == "Sev777", "the new link's join code reaches everyone at once")
-  check(C(Far).JoinCode("Gallywix Net 6") == "Six666", "and a leader of two communities keeps both codes on the net")
-  check(said(Far, "a new community, |cffffd100Gallywix Net 7|r, join code |cffffd100Sev777"), "players hear of the new community in chat")
-  check(not said(Far, "a new community, |cffffd100Gallywix Net 6"), "but not again of one they already knew")
+  check(said(Ld, "found the invite link for |cffffd100Bilgewater Net 7|r (join code |cffffd100Sev777|r)"), "its maker sees the addon found the link")
+  check(C(Far).JoinCode("Bilgewater Net 7") == "Sev777", "the new link's join code reaches everyone at once")
+  check(C(Far).JoinCode("Bilgewater Net 6") == "Six666", "and a leader of two communities keeps both codes on the net")
+  check(said(Far, "a new community, |cffffd100Bilgewater Net 7|r, join code |cffffd100Sev777"), "players hear of the new community in chat")
+  check(not said(Far, "a new community, |cffffd100Bilgewater Net 6"), "but not again of one they already knew")
   local Lb = Far.ns.Lobby
   Lb:Show("net", true)
   local row
-  for _, r in ipairs(Lb.clubRows) do if r:IsShown() and r.club and r.club.name == "Gallywix Net 7" then row = r end end
-  check(row and (row.code:GetText() or ""):find("Sev777", 1, true), "the Gallywix Net page lists it with its join code")
+  for _, r in ipairs(Lb.clubRows) do if r:IsShown() and r.club and r.club.name == "Bilgewater Net 7" then row = r end end
+  check(row and (row.code:GetText() or ""):find("Sev777", 1, true), "the Bilgewater Net page lists it with its join code")
   check(row and row.btn:IsShown() and row.btn:GetText() == "JOIN", "and a JOIN button")
   -- a reload: the codes come back from saved data
   C(Far).clubs = {}
   C(Far).RestoreClubs()
-  check(C(Far).JoinCode("Gallywix Net 7") == "Sev777" and C(Far).JoinCode("Gallywix Net 6") == "Six666", "after a reload the list keeps its codes")
+  check(C(Far).JoinCode("Bilgewater Net 7") == "Sev777" and C(Far).JoinCode("Bilgewater Net 6") == "Six666", "after a reload the list keeps its codes")
   -- the maker leaves one: its code goes off the net
   table.remove(T.clubs, 1)
   C(Ld).Scan()
   C(Ld).AnnounceClubs()
   run(10, true)
-  check(C(Far).clubs["Gallywix Net 6"] == nil and C(Far).JoinCode("Gallywix Net 7") == "Sev777", "a community its inviter left loses that inviter's code")
+  check(C(Far).clubs["Bilgewater Net 6"] == nil and C(Far).JoinCode("Bilgewater Net 7") == "Sev777", "a community its inviter left loses that inviter's code")
   -- malformed records are dropped
-  check(not Far.ns.Net.gate.club({ body = "Gallywix A~x y~1" }) and not Far.ns.Net.gate.club({ body = "Other~abc~1" }), "malformed club records are refused")
+  check(not Far.ns.Net.gate.club({ body = "Bilgewater A~x y~1" }) and not Far.ns.Net.gate.club({ body = "Other~abc~1" }), "malformed club records are refused")
 end
 
 print("11. which invite link is shared")
@@ -428,7 +428,7 @@ do
   Ld.ns.db.autoInvite = false
   local now = Ld.env.time()
   local us = function(sec) return (now + sec) * 1e6 end
-  T.clubs = { { id = 31, name = "Gallywix Net 9", members = { Ld }, leader = Ld, tickets = {
+  T.clubs = { { id = 31, name = "Bilgewater Net 9", members = { Ld }, leader = Ld, tickets = {
     { ticketId = "Short50", allowedRedeemCount = 50, currentRedeemCount = 0, expirationTime = us(29 * 60) },
     { ticketId = "UsedUp", allowedRedeemCount = 5, currentRedeemCount = 5, expirationTime = 0 },
     { ticketId = "Gone", allowedRedeemCount = 0, currentRedeemCount = 0, expirationTime = us(-60) },
@@ -436,17 +436,17 @@ do
   } } }
   Ld.fire("PLAYER_LOGIN")
   run(30, true)
-  check(C(Ld).tickets["Gallywix Net 9"] == "ApXKLXGhjDb", "the never-expiring, unlimited link wins over a 29-minute, 50-use one")
+  check(C(Ld).tickets["Bilgewater Net 9"] == "ApXKLXGhjDb", "the never-expiring, unlimited link wins over a 29-minute, 50-use one")
   local pick = C(Ld).PickTicket({ T.clubs[1].tickets[1], T.clubs[1].tickets[2], T.clubs[1].tickets[3] })
   check(pick and pick.code == "Short50", "expired and used-up links are skipped")
   Ld.out = {}
-  Ld.env.SlashCmdList.GALLYWIXKETTLES("invite")
+  Ld.env.SlashCmdList.BILGEWATERCASINO("invite")
   local st = false
   for _, l in ipairs(Ld.out) do if l:find("sharing join code", 1, true) and l:find("4 links", 1, true) then st = true end end
-  check(st, "/gallywix invite shows what the addon sees")
-  C(Ld).tickets["Gallywix Net 9"] = nil
-  Ld.env.SlashCmdList.GALLYWIXKETTLES("invite https://www.worldofwarcraft.com/invite/ApXKLXGhjDb?region=US&faction=Alliance")
-  check(C(Ld).tickets["Gallywix Net 9"] == "ApXKLXGhjDb", "a pasted invite web link gives the code, not the faction")
+  check(st, "/bilgewater invite shows what the addon sees")
+  C(Ld).tickets["Bilgewater Net 9"] = nil
+  Ld.env.SlashCmdList.BILGEWATERCASINO("invite https://www.worldofwarcraft.com/invite/ApXKLXGhjDb?region=US&faction=Alliance")
+  check(C(Ld).tickets["Bilgewater Net 9"] == "ApXKLXGhjDb", "a pasted invite web link gives the code, not the faction")
 end
 
 print("12. only communities and houses this character can join")
@@ -462,17 +462,17 @@ do
   check(SW("A/Realm") and SW(nil) and SW("A/") and SW("?/Realm"), "same faction, or unknown parts, count as joinable")
   check(not SW("H/Realm") and not SW("A/Other"), "another faction or realm does not")
   -- an Alliance community heard live, then the same account logs a Horde character in
-  T.clubs = { { id = 31, name = "Gallywix Net 2", members = { Al }, leader = Al, ticket = "AllyOnly1" } }
+  T.clubs = { { id = 31, name = "Bilgewater Net 2", members = { Al }, leader = Al, ticket = "AllyOnly1" } }
   C(Al).Scan()
   run(5, true)
   local list = {}
   for _, e in ipairs(C(Al).Directory()) do list[e.name] = e end
-  check(list["Gallywix Net 2"] and C(Al).Joinable("Gallywix Net 2"), "the Alliance member sees it")
+  check(list["Bilgewater Net 2"] and C(Al).Joinable("Bilgewater Net 2"), "the Alliance member sees it")
   Al.faction = "Horde"
   T.clubs = {}
   C(Al).Scan()
   hidden = true
-  for _, e in ipairs(C(Al).Directory()) do if e.name == "Gallywix Net 2" then hidden = false end end
+  for _, e in ipairs(C(Al).Directory()) do if e.name == "Bilgewater Net 2" then hidden = false end end
   check(hidden and C(Al).otherWorld == 1, "on a Horde character of the same account it's hidden, and counted as hidden")
   check(C(Al).Suggestion() == nil, "and never suggested")
   Al.faction = nil

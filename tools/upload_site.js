@@ -6,10 +6,10 @@
 // WoW writes the addon's saved data only on /reload or logout, so that's when the site
 // updates. Settings come from upload_site.config.json next to this script (made on first
 // run, edit it once):
-//   { "savedVariables": "<full path to WTF\\Account\\...\\SavedVariables\\GallywixEmporium.lua>",
+//   { "savedVariables": "<full path to WTF\\Account\\...\\SavedVariables\\BilgewaterCasino.lua>",
 //     "deploy": "" }
 // "deploy" is the command that publishes the website folder, for example
-//   "npx wrangler pages deploy . --project-name gallywix"  (Cloudflare Pages), or
+//   "npx wrangler pages deploy . --project-name bilgewater"  (Cloudflare Pages), or
 //   "git add -A && git commit -m update && git push"        (GitHub Pages, website is a git repo)
 // It runs inside the website folder. Leave it empty to only rebuild data.json locally.
 // The saved-data path is never printed (it contains the account folder name).
@@ -23,13 +23,13 @@ const watch = process.argv.includes("--watch");
 
 if (!fs.existsSync(CONFIG)) {
   fs.writeFileSync(CONFIG, JSON.stringify({ savedVariables: "", deploy: "" }, null, 2) + "\n");
-  console.log("Made upload_site.config.json. Put the path to your GallywixEmporium.lua saved data in it (and a deploy command if you want one), then run this again.");
+  console.log("Made upload_site.config.json. Put the path to your BilgewaterCasino.lua saved data in it (and a deploy command if you want one), then run this again.");
   process.exit(0);
 }
 const cfg = JSON.parse(fs.readFileSync(CONFIG, "utf8"));
 const sv = cfg.savedVariables || process.env.GK_SAVED_VARIABLES || "";
 if (!sv || !fs.existsSync(sv)) {
-  console.error("The saved-data file in upload_site.config.json wasn't found. Check the path (WTF\\Account\\<account>\\SavedVariables\\GallywixEmporium.lua).");
+  console.error("The saved-data file in upload_site.config.json wasn't found. Check the path (WTF\\Account\\<account>\\SavedVariables\\BilgewaterCasino.lua).");
   process.exit(1);
 }
 

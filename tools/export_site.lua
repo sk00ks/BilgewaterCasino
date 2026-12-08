@@ -1,5 +1,5 @@
 -- Website export (Phase 5). Reads the owner's saved data and prints the site's data file.
---   node export_site.js "<path to SavedVariables\GallywixEmporium.lua>"   (writes ../website/data.json)
+--   node export_site.js "<path to SavedVariables\BilgewaterCasino.lua>"   (writes ../website/data.json)
 -- export_site.js hands this script the files (SV_SRC, TOC_SRC, ENGINE_*): fengari has no
 -- io.open. With no saved data it exports only the game list.
 -- Only signed facts leave: debt claims, answers, disputes, and the signing keys the
@@ -13,7 +13,7 @@ local FILES = { "Engine.lua", "WolfEngine.lua", "WorgenEngine.lua", "FaireEngine
   "OnyxiaEngine.lua", "KodoEngine.lua", "AzsharaEngine.lua", "VaultEngine.lua", "RouletteEngine.lua", "KenoEngine.lua", "DiceEngine.lua", "BlackjackEngine.lua", "FirelandsEngine.lua", "SmokywoodEngine.lua", "LunarEngine.lua", "PlinkoEngine.lua", "ArenaEngine.lua" }
 for _, f in ipairs(FILES) do
   local chunk = assert(load(_G["ENGINE_" .. f:gsub("%.lua$", "")], f))
-  local ok, err = pcall(chunk, "GallywixEmporium", ns)
+  local ok, err = pcall(chunk, "BilgewaterCasino", ns)
   if not ok then print("skipped " .. f .. ": " .. tostring(err)) end
 end
 local version = TOC_SRC:match("## Version: ([^\r\n]+)") or "?"
@@ -24,7 +24,7 @@ if SV_SRC ~= "" then
   local env = {}
   local chunk = assert(load(SV_SRC, "SavedVariables", "t", env))
   chunk()
-  local db = env.GallywixKettlesDB or {}
+  local db = env.BilgewaterCasinoDB or {}
   local b = db.board or {}
   for id, c in pairs(b.claims or {}) do
     board.claims[#board.claims + 1] = { id = id, player = c.player, host = c.host, lc = c.lc, lh = c.lh, bal = c.bal, sig = c.sig,
@@ -39,7 +39,7 @@ if SV_SRC ~= "" then
   for name, p in pairs(db.pins or {}) do
     if p.pk and not p.relayed then pins[#pins + 1] = { name = name, pk = p.pk, first = p.first } end
   end
-  -- archive mode (/gallywix archive on): every debt record heard, as signed, for the history
+  -- archive mode (/bilgewater archive on): every debt record heard, as signed, for the history
   for _, r in pairs(db.archiveRecs or {}) do
     history[#history + 1] = { origin = r.origin, kind = r.kind, seq = r.seq, exp = r.exp, body = r.body, sig = r.sig }
   end

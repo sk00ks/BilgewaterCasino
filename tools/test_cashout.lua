@@ -25,7 +25,7 @@ player = T.newClient("Pitboss", 50 * GOLD)
 host.fire("PLAYER_LOGIN") player.fire("PLAYER_LOGIN")
 run(20)
 T.trade(player, host)
-player.env.SlashCmdList.GALLYWIXKETTLES("play Grizzle")
+player.env.SlashCmdList.BILGEWATERCASINO("play Grizzle")
 pump()
 host.ns.HouseSeat(player.name)
 pump()
@@ -107,7 +107,7 @@ check(hs.balance == 9 * GOLD and hs.cashRequest.amount == 2 * GOLD, "not booked:
 check(said(host, "never accepted"), "the host is told why")
 addonOff = false
 -- (the 2g went to the player anyway: the host proposes booking it, the player decides)
-host.env.SlashCmdList.GALLYWIXKETTLES("house paid Pitboss 20000 paid while your addon was off")
+host.env.SlashCmdList.BILGEWATERCASINO("house paid Pitboss 20000 paid while your addon was off")
 pump()
 B = player.ns.Board
 player.ns.SettleAnswer(host.name, true)

@@ -19,7 +19,7 @@ T.trade(player, host)
 
 print("1. same build, sit down")
 check(player.ns.BuildPrint() == host.ns.BuildPrint(), "both clients run build " .. player.ns.BuildName(player.ns.VERSION, player.ns.BuildPrint()))
-player.env.SlashCmdList.GALLYWIXKETTLES("play Gallywix")
+player.env.SlashCmdList.BILGEWATERCASINO("play Gallywix")
 pump()
 host.ns.HouseSeat(player.name)
 pump()

@@ -1,8 +1,8 @@
 -- Monte Carlo RTP check for WorgenEngine.lua (Gilneas Moonrage).
 -- node run.js sim_worgen.lua [spins] [seed] [buys] [KEY=VALUE ...]
-local root = "../GallywixEmporium/"
+local root = "../BilgewaterCasino/"
 local ns = { RegisterGame = function() end }
-assert(loadfile(root .. "WorgenEngine.lua"))("GallywixEmporium", ns)
+assert(loadfile(root .. "WorgenEngine.lua"))("BilgewaterCasino", ns)
 local G = ns.WorgenEngine
 
 local N = tonumber(ARGS[1]) or 200000

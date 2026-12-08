@@ -1,4 +1,4 @@
-# AGENTS.md: Gallywix's Emporium (root)
+# AGENTS.md: Bilgewater Casino (root)
 
 This file is the binding contract for the whole repository. Every agent (Claude Code, Codex,
 others) follows it. The repository owner is called "the owner" here.
@@ -84,8 +84,8 @@ before every push and record each check's result in the PR description.
 
 | Path | What it owns |
 |---|---|
-| [GallywixEmporium/AGENTS.md](GallywixEmporium/AGENTS.md) | The addon itself: Lua rules, .toc, SavedVariables, protocol and fingerprint |
-| [GallywixEmporium/Libs/AGENTS.md](GallywixEmporium/Libs/AGENTS.md) | SHA-256 and Ed25519: generated, signature-critical code |
+| [BilgewaterCasino/AGENTS.md](BilgewaterCasino/AGENTS.md) | The addon itself: Lua rules, .toc, SavedVariables, protocol and fingerprint |
+| [BilgewaterCasino/Libs/AGENTS.md](BilgewaterCasino/Libs/AGENTS.md) | SHA-256 and Ed25519: generated, signature-critical code |
 | [tools/AGENTS.md](tools/AGENTS.md) | Fengari harness, tests, simulators, media and packaging scripts |
 | [website/AGENTS.md](website/AGENTS.md) | Local-only stats/verification page |
 | [.claude/AGENTS.md](.claude/AGENTS.md) | Agent skills: linked (owner's PC) and vetted vendored security skills |

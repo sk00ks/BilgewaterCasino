@@ -6,7 +6,7 @@ local GOLD = 10000
 
 local p = T.newClient("Nib", 1000 * GOLD)
 p.fire("PLAYER_LOGIN")
-p.env.SlashCmdList.GALLYWIXKETTLES("practice")
+p.env.SlashCmdList.BILGEWATERCASINO("practice")
 T.run(1)
 p.ns.RequestDeposit(500 * GOLD)
 T.run(6, true)
@@ -163,15 +163,15 @@ check(UI.betLED.cap:GetText() == "BET", "and a plain spin: just BET")
 L.histMode.scripts.OnClick(L.histMode)
 check(not L.histSpins and L.histLines[1]:IsShown(), "BACK TO LOG")
 
-print("5. /gallywix verify")
+print("5. /bilgewater verify")
 local before = #p.out
-p.env.SlashCmdList.GALLYWIXKETTLES("verify 2")
+p.env.SlashCmdList.BILGEWATERCASINO("verify 2")
 local said = table.concat(p.out, "\n", before + 1)
 check(said:find("Undermine Blackjack") and said:find("PASS") and not said:find("FAIL"), "checks the 2nd latest spin in chat")
 
 print("6. Is it safe?")
-p.env.SlashCmdList.GALLYWIXKETTLES("safe")
-check(L.current == "trust" and L.pages.trust:IsShown(), "/gallywix safe opens the Is it safe? page")
+p.env.SlashCmdList.BILGEWATERCASINO("safe")
+check(L.current == "trust" and L.pages.trust:IsShown(), "/bilgewater safe opens the Is it safe? page")
 check(L.trustStats:GetText():find("Practice table") and L.trustStats:GetText():find("6 spins: ") and L.trustStats:GetText():find("all check out"),
   "it re-checks every kept spin: " .. L.trustStats:GetText())
 check(L.trustVer:GetText():find(ns.BuildPrint()), "and shows this build's fingerprint")

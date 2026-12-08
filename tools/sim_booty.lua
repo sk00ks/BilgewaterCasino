@@ -4,9 +4,9 @@
 --   w[3]=5 sets one weight, hotBase=0.03 sets one value
 --   spins 0 and modes "fit" estimates what an Extra Spin is worth on boards that bonus
 --   rounds leave behind, against the price G.ExtraCost gives
-local root = "../GallywixEmporium/"
+local root = "../BilgewaterCasino/"
 local ns = { RegisterGame = function() end }
-assert(loadfile(root .. "BootyEngine.lua"))("GallywixEmporium", ns)
+assert(loadfile(root .. "BootyEngine.lua"))("BilgewaterCasino", ns)
 local G = ns.BootyEngine
 
 local N = tonumber(ARGS[1]) or 100000

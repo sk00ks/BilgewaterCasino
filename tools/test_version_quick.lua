@@ -17,7 +17,7 @@ do
   local ns2 = { RegisterGame = function() end }
   -- rebuild a fresh copy of Core + one engine, nudge a pay, and compare
   local env = setmetatable({}, { __index = player.env })
-  local function load(f) assert(loadfile("../GallywixEmporium/" .. f, "t", env))("GallywixEmporium", ns2) end
+  local function load(f) assert(loadfile("../BilgewaterCasino/" .. f, "t", env))("BilgewaterCasino", ns2) end
   load("Core.lua") load("VaultEngine.lua")
   local a = ns2.BuildPrint()
   ns2.buildPrint = nil
@@ -33,7 +33,7 @@ end
 
 print("3. the house turns away a different build")
 host.ns.buildPrint = "deadbeef"
-player.env.SlashCmdList.GALLYWIXKETTLES("play Gallywix")
+player.env.SlashCmdList.BILGEWATERCASINO("play Gallywix")
 pump()
 local said = table.concat(player.out, "\n")
 check(said:find("different build", 1, true) and said:find("deadbeef", 1, true) and said:find(fp, 1, true), "player is told both builds")
@@ -43,19 +43,19 @@ check(hsaid:find("Turned away", 1, true), "host is told too")
 
 print("4. same build: the seat request goes through")
 host.ns.buildPrint = fp
-player.env.SlashCmdList.GALLYWIXKETTLES("play Gallywix")
+player.env.SlashCmdList.BILGEWATERCASINO("play Gallywix")
 pump()
-check(host.popups[#host.popups] and host.popups[#host.popups].which == "GALLYWIXKETTLES_INVITE", "host is asked to seat them")
+check(host.popups[#host.popups] and host.popups[#host.popups].which == "BILGEWATERCASINO_INVITE", "host is asked to seat them")
 host.ns.HouseSeat(player.name)
 pump()
 check(player.session() and player.session().seated, "player is seated")
 
-print("5. /gallywix version and /gallywix bug")
+print("5. /bilgewater version and /bilgewater bug")
 player.out = {}
-player.env.SlashCmdList.GALLYWIXKETTLES("version")
+player.env.SlashCmdList.BILGEWATERCASINO("version")
 check(table.concat(player.out, "\n"):find(fp, 1, true), "version prints the fingerprint")
-player.ns.errors[1] = { at = "12:00:00", msg = "Interface/AddOns/GallywixEmporium/VaultUI.lua:10: oops", count = 2 }
-player.env.SlashCmdList.GALLYWIXKETTLES("bug the reels froze")
+player.ns.errors[1] = { at = "12:00:00", msg = "Interface/AddOns/BilgewaterCasino/VaultUI.lua:10: oops", count = 2 }
+player.env.SlashCmdList.BILGEWATERCASINO("bug the reels froze")
 local r = player.ns.BugReport("the reels froze")
 check(r:find("the reels froze", 1, true) and r:find(fp, 1, true) and r:find("at Gallywix", 1, true), "report has the note, build and table")
 check(r:find("VaultUI.lua:10: oops", 1, true) and r:find("x2", 1, true), "report has our Lua errors")

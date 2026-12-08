@@ -34,7 +34,7 @@ do
 end
 
 print("2. through the machine at the practice table")
-p.env.SlashCmdList.GALLYWIXKETTLES("practice")
+p.env.SlashCmdList.BILGEWATERCASINO("practice")
 run(1)
 ns.RequestDeposit(500 * GOLD)
 run(6, true)

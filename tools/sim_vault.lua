@@ -1,9 +1,9 @@
 -- RTP check for VaultEngine.lua: exact (every stop of every reel), then a spin check.
 -- node run.js sim_vault.lua [spins] [seed] [KEY=VALUE ...]
 -- keys: W S B3 B2 B1 A (symbols per strip), X (extra blank stops), with a reel number to set one reel: A1=4
-local root = "../GallywixEmporium/"
+local root = "../BilgewaterCasino/"
 local ns = { RegisterGame = function() end }
-assert(loadfile(root .. "VaultEngine.lua"))("GallywixEmporium", ns)
+assert(loadfile(root .. "VaultEngine.lua"))("BilgewaterCasino", ns)
 local G = ns.VaultEngine
 
 local N = tonumber(ARGS[1]) or 200000

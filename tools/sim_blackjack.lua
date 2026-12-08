@@ -2,9 +2,9 @@
 -- (6 decks, dealer hits soft 17, double after split, no surrender) hand after hand,
 -- replaying each hand through G.Play exactly as the two clients do.
 -- node run.js sim_blackjack.lua [hands] [seed]
-local root = "../GallywixEmporium/"
+local root = "../BilgewaterCasino/"
 local ns = { RegisterGame = function() end }
-assert(loadfile(root .. "BlackjackEngine.lua"))("GallywixEmporium", ns)
+assert(loadfile(root .. "BlackjackEngine.lua"))("BilgewaterCasino", ns)
 local G = ns.BlackjackEngine
 
 local N = tonumber(ARGS[1]) or 300000

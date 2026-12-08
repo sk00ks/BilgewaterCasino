@@ -2,9 +2,9 @@
 -- node run.js sim_fish.lua [spins] [seed] [modes] [KEY=VALUE ...]
 --   modes: comma list (default base,lure,pearl,epic,shallows,tide)
 --   spins for paid modes are scaled down by cost (min 300)
-local root = "../GallywixEmporium/"
+local root = "../BilgewaterCasino/"
 local ns = { RegisterGame = function() end }
-assert(loadfile(root .. "FishEngine.lua"))("GallywixEmporium", ns)
+assert(loadfile(root .. "FishEngine.lua"))("BilgewaterCasino", ns)
 local G = ns.FishEngine
 
 local N = tonumber(ARGS[1]) or 100000

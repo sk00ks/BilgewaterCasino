@@ -19,7 +19,7 @@ local function count(c, pat)
 end
 
 print("1. sitting down: the host's character ID is read from the game")
-a.env.SlashCmdList.GALLYWIXKETTLES("play Hobart")
+a.env.SlashCmdList.BILGEWATERCASINO("play Hobart")
 pump()
 a.target = house
 a.fire("PLAYER_TARGET_CHANGED")
@@ -32,8 +32,8 @@ local w = a.ns.DepositWarning(150 * GOLD)
 check(w and w:find("hasn't paid you out"), "150g at a host who hasn't paid out yet: warned")
 local got
 a.ns.ConfirmDeposit(150 * GOLD, function(c) got = c end)
-check(got == nil and a.popups[#a.popups].which == "GALLYWIXKETTLES_DEPOSIT_WARN", "the deposit buttons ask first")
-a.env.StaticPopupDialogs.GALLYWIXKETTLES_DEPOSIT_WARN.OnAccept(nil, { copper = 150 * GOLD, fn = function(c) got = c end })
+check(got == nil and a.popups[#a.popups].which == "BILGEWATERCASINO_DEPOSIT_WARN", "the deposit buttons ask first")
+a.env.StaticPopupDialogs.BILGEWATERCASINO_DEPOSIT_WARN.OnAccept(nil, { copper = 150 * GOLD, fn = function(c) got = c end })
 check(got == 150 * GOLD, "and Deposit goes ahead")
 got = nil
 a.ns.ConfirmDeposit(20 * GOLD, function(c) got = c end)

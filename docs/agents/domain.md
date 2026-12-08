@@ -1,10 +1,10 @@
-# Domain: what Gallywix's Emporium is
+# Domain: what Bilgewater Casino is
 
 A WoW: Forever addon where players gamble **in-game gold** (never real money) against each other.
 One player runs a **house** that banks the games with their own gold; others with the addon sit
 down at its **table**, deposit gold by trade, and play. 22 slots, 5 table games (Roulette, Keno,
 Hi-Lo/Deathroll dice, Blackjack, Plinko) and one player-vs-player game (Gadgetzan Deathroll).
-Player guide: [GallywixEmporium/README.md](../../GallywixEmporium/README.md); decisions and
+Player guide: [BilgewaterCasino/README.md](../../BilgewaterCasino/README.md); decisions and
 history: [ROADMAP.md](../../ROADMAP.md).
 
 ## Key ideas
@@ -15,7 +15,7 @@ history: [ROADMAP.md](../../ROADMAP.md).
 - **Ledger.** Every balance change is an entry in a hash-chained, Ed25519-signed ledger that
   both clients keep and countersign. Gold is booked only when both clients agreed to that exact
   transfer first.
-- **Gallywix Net.** A player network over addon messages and community channels that spreads
+- **Bilgewater Net.** A player network over addon messages and community channels that spreads
   open houses, signed host records and unpaid debts. No relay characters, no guild needed.
 - **Practice table.** 5000g of pretend gold against a local bot house. Nothing is signed or booked.
 
@@ -28,8 +28,8 @@ history: [ROADMAP.md](../../ROADMAP.md).
 | Deposit / cash-out / PAY OUT | Gold moving player-to-house, or house-to-player, by trade |
 | Balance | What the house's ledger says a seated player holds there |
 | Seat risk / max bet | What the house can cover per seat; each game's max = risk / (top win - 1) |
-| Debt board | Signed list of unpaid cash-outs shown across Gallywix Net, with their age |
-| Dispute resolver | `/gallywix dispute`: lines up both books and proposes or applies a correction |
+| Debt board | Signed list of unpaid cash-outs shown across Bilgewater Net, with their age |
+| Dispute resolver | `/bilgewater dispute`: lines up both books and proposes or applies a correction |
 | Freeze | A pair's books are held when the two clients disagree, until settled |
 | Settlement | A hand correction; the player must accept it |
 | Trade watch | Signed warning flag when an addon goes silent mid-trade |

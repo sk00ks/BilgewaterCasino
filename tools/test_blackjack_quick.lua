@@ -11,7 +11,7 @@ local player = T.newClient("Sassy", 600 * GOLD)
 host.fire("PLAYER_LOGIN") player.fire("PLAYER_LOGIN")
 T.run(6, true) -- let the login rejoin timer pass before any hand is dealt
 T.trade(player, host)
-player.env.SlashCmdList.GALLYWIXKETTLES("play Gallywix")
+player.env.SlashCmdList.BILGEWATERCASINO("play Gallywix")
 pump()
 host.ns.HouseSeat(player.name)
 pump()

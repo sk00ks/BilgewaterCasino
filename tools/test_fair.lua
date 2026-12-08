@@ -1,7 +1,7 @@
-local root = "../GallywixEmporium/"
+local root = "../BilgewaterCasino/"
 local ns = {}
-assert(loadfile(root .. "Libs/sha256.lua"))("GallywixEmporium", ns)
-assert(loadfile(root .. "Fair.lua"))("GallywixEmporium", ns)
+assert(loadfile(root .. "Libs/sha256.lua"))("BilgewaterCasino", ns)
+assert(loadfile(root .. "Fair.lua"))("BilgewaterCasino", ns)
 
 local vectors = {
   [""] = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",

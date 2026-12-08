@@ -22,7 +22,7 @@ Setup, once per clone: `cd tools && npm install` (downloads fengari; ask the own
 | 2b | Lua 5.1 limits | `node check_limits.js` | `LIMITS PASSED`: no function over Lua 5.1's 60 upvalues (Fengari allows 255, so the harness can't see it; the game refuses to load the file) |
 | 3 | Tests | `node run.js test_<name>.lua > out.txt 2>&1; grep -E "LUA ERROR\|PASSED" out.txt` | a `PASSED` line, no `LUA ERROR` (`test_fair.lua`: no `LUA ERROR`) |
 | 4 | Polish audit | `node audit_polish.js` | no failures for touched games (any game, UI, skin, voice, media or Models change) |
-| 5 | No stray debug output | `grep -nE "(^\|[^.:A-Za-z_])print\(" ../GallywixEmporium/*.lua ../GallywixEmporium/Libs/*.lua` | prints nothing; chat goes through `ns.Print` |
+| 5 | No stray debug output | `grep -nE "(^\|[^.:A-Za-z_])print\(" ../BilgewaterCasino/*.lua ../BilgewaterCasino/Libs/*.lua` | prints nothing; chat goes through `ns.Print` |
 | 6 | No personal data | `git diff origin/main \| grep -nE "@[a-z0-9.-]+\.[a-z]{2,}\|[A-Z]:\\\\Users\\\\\|/home/[a-z]"` + read the diff for real names | nothing personal |
 
 Which tests for check 3: the quick test of each touched game (`test_<game>_quick.lua`); for
@@ -37,8 +37,8 @@ only when asked or for engine-wide changes, in the foreground.
 
 | # | Check | PASS means |
 |---|---|---|
-| 7 | No new leaked globals | every new top-level name is `local` or on `ns`; new named frames start with `Gallywix`. (Not automated yet, see #6: luacheck would do it, but needs an install. The harness doesn't catch globals.) |
-| 8 | SavedVariables migration | any new or changed field in `GallywixKettlesDB` is defaulted in `ns.InitDB`/`charRec`, old shapes are converted, no money record can be dropped. N/A if untouched |
+| 7 | No new leaked globals | every new top-level name is `local` or on `ns`; new named frames start with `Bilgewater`. (Not automated yet, see #6: luacheck would do it, but needs an install. The harness doesn't catch globals.) |
+| 8 | SavedVariables migration | any new or changed field in `BilgewaterCasinoDB` is defaulted in `ns.InitDB`/`charRec`, old shapes are converted, no money record can be dropped. N/A if untouched |
 | 9 | .toc version / protocol | `## Version` bumped for a release build; `## Interface` still `16001, 16000, 11508`; if `ns.PROTOCOL` or the fingerprint changed, the PR says the whole table needs the new build |
 | 10 | Change history | user-facing change has a dated `ROADMAP.md` section (the changelog) |
 | 11 | Packaging | N/A: no `.pkgmeta`. Release zips are built by the owner with `tools/make_zip.ps1` |
@@ -48,17 +48,17 @@ only when asked or for engine-wide changes, in the foreground.
 Agents can't run the WoW client, so this part is always manual. The PR says "harness only" until
 the owner has done it.
 
-1. Copy the addon folder into `Interface\AddOns\GallywixEmporium`. If the PR added a file or
+1. Copy the addon folder into `Interface\AddOns\BilgewaterCasino`. If the PR added a file or
    media, **fully restart WoW**; otherwise `/reload`.
 2. Have **BugSack + BugGrabber** enabled. After login and after `/reload`: no Lua errors.
-3. `/gallywix version`: shows the new version/fingerprint.
-4. `/gallywix practice`, then use each feature the PR touched (the PR lists them). Check it
+3. `/bilgewater version`: shows the new version/fingerprint.
+4. `/bilgewater practice`, then use each feature the PR touched (the PR lists them). Check it
    looks and works as described.
 5. For money changes: a real two-account test, as the PR describes (deposit, spin, cash-out,
    `/reload` mid-session, balances match on both screens).
 6. Note what you saw on the issue, or reply in the thread and an agent will.
 
-Agents may type only `/gallywix` (and `/casino`, `/kettle`) and `/reload`, at the practice
+Agents may type only `/bilgewater` (and `/casino`) and `/reload`, at the practice
 table; anything else in game needs the owner's OK.
 
 ## PR description template

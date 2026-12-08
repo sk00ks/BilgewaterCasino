@@ -1,7 +1,7 @@
 -- Monte Carlo RTP check for AnubisEngine.lua (Hand of the Anubisath).
 -- node run.js sim_anubis.lua [spins] [seed] [buys] [only=base,buy,buy2] [k=v]
 local ns = { RegisterGame = function() end }
-assert(loadfile("../GallywixEmporium/AnubisEngine.lua"))("GallywixEmporium", ns)
+assert(loadfile("../BilgewaterCasino/AnubisEngine.lua"))("BilgewaterCasino", ns)
 local G = ns.AnubisEngine
 local N = tonumber(ARGS[1]) or 100000
 local m1, m2 = 4294967087, 4294944443

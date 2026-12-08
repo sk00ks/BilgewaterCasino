@@ -1,4 +1,4 @@
-# Gallywix's Emporium: anti-cheat and network roadmap
+# Bilgewater Casino (formerly Gallywix's Emporium): anti-cheat and network roadmap
 
 Decided 2026-12-02. Goal: nobody can lie about what they owe, and unpaid debts are public.
 No addon can force payment or stop someone editing their own files; we make cheating
@@ -1013,3 +1013,32 @@ What's in it, in order (each has its own dated section above):
 - Broken pieces of a long net message (piece 0, zero pieces) are dropped instead of raising a
   Lua error.
 - No protocol or fingerprint change: mixed v0.19.0 tables are fine.
+
+## 2026-12-08: the addon is Bilgewater Casino (v0.20.0, harness only)
+
+The owner renamed the addon so a search for it says "casino". Gallywix (Trade Prince of the
+Bilgewater Cartel) stays as a character: the Goblin Gumbo Kettles wild, the practice house,
+voice lines and lore. Everything above this section is history and keeps the old names.
+- Name **Bilgewater Casino**; folder, .toc and zip are `BilgewaterCasino` /
+  `BilgewaterCasino-<version>.zip`. The .toc notes say it's a casino and gambling addon.
+  Chat prefix "Bilgewater:".
+- Commands: `/bilgewater` and `/casino`. `/gallywix`, `/kettle` and `/kettles` are gone.
+- Saved data `GallywixKettlesDB` is now `BilgewaterCasinoDB`. **No migration**: the only
+  installs were test installs and the owner chose to start fresh (old ledgers, balances and keys
+  are left behind in the old file).
+- Addon-message prefixes `GWKETTLE`/`GWDISPUTE`/`GWPIT`/`GWTRADEW` are now
+  `BWCASINO`/`BWDISPUTE`/`BWPIT`/`BWTRADEW`, and every signed text tag `GALLYWIX-*` (ledger,
+  net records, keys, alts, pit, disputes) and `GWCASH`/`GWFLAG` is now `BILGEWATER-*` /
+  `BWCASH`/`BWFLAG`. Protocol number stays 8, but **the whole table needs v0.20.0**: older
+  builds can't hear the new prefixes at all.
+- **Gallywix Net is Bilgewater Net.** Communities count when their name starts with
+  "Bilgewater" (new ones are suggested as "Bilgewater Net 1", 2, ...); a community still named
+  "Gallywix..." is no longer read, so rename it in the Communities window.
+- Frames, popups and the slash global start with `Bilgewater`/`BILGEWATER`. Mail subjects are
+  "Bilgewater deposit"/"Bilgewater payout". The website reads `BILGEWATER_DATA`/`BILGEWATER_DEMO`
+  (demo data re-signed with the new tag).
+- At login an old `GallywixEmporium` (or `GallywixKettles`) folder that is still installed is
+  switched off, with a message asking the player to delete it.
+- The guide HTML is renamed `docs/BilgewaterCasino-Guide.html`; the PDF was only renamed and
+  still shows the old name until it's reprinted with Edge on the owner's PC.
+- The GitHub repository keeps its name (`sk00ks/GallywixEmporium`) until the owner decides.

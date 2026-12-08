@@ -1,4 +1,4 @@
-// Checks GallywixEmporium/Libs/ed25519.lua against Node's own crypto (OpenSSL):
+// Checks BilgewaterCasino/Libs/ed25519.lua against Node's own crypto (OpenSSL):
 // SHA-512 digests, public keys and signatures must match byte for byte, the
 // Lua verifier must accept every real signature and reject altered ones.
 // node test_ed25519.js
@@ -34,7 +34,7 @@ if (sigCases[0].sig !== "e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e06
 const luaList = (arr, f) => "{\n" + arr.map((c) => "  { " + f(c) + " },").join("\n") + "\n}";
 const lua = `
 local ns = {}
-assert(loadfile("../GallywixEmporium/Libs/ed25519.lua"))("GallywixEmporium", ns)
+assert(loadfile("../BilgewaterCasino/Libs/ed25519.lua"))("BilgewaterCasino", ns)
 local E = ns.Ed25519
 local H, X = E.FromHex, E.ToHex
 local fails = 0

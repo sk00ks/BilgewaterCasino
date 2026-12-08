@@ -1,5 +1,5 @@
 -- Multi-client WoW mock for the integration tests. dofile("harness.lua") returns T.
-local ROOT = "../GallywixEmporium/"
+local ROOT = "../BilgewaterCasino/"
 local FILES = { "Libs/sha256.lua", "Libs/ed25519.lua", "Core.lua", "Fair.lua", "Engine.lua", "WolfEngine.lua", "WorgenEngine.lua", "FaireEngine.lua", "BassEngine.lua", "HeistEngine.lua", "CrewEngine.lua", "AnubisEngine.lua", "BoarEngine.lua", "FishEngine.lua", "WindsEngine.lua", "TreatsEngine.lua", "WantedEngine.lua", "BootyEngine.lua", "OnyxiaEngine.lua", "KodoEngine.lua", "AzsharaEngine.lua", "VaultEngine.lua", "RouletteEngine.lua", "KenoEngine.lua", "DiceEngine.lua", "BlackjackEngine.lua", "FirelandsEngine.lua", "SmokywoodEngine.lua", "LunarEngine.lua", "PlinkoEngine.lua", "ArenaEngine.lua", "PitEngine.lua", "FX.lua", "Voices.lua", "Models.lua",
   "Session.lua", "House.lua", "Verify.lua", "Mail.lua", "Net.lua", "Board.lua", "Community.lua", "Keys.lua", "Sim.lua", "UI.lua", "WolfUI.lua", "WorgenUI.lua", "FaireUI.lua", "BassUI.lua", "HeistUI.lua", "CrewUI.lua", "AnubisUI.lua", "BoarUI.lua", "FishUI.lua", "WindsUI.lua", "TreatsUI.lua", "WantedUI.lua", "BootyUI.lua", "OnyxiaUI.lua", "KodoUI.lua", "AzsharaUI.lua", "VaultUI.lua", "RouletteUI.lua", "KenoUI.lua", "DiceUI.lua", "BlackjackUI.lua", "FirelandsUI.lua", "SmokywoodUI.lua", "LunarUI.lua", "PlinkoUI.lua", "ArenaUI.lua", "PitUI.lua", "Lobby.lua", "Report.lua", "Dispute.lua", "DisputeUI.lua", "TradeWatch.lua", "Pit.lua" }
 local T = { clients = {}, list = {}, sounds = {}, now = 0, timers = {} }
@@ -136,7 +136,7 @@ function T.newClient(name, money)
     -- protected: from addon code WoW blocks it (ADDON_ACTION_BLOCKED + its dialog). Only the
     -- player's own click on a clubTicket link in chat (T.clickInvite) redeems.
     RedeemTicket = function(code)
-      if not c.blizzard then T.blocked = (T.blocked or 0) + 1 T.later(c, "ADDON_ACTION_BLOCKED", "GallywixEmporium", "C_Club.RedeemTicket()") return end
+      if not c.blizzard then T.blocked = (T.blocked or 0) + 1 T.later(c, "ADDON_ACTION_BLOCKED", "BilgewaterCasino", "C_Club.RedeemTicket()") return end
       for _, k in ipairs(T.clubs or {}) do if k.ticket == code then k.members[#k.members + 1] = c end end
       T.later(c, "CLUB_ADDED")
     end,
@@ -147,7 +147,7 @@ function T.newClient(name, money)
       return { canSendInvitation = k.leader == c or k.membersInvite and true or false }
     end,
     SendCharacterInvitation = function(id, name)
-      if T.blockInvites and not c.clicking then T.forbidden = (T.forbidden or 0) + 1 T.later(c, "ADDON_ACTION_FORBIDDEN", "GallywixEmporium", "C_Club.SendCharacterInvitation()") return end
+      if T.blockInvites and not c.clicking then T.forbidden = (T.forbidden or 0) + 1 T.later(c, "ADDON_ACTION_FORBIDDEN", "BilgewaterCasino", "C_Club.SendCharacterInvitation()") return end
       T.invites = T.invites or {}
       T.invites[#T.invites + 1] = { from = c, club = id, name = name }
       for _, o in ipairs(T.list) do
@@ -287,7 +287,7 @@ function T.newClient(name, money)
     T.after(0.2, function()
       c.money = c.money + m.money
       m.money = 0
-      if m.subject:find("Gallywix") then table.remove(c.mail, i) end
+      if m.subject:find("Bilgewater") then table.remove(c.mail, i) end
       c.fire("PLAYER_MONEY")
       c.fire("MAIL_INBOX_UPDATE")
     end)
@@ -296,7 +296,7 @@ function T.newClient(name, money)
   c.ns = {}
   for _, file in ipairs(FILES) do
     local chunk = assert(loadfile(ROOT .. file, "t", env))
-    chunk("GallywixEmporium", c.ns)
+    chunk("BilgewaterCasino", c.ns)
   end
   -- Real Ed25519 is slow under fengari (about 0.4 s a spin for both sides), so
   -- tests get a stand-in with the same interface unless T.realCrypto is set.
@@ -327,7 +327,7 @@ function T.newClient(name, money)
       if not hidden then c.chat[#c.chat + 1] = (...) end
     end
   end
-  c.fire("ADDON_LOADED", "GallywixEmporium")
+  c.fire("ADDON_LOADED", "BilgewaterCasino")
   -- ns.db: the saved data as this character sees it (house, seat and claims are per character)
   c.db = function() return c.ns.db end
   c.session = function() return c.ns.db.session end

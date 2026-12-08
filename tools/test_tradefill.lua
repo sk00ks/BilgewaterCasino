@@ -16,7 +16,7 @@ run(20)
 
 local function seatAndDeposit(p, gold)
   T.trade(p, host)
-  p.env.SlashCmdList.GALLYWIXKETTLES("play Grizzle")
+  p.env.SlashCmdList.BILGEWATERCASINO("play Grizzle")
   pump()
   host.ns.HouseSeat(p.name)
   pump()

@@ -51,7 +51,7 @@
   ok  closing the house stands everyone up
   ok  balances stay on the books
   ok  a closed house seats nobody
-11. the Emporium menu
+11. the casino menu
   ok  search 'wolf' finds Spirit Wolves and Gilneas Moonrage
   ok  search 'jackpot' finds the Kettles and Blood Hoard
   ok  search 'quilboar' / 'piggy' finds Blood Hoard

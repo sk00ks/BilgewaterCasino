@@ -1,8 +1,8 @@
 -- Monte Carlo RTP check for CrewEngine.lua (Plague Crew).
 -- node run.js sim_crew.lua [spins] [seed] [buys] [only=base,hunt,...]
-local root = "../GallywixEmporium/"
+local root = "../BilgewaterCasino/"
 local ns = { RegisterGame = function() end }
-assert(loadfile(root .. "CrewEngine.lua"))("GallywixEmporium", ns)
+assert(loadfile(root .. "CrewEngine.lua"))("BilgewaterCasino", ns)
 local G = ns.CrewEngine
 
 local N = tonumber(ARGS[1]) or 100000

@@ -1,8 +1,8 @@
 -- Monte Carlo RTP check for FaireEngine.lua (Faire Sweets).
 -- node run.js sim_faire.lua [spins] [seed] [buys] [KEY=VALUE ...]   (w[3]=5 sets one weight)
-local root = "../GallywixEmporium/"
+local root = "../BilgewaterCasino/"
 local ns = { RegisterGame = function() end }
-assert(loadfile(root .. "FaireEngine.lua"))("GallywixEmporium", ns)
+assert(loadfile(root .. "FaireEngine.lua"))("BilgewaterCasino", ns)
 local G = ns.FaireEngine
 
 local N = tonumber(ARGS[1]) or 100000

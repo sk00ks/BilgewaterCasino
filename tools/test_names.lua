@@ -58,13 +58,13 @@ print("2. sit down with the name typed the way the screenshot had it")
 local printed = {}
 local oldPrint = ns.Print
 ns.Print = function(fmt, ...) printed[#printed + 1] = fmt:format(...) return oldPrint(fmt, ...) end
-player.env.SlashCmdList.GALLYWIXKETTLES("play Grizzle Gearbolt-")
+player.env.SlashCmdList.BILGEWATERCASINO("play Grizzle Gearbolt-")
 check(sentTo[1] == "Grizzle Gearbolt", "the seat request goes to 'Grizzle Gearbolt', no hyphen")
 local asked
 for _, l in ipairs(printed) do if l:find("Asked", 1, true) then asked = l end end
 check(asked and asked:find("Asked Grizzle Gearbolt for", 1, true), "status line names the same player")
 pump()
-check(host.popups[1] and host.popups[1].which == "GALLYWIXKETTLES_INVITE", "host is asked to seat Nix Sparkfuse")
+check(host.popups[1] and host.popups[1].which == "BILGEWATERCASINO_INVITE", "host is asked to seat Nix Sparkfuse")
 host.ns.HouseSeat(player.name)
 pump()
 local ps, hs = player.session(), host.acct(player)
@@ -85,7 +85,7 @@ check(ps2 and ps2.seated == false, "player is unseated, the session (and its bal
 check(ps2.standReason and ps2.standReason == "the house stood you up", "it knows why: " .. tostring(ps2.standReason))
 player.ns.Resume()
 pump()
-if host.popups[#host.popups] and host.popups[#host.popups].which == "GALLYWIXKETTLES_INVITE" then host.ns.HouseSeat(player.name) pump() end
+if host.popups[#host.popups] and host.popups[#host.popups].which == "BILGEWATERCASINO_INVITE" then host.ns.HouseSeat(player.name) pump() end
 check(player.session().seated and player.session().standReason == nil, "REJOIN seats them again and clears the reason")
 
 print("3. a server that names senders without the realm")
@@ -95,10 +95,10 @@ T.deliverOne = function(c)
   if m and m[4] then m[4] = m[4]:gsub("%-Realm$", "") end
   return deliver(c)
 end
-guildie.env.SlashCmdList.GALLYWIXKETTLES("play grizzle gearbolt")
+guildie.env.SlashCmdList.BILGEWATERCASINO("play grizzle gearbolt")
 pump()
 local solo
-for _, pp in ipairs(host.popups) do if pp.which == "GALLYWIXKETTLES_INVITE" and pp ~= host.popups[1] then solo = pp end end
+for _, pp in ipairs(host.popups) do if pp.which == "BILGEWATERCASINO_INVITE" and pp ~= host.popups[1] then solo = pp end end
 check(solo, "host gets Solo's request")
 host.ns.HouseSeat(guildie.name)
 pump()
@@ -109,10 +109,10 @@ T.deliverOne = deliver
 print("4. slash commands take two-word names")
 local paidTo
 host.ns.HousePayout = function(name, amt) paidTo = { name, amt } end
-host.env.SlashCmdList.GALLYWIXKETTLES("payout nix sparkfuse 25")
-check(paidTo and paidTo[1] == "Nix Sparkfuse-Realm" and paidTo[2] == 25, "/gallywix payout Nix Sparkfuse 25")
-host.env.SlashCmdList.GALLYWIXKETTLES("payout Nix Sparkfuse")
-check(paidTo[1] == "Nix Sparkfuse-Realm" and paidTo[2] == nil, "/gallywix payout Nix Sparkfuse (no amount)")
+host.env.SlashCmdList.BILGEWATERCASINO("payout nix sparkfuse 25")
+check(paidTo and paidTo[1] == "Nix Sparkfuse-Realm" and paidTo[2] == 25, "/bilgewater payout Nix Sparkfuse 25")
+host.env.SlashCmdList.BILGEWATERCASINO("payout Nix Sparkfuse")
+check(paidTo[1] == "Nix Sparkfuse-Realm" and paidTo[2] == nil, "/bilgewater payout Nix Sparkfuse (no amount)")
 
 print("5. a client with no realm name (GetNormalizedRealmName gives \"\"), senders bare")
 local h2 = T.newClient("Gor Dun", 1000 * 10000)
@@ -133,10 +133,10 @@ bounced = false
 p2.ns.FindHosts()
 pump()
 check(p2.ns.hostsFound and p2.ns.hostsFound["Gor Dun"], "search guild & group finds Gor Dun's house")
-p2.env.SlashCmdList.GALLYWIXKETTLES("play Gor Dun-")
+p2.env.SlashCmdList.BILGEWATERCASINO("play Gor Dun-")
 pump()
 local pop
-for _, pp in ipairs(h2.popups) do if pp.which == "GALLYWIXKETTLES_INVITE" then pop = pp end end
+for _, pp in ipairs(h2.popups) do if pp.which == "BILGEWATERCASINO_INVITE" then pop = pp end end
 check(pop, "host is asked to seat Ama Lia")
 h2.ns.HouseSeat("Ama Lia")
 pump()
@@ -181,7 +181,7 @@ bounced = false
 p3.ns.FindHosts()
 pump()
 check(p3.ns.hostsFound and p3.ns.hostsFound["Grizzle Gearbolt"], "search guild & group finds Grizzle Gearbolt's house")
-p3.env.SlashCmdList.GALLYWIXKETTLES("play Grizzle Gearbolt-")
+p3.env.SlashCmdList.BILGEWATERCASINO("play Grizzle Gearbolt-")
 check(sent3[#sent3] == "Grizzle Gearbolt", "seat request goes to 'Grizzle Gearbolt'")
 pump()
 h3.ns.HouseSeat("Gallywix Pitboss")
@@ -205,7 +205,7 @@ print("7. no hosting while seated anywhere")
 p3.ns.SetHouseOpen(true)
 check(not p3.house().open, "a seated player can't open their house")
 local before = h3.session()
-h3.env.SlashCmdList.GALLYWIXKETTLES("play Gallywix Pitboss")
+h3.env.SlashCmdList.BILGEWATERCASINO("play Gallywix Pitboss")
 check(h3.session() == before, "a host with a player seated can't sit at another table")
 check(not p3.house().open and not p3.ns.HouseAccountFor("Grizzle Gearbolt"), "nobody is at Gallywix Pitboss's house")
 
@@ -213,12 +213,12 @@ print("8. a payout the addon didn't count can be recorded by hand")
 local ac = h3.house().accounts["Gallywix Pitboss"]
 ac.balance = ac.balance + 10000
 local before8 = ac.balance
-h3.env.SlashCmdList.GALLYWIXKETTLES("house paid gallywix pitboss 10000")
+h3.env.SlashCmdList.BILGEWATERCASINO("house paid gallywix pitboss 10000")
 T.pump()
 check(ac.balance == before8, "proposed only, until they accept")
 -- (the harness delivers h3's whispers under its own short name here, so hand the answer straight to the house)
 h3.ns.HouseHandlers.ADJA(h3.house(), "Gallywix Pitboss", ac.settle.id, -10000)
 T.pump()
-check(ac.balance == before8 - 10000, "/gallywix house paid Gallywix Pitboss 10000 takes 1g off their balance")
+check(ac.balance == before8 - 10000, "/bilgewater house paid Gallywix Pitboss 10000 takes 1g off their balance")
 
 print("ALL TESTS PASSED")

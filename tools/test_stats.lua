@@ -24,7 +24,7 @@ local t = ns.StatTotals(st.practice)
 check(t.n == 3 and t.cost == 500 and t.win == 350 and t.bestGame == "heist", "practice totals: 3 spins, 500 in, 350 back")
 
 -- new spins are counted as they're recorded, once each
-p.env.SlashCmdList.GALLYWIXKETTLES("practice")
+p.env.SlashCmdList.BILGEWATERCASINO("practice")
 T.run(1)
 ns.RequestDeposit(100 * GOLD)
 T.run(6, true)
@@ -44,9 +44,9 @@ t = ns.StatTotals(ns.Stats().practice)
 check(t.cost == cost and t.win == win, "totals match the records exactly")
 
 -- the page
-p.env.SlashCmdList.GALLYWIXKETTLES("stats")
+p.env.SlashCmdList.BILGEWATERCASINO("stats")
 local L = ns.Lobby
-check(L.current == "stats" and L.pages.stats:IsShown(), "/gallywix stats opens the Stats page")
+check(L.current == "stats" and L.pages.stats:IsShown(), "/bilgewater stats opens the Stats page")
 check(L.statSide == "practice" or L.statSide == "real", "a side is chosen")
 L.statPractice.scripts.OnClick(L.statPractice)
 check(L.statTiles[1].value:GetText():find(tostring(t.n), 1, true), "SPINS tile shows " .. t.n .. ": " .. L.statTiles[1].value:GetText())

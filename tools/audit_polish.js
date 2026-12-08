@@ -1,6 +1,6 @@
 // Polish audit: every machine against the minimum standard.
 const fs = require("fs"), path = require("path");
-const A = path.join(__dirname, "../GallywixEmporium"), T = __dirname;
+const A = path.join(__dirname, "../BilgewaterCasino"), T = __dirname;
 const rd = (f) => { try { return fs.readFileSync(path.join(A, f), "utf8"); } catch { return ""; } };
 const ui = rd("UI.lua"), voices = rd("Voices.lua"), readme = rd("README.md"), models = rd("Models.lua");
 const listfile = process.argv[2] ? fs.readFileSync(process.argv[2], "utf8").toLowerCase() : "";

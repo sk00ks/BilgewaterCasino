@@ -1,8 +1,8 @@
 -- Monte Carlo RTP check for BoarEngine.lua, for both bonus picks.
 -- node run.js sim_boar.lua [spins] [seed] [buys] [KEY=VALUE ...]
-local root = "../GallywixEmporium/"
+local root = "../BilgewaterCasino/"
 local ns = { RegisterGame = function() end }
-assert(loadfile(root .. "BoarEngine.lua"))("GallywixEmporium", ns)
+assert(loadfile(root .. "BoarEngine.lua"))("BilgewaterCasino", ns)
 local G = ns.BoarEngine
 
 local N = tonumber(ARGS[1]) or 200000

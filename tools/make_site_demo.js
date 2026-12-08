@@ -13,7 +13,7 @@ function who(name) {
   }
   return keys[name];
 }
-const statement = (host, player, lc, lh, bal) => ["GALLYWIX-LEDGER-SIG", host, player, String(lc), lh, String(bal)].join("|");
+const statement = (host, player, lc, lh, bal) => ["BILGEWATER-LEDGER-SIG", host, player, String(lc), lh, String(bal)].join("|");
 const sign = (name, text) => crypto.sign(null, Buffer.from(text), who(name).priv).toString("hex");
 const lh = () => crypto.randomBytes(32).toString("hex");
 const now = Math.floor(Date.now() / 1000), day = 86400, G = 10000;
@@ -49,5 +49,5 @@ const pins = Object.entries(keys).filter(([n]) => n !== "Stranger-Demo").map(([n
 // the forged claim's "host" key on file is the real host's, not the forger's
 pins.push({ name: "Goodhost-Demo2", pk: who("Goodhost-Demo2").pk, first: now - 30 * day });
 const data = { generated: now, version: "demo", demo: true, games: g, board: { claims, rebuttals, disputes }, keys: pins };
-fs.writeFileSync(path.join(__dirname, "../website/demo-data.js"), "window.GALLYWIX_DEMO = " + JSON.stringify(data) + ";\n");
+fs.writeFileSync(path.join(__dirname, "../website/demo-data.js"), "window.BILGEWATER_DEMO = " + JSON.stringify(data) + ";\n");
 console.log("demo: " + claims.length + " claims, " + rebuttals.length + " answers, " + disputes.length + " disputes");

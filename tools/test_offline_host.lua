@@ -27,7 +27,7 @@ end
 local function said(c, pat) return table.concat(c.out, "\n"):find(pat) ~= nil end
 
 print("1. sit down, deposit, ask for a cash-out (so there's a debt claim to publish)")
-p.env.SlashCmdList.GALLYWIXKETTLES("play Gallywix Pitboss")
+p.env.SlashCmdList.BILGEWATERCASINO("play Gallywix Pitboss")
 pump()
 T.trade(p, house)
 p.ns.RequestDeposit(100 * GOLD)
@@ -48,7 +48,7 @@ house.offline = true
 -- (an offline client sends nothing: the harness keeps its timers running, so mute it)
 local houseSend = house.env.C_ChatInfo.SendAddonMessage
 house.env.C_ChatInfo.SendAddonMessage = function() return 0 end
-p.fire("ADDON_LOADED", "GallywixEmporium")
+p.fire("ADDON_LOADED", "BilgewaterCasino")
 p.fire("PLAYER_LOGIN")
 p.db().myClaims[house.name].pubAt = 0 -- (a claim due for republishing, so the board whispers too)
 local chatBefore, outBefore = #p.chat, #p.out
@@ -73,7 +73,7 @@ check(notFound(p) == 1, "an error for someone the addon didn't whisper is shown"
 print("4. the host logs back in: the player sits back down by itself")
 house.offline = false
 house.env.C_ChatInfo.SendAddonMessage = houseSend
-house.fire("ADDON_LOADED", "GallywixEmporium")
+house.fire("ADDON_LOADED", "BilgewaterCasino")
 house.fire("PLAYER_LOGIN")
 run(30)
 pump()

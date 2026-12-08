@@ -5,8 +5,8 @@
 // - every Lua file starts by taking the addon namespace (`local X, ns = ...`)
 // Prints "TOC PASSED" at the end, or the problems and exits 1.
 const fs = require("fs"), path = require("path");
-const A = path.join(__dirname, "../GallywixEmporium");
-const toc = fs.readFileSync(path.join(A, "GallywixEmporium.toc"), "utf8").split(/\r?\n/);
+const A = path.join(__dirname, "../BilgewaterCasino");
+const toc = fs.readFileSync(path.join(A, "BilgewaterCasino.toc"), "utf8").split(/\r?\n/);
 const bad = [];
 const meta = {};
 const files = [];

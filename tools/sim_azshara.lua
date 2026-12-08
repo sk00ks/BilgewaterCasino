@@ -1,8 +1,8 @@
 -- Monte Carlo RTP check for AzsharaEngine.lua.
 -- node run.js sim_azshara.lua [spins] [seed] [KEY=VALUE ...]
-local root = "../GallywixEmporium/"
+local root = "../BilgewaterCasino/"
 local ns = { RegisterGame = function() end }
-assert(loadfile(root .. "AzsharaEngine.lua"))("GallywixEmporium", ns)
+assert(loadfile(root .. "AzsharaEngine.lua"))("BilgewaterCasino", ns)
 local G = ns.AzsharaEngine
 
 local N = tonumber(ARGS[1]) or 200000

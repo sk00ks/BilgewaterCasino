@@ -10,7 +10,7 @@ simulators, media generators, the polish audit, website export and packaging.
 - `run.js` + `harness.lua`: run addon Lua under Fengari (Lua 5.3 in JS) with a WoW-style `bit`
   and stubbed client API.
 - `test_*.lua` / `test_*.js`: tests. `sim_*.lua`, `Sim.lua`-based sims: RTP tuning.
-- `make_media.js`, `make_ui_media.js`, `make_table_media.js`: generate `GallywixEmporium/Media`.
+- `make_media.js`, `make_ui_media.js`, `make_table_media.js`: generate `BilgewaterCasino/Media`.
 - `audit_polish.js`: the minimum-standard check for every game.
 - `check_toc.js`, `check_syntax.lua`, `check_limits.js` (Lua 5.1's 60-upvalue limit, which Fengari
   doesn't enforce): preflight checks.
