@@ -1082,7 +1082,7 @@ local SKINS = {
     emblem = "Interface\\Icons\\INV_Misc_Bandana_01", emblemAlt = "Interface\\Icons\\INV_Drink_04",
     ambient = "bubble",
     tierNames = { ["BIG WIN"] = "BIG FINISH", ["HUGE WIN"] = "HUGE LOAD", ["MEGA WIN"] = "MEGA LOAD", ["EPIC WIN"] = "BLOWN AWAY", ["LEGENDARY WIN"] = "THE MOTHERLODE" },
-    art = { path = "Interface\\Glues\\LoadingScreens\\LoadScreenEasternKingdom", alt = "Interface\\Glues\\LoadingScreens\\LoadScreenDeadmines", shade = { 0.08, 0.02, 0.1 } },
+    art = { path = "Interface\\Glues\\LoadingScreens\\LoadScreenStranglethorn", alt = "Interface\\Glues\\LoadingScreens\\LoadScreenDeadmines", alt2 = "Interface\\Glues\\LoadingScreens\\LoadScreenEasternKingdom", shade = { 0.08, 0.02, 0.1 } },
   },
   onyxia = {
     cabinet = "cabinet_onyxia", panel = "panel_onyxia", led = "led_onyxia", tile = "tile_onyxia", spin = "spin_onyxia", spinDown = "spin_onyxia_down",
@@ -1100,7 +1100,7 @@ local SKINS = {
     warm = { 1, 0.88, 0.55 }, cold = { 0.55, 0.8, 0.35 }, ledCap = { 1, 0.82, 0.45 }, emblemGlow = { 1, 0.7, 0.2 },
     emblem = "Interface\\Icons\\Ability_Mount_Kodo_03", emblemAlt = "Interface\\Icons\\INV_Misc_Coin_17",
     ambient = "dust",
-    art = { path = "Interface\\Glues\\LoadingScreens\\LoadScreenKalimdor", alt = "Interface\\Glues\\LoadingScreens\\LoadScreenEasternKingdom", shade = { 0.08, 0.04, 0 } },
+    art = { path = "Interface\\Glues\\LoadingScreens\\LoadScreenMaraudon", alt = "Interface\\Glues\\LoadingScreens\\LoadScreenRazorfenDowns", alt2 = "Interface\\Glues\\LoadingScreens\\LoadScreenKalimdor", shade = { 0.08, 0.04, 0 } },
   },
   azshara = {
     cabinet = "cabinet_azshara", panel = "panel_azshara", led = "led_azshara", tile = "tile_azshara", spin = "spin_azshara", spinDown = "spin_azshara_down",
@@ -1109,7 +1109,7 @@ local SKINS = {
     warm = { 1, 0.88, 0.6 }, cold = { 0.6, 0.45, 1 }, ledCap = { 0.7, 0.85, 1 }, emblemGlow = { 0.5, 0.7, 1 },
     emblem = "Interface\\Icons\\Achievement_Boss_Azshara", emblemAlt = "Interface\\Icons\\Achievement_Character_Nightelf_Female",
     ambient = "bubble",
-    art = { path = "Interface\\Glues\\LoadingScreens\\LoadScreenWellOfEternity", alt = "Interface\\Glues\\LoadingScreens\\LoadScreenKalimdor", shade = { 0.02, 0.03, 0.1 } },
+    art = { path = "Interface\\Glues\\LoadingScreens\\LoadScreenWellOfEternity", alt = "Interface\\Glues\\LoadingScreens\\LoadScreenBlackfathomDeeps", alt2 = "Interface\\Glues\\LoadingScreens\\LoadScreenKalimdor", shade = { 0.02, 0.03, 0.1 } },
   },
   vault = {
     cabinet = "cabinet_vault", panel = "panel_vault", led = "led_vault", tile = "tile_vault", spin = "spin_vault", spinDown = "spin_vault_down",
@@ -1127,7 +1127,7 @@ local SKINS = {
     warm = { 1, 0.8, 0.4 }, cold = { 0.3, 0.9, 0.5 }, ledCap = { 1, 0.7, 0.4 }, emblemGlow = { 1, 0.4, 0.2 },
     emblem = "Interface\\Icons\\INV_Misc_Coin_02", emblemAlt = "Interface\\Icons\\INV_Misc_Coin_01",
     ambient = "ember",
-    art = { path = "Interface\\Glues\\LoadingScreens\\LoadScreenKalimdor", alt = "Interface\\Glues\\LoadingScreens\\LoadScreenEasternKingdom", shade = { 0.08, 0.02, 0.01 } },
+    art = { path = "Interface\\Glues\\LoadingScreens\\LoadScreenWailingCaverns", alt = "Interface\\Glues\\LoadingScreens\\LoadScreenKalimdor", shade = { 0.08, 0.02, 0.01 } },
   },
   keno = {
     cabinet = "cabinet_keno", panel = "panel_keno", led = "led_keno", tile = "tile_keno", spin = "spin_keno", spinDown = "spin_keno_down",
@@ -1154,7 +1154,7 @@ local SKINS = {
     warm = { 1, 0.84, 0.4 }, cold = { 0.4, 1, 0.6 }, ledCap = { 0.6, 1, 0.7 }, emblemGlow = { 0.4, 1, 0.5 },
     emblem = "Interface\\Icons\\INV_Misc_Ticket_Tarot_Furies", emblemAlt = "Interface\\Icons\\INV_Misc_Coin_02",
     ambient = "ember",
-    art = { path = "Interface\\Glues\\LoadingScreens\\LoadScreenStranglethorn", alt = "Interface\\Glues\\LoadingScreens\\LoadScreenKalimdor", shade = { 0.01, 0.06, 0.03 } },
+    art = { path = "Interface\\Glues\\LoadingScreens\\LoadScreenZulFarrak", alt = "Interface\\Glues\\LoadingScreens\\LoadScreenStranglethorn", alt2 = "Interface\\Glues\\LoadingScreens\\LoadScreenKalimdor", shade = { 0.01, 0.06, 0.03 } },
   },
   firelands = {
     cabinet = "cabinet_firelands", panel = "panel_firelands", led = "led_firelands", tile = "tile_firelands", spin = "spin_firelands", spinDown = "spin_firelands_down",
@@ -1181,7 +1181,7 @@ local SKINS = {
     warm = { 1, 0.8, 0.35 }, cold = { 0.6, 0.7, 1 }, ledCap = { 1, 0.75, 0.4 }, emblemGlow = { 1, 0.35, 0.15 },
     emblem = "Interface\\Icons\\INV_Misc_LuckyMoneyEnvelope", emblemAlt = "Interface\\Icons\\INV_Misc_ElvenCoins",
     ambient = "wisp",
-    art = { path = "Interface\\Glues\\LoadingScreens\\LoadScreenKalimdor", alt = "Interface\\Glues\\LoadingScreens\\LoadScreenHyjal", shade = { 0.06, 0.01, 0.02 } },
+    art = { path = "Interface\\Glues\\LoadingScreens\\LoadScreenHyjal", alt = "Interface\\Glues\\LoadingScreens\\LoadScreenDireMaul", alt2 = "Interface\\Glues\\LoadingScreens\\LoadScreenKalimdor", shade = { 0.06, 0.01, 0.02 } },
   },
   smokywood = {
     cabinet = "cabinet_smokywood", panel = "panel_smokywood", led = "led_smokywood", tile = "tile_smokywood", spin = "spin_smokywood", spinDown = "spin_smokywood_down",
@@ -1190,7 +1190,7 @@ local SKINS = {
     warm = { 1, 0.85, 0.5 }, cold = { 0.4, 0.9, 0.5 }, ledCap = { 1, 0.7, 0.7 }, emblemGlow = { 1, 0.3, 0.3 },
     emblem = "Interface\\Icons\\INV_Holiday_Christmas_Present_01", emblemAlt = "Interface\\Icons\\INV_Misc_Gift_01",
     ambient = "snow",
-    art = { path = "Interface\\Glues\\LoadingScreens\\LoadScreenWintergrasp", alt = "Interface\\Glues\\LoadingScreens\\LoadScreenEasternKingdom", shade = { 0.02, 0.04, 0.08 } },
+    art = { path = "Interface\\Glues\\LoadingScreens\\LoadScreenWintergrasp", alt = "Interface\\Glues\\LoadingScreens\\LoadScreenPvPBattleground", alt2 = "Interface\\Glues\\LoadingScreens\\LoadScreenEasternKingdom", shade = { 0.02, 0.04, 0.08 } },
   },
   arena = {
     cabinet = "cabinet_arena", panel = "panel_arena", led = "led_arena", tile = "tile_arena", spin = "spin_arena", spinDown = "spin_arena_down",

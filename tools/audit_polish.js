@@ -18,7 +18,7 @@ function block(src, key) {
 }
 const skinsSrc = ui.slice(ui.indexOf("local SKINS = {"));
 const themeSrc = voices.slice(voices.indexOf("local THEME"));
-const rows = [];
+const rows = [], backdrops = [], fallbacks = [];
 for (const [id, name] of games) {
   const sk = block(skinsSrc, id);
   const uiFile = name ? rd(name + "UI.lua") : ui;
@@ -31,8 +31,16 @@ for (const [id, name] of games) {
   const art = sk.match(/art = \{ path = "([^"]+)"/);
   if (!art) r.backdrop = "NONE";
   else {
-    const p = art[1].split(String.fromCharCode(92)).filter(Boolean).join("/").toLowerCase() + ".blp";
-    r.backdrop = !listfile ? "set" : listfile.includes(";" + p) ? "ok" : "NOT IN CLIENT " + p;
+    // path, alt, alt2: the first one the client has is shown (UI:ApplySkin)
+    const blp = (q) => q.split(String.fromCharCode(92)).filter(Boolean).join("/").toLowerCase() + ".blp";
+    const chain = [art[1], ...["alt", "alt2"].map((k) => (sk.match(new RegExp(k + ' = "([^"]+LoadScreen[^"]*)"')) || [])[1]).filter(Boolean)];
+    backdrops.push([id, chain.map((q) => q.replace(/^.*\\/, ""))]);
+    if (!listfile) r.backdrop = "set";
+    else {
+      const hit = chain.find((q) => listfile.includes(";" + blp(q)));
+      r.backdrop = hit === chain[0] ? "ok" : hit ? "ok" : "NOT IN CLIENT " + chain.map(blp).join(", ");
+      if (hit && hit !== chain[0]) fallbacks.push(id + " backdrop falls back to " + hit.replace(/^.*\\/, ""));
+    }
   }
   r.marquee = new RegExp(`\n  ${id} = \{ top =`).test(ui) ? "ok" : "none";
   const cues = ["hello", "feature", "bigwin", "bye"].filter((c) => !new RegExp(`\n    ${c} = \{`).test(vb));
@@ -56,3 +64,29 @@ for (const r of rows) {
   console.log(`${r.game.padEnd(8)} amb=${r.ambient.padEnd(8)} voiceCalls=${String(r.voiceCalls).padEnd(3)} test=${r.test}`);
   console.log("         " + (bad.length ? bad.map((k) => `${k}: ${r[k]}`).join(" | ") : "all checks ok"));
 }
+
+// Symbol icons: a game whose symbols share a first-choice icon can't be told apart on the
+// reels; the same icon under different names in different games reads as a copy-paste.
+// Backdrops: the same loading screen as another game's first choice (or a bare continent map).
+const symRe = /sym\("([^"]+)",\s*"([^"]+)"/g, byIcon = {}, notes = [];
+for (const [id, name, eng] of games) {
+  const src = rd(eng || name + "Engine.lua"), seen = {};
+  for (const m of src.matchAll(symRe)) {
+    const [, nm, icon] = m, key = icon.toLowerCase();
+    if (seen[key] && seen[key] !== nm) notes.push(`${id}: "${seen[key]}" and "${nm}" share ${icon}`);
+    seen[key] = seen[key] || nm;
+    (byIcon[key] = byIcon[key] || []).push([id, nm, icon]);
+  }
+}
+const cross = Object.values(byIcon).filter((l) => new Set(l.map((x) => x[1])).size > 1 && new Set(l.map((x) => x[0])).size > 1);
+const firstArt = {};
+for (const [id, chain] of backdrops) (firstArt[chain[0]] = firstArt[chain[0]] || []).push(id);
+const sharedArt = Object.entries(firstArt).filter(([, ids]) => ids.length > 1);
+const bareArt = backdrops.filter(([, c]) => /^LoadScreen(Kalimdor|EasternKingdom)$/i.test(c[0])).map(([id]) => id);
+console.log("\nIcons and backdrops (warnings, not failures):");
+for (const n of notes) console.log("  SAME ICON IN ONE GAME  " + n);
+for (const l of cross) console.log("  SAME ICON, OTHER NAME  " + l[0][2] + ": " + l.map((x) => x[0] + " " + x[1]).join(", "));
+for (const [p, ids] of sharedArt) console.log("  SHARED BACKDROP  " + p + ": " + ids.join(", "));
+if (bareArt.length) console.log("  CONTINENT MAP AS FIRST BACKDROP  " + bareArt.join(", "));
+for (const f of fallbacks) console.log("  " + f);
+if (!notes.length && !cross.length && !sharedArt.length && !bareArt.length) console.log("  none");

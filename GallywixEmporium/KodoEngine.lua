@@ -46,8 +46,8 @@ end
 G.Symbols = {
   [WILD] = sym("Sunset over Mulgore", "Spell_Holy_SurgeOfLight", "Spell_Holy_HolyNova"),
   [COIN] = sym("Gold Coin", "INV_Misc_Coin_17", "INV_Misc_Coin_02"),
-  [GOLD] = sym("Golden Kodo", "Ability_Mount_Kodo_03", "Ability_Mount_Kodo_01"),
-  [KODO] = sym("Kodo", "Ability_Mount_Kodo_03", "Ability_Mount_Kodo_01"),
+  [GOLD] = sym("Golden Kodo", "Ability_Mount_KodoSunwalkerElite", "Ability_Mount_Kodo_01"),
+  [KODO] = sym("Kodo", "Ability_Mount_Kodo_03", "Ability_Mount_Kodo_02"),
   [WOLF] = sym("Prairie Wolf", "Ability_Hunter_Pet_Wolf", "INV_Misc_Pelt_Wolf_01"),
   [SWOOP] = sym("Swoop", "Ability_Hunter_Pet_Owl", "Ability_Hunter_Pet_Vulture"),
   [LION] = sym("Mountain Lion", "Ability_Hunter_Pet_Cat", "Ability_Druid_Mangle"),
@@ -56,7 +56,7 @@ G.Symbols = {
   [TOTEM] = sym("Totem", "Spell_Shaman_TotemRecall", "Spell_Nature_GuardianWard"),
   [SPEAR] = sym("Spear", "INV_Spear_05", "INV_Spear_02"),
   [HORN] = sym("Horn", "INV_Misc_Horn_01", "INV_Misc_Horn_02"),
-  [FEATHER] = sym("Feather", "INV_Feather_04", "INV_Feather_02"),
+  [FEATHER] = sym("Feather", "INV_Feather_02", "INV_Feather_04"),
   [ARROW] = sym("Arrow", "INV_Ammo_Arrow_02", "INV_Ammo_Arrow_01"),
 }
 G.PAYING = { KODO, WOLF, SWOOP, LION, STRIDER, DRUM, TOTEM, SPEAR, HORN, FEATHER, ARROW }

@@ -56,7 +56,7 @@ end
 G.Symbols = {
   [H1] = sym("Qiraji Lord's Insignia", "INV_Misc_AhnQirajTrinket_01", "INV_Misc_AhnQirajTrinket_02"),
   [H2] = sym("Sandworm Ring", "INV_Jewelry_Ring_AhnQiraj_04", "INV_Jewelry_Ring_AhnQiraj_01"),
-  [H3] = sym("Qiraji Idol of War", "INV_Misc_Idol_02", "INV_Misc_Idol_01"),
+  [H3] = sym("Qiraji Idol of War", "INV_QirajIdol_War", "INV_Misc_Idol_02", "INV_Misc_Idol_01"),
   [H4] = sym("Eye of C'Thun", "INV_Misc_Eye_01", "Spell_Holy_MindVision"),
   [H5] = sym("Gold Scarab", "INV_Scarab_Gold", "INV_Scarab_Bronze"),
   [L1] = sym("Ivory Scarab", "INV_Scarab_Ivory", "INV_Scarab_Bone"),
@@ -66,12 +66,12 @@ G.Symbols = {
   [L5] = sym("Silver Scarab", "INV_Scarab_Silver", "INV_Scarab_Crystal"),
   [RED] = sym("Red Soul Orb", "INV_Misc_Gem_Ruby_02", "Spell_Shadow_SoulGem", "INV_Misc_Orb_05"),
   [BLUE] = sym("Blue Soul Orb", "INV_Misc_Gem_Sapphire_02", "INV_Misc_Orb_01", "INV_Misc_Orb_03"),
-  [SCAT] = sym("Qiraji Idol", "INV_Misc_Idol_03", "INV_Misc_QirajiCrystal_05", "INV_Misc_Idol_05"),
+  [SCAT] = sym("Qiraji Idol", "INV_QirajIdol_Sun", "INV_Misc_Idol_03", "INV_Misc_QirajiCrystal_05", "INV_Misc_Idol_05"),
   [SKULL] = sym("Anubisath Skull", "INV_Misc_Bone_TaurenSkull_01", "INV_Misc_Bone_OrcSkull_01"),
   [GREEN] = sym("Green Soul Orb", "INV_Misc_Gem_Emerald_02", "INV_Misc_QirajiCrystal_04", "INV_Misc_Orb_04"),
 }
 G.JudgeSyms = {
-  skull = sym("Qiraji Skull", "INV_Misc_Bone_HumanSkull_01", "INV_Misc_Bone_Skull_01"),
+  skull = sym("Qiraji Skull", "INV_Misc_Bone_Skull_01", "INV_Misc_Bone_HumanSkull_01"),
   anubis = sym("Anubisath Skull", "INV_Misc_Bone_TaurenSkull_01", "INV_Misc_Bone_OrcSkull_01"),
   ice = sym("Ice Block", "Spell_Frost_IceShard", "Spell_Frost_FrostBlast"),
   crusher = sym("Obsidian Crusher", "Ability_Warrior_Shockwave", "INV_Misc_QirajiCrystal_01"),

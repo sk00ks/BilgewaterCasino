@@ -60,7 +60,7 @@ local function sym(name, ...)
 end
 G.Symbols = {
   [1] = sym("Well-Hung Hammerhead", "INV_Misc_Fish_35", "INV_Misc_Fish_23"),
-  [2] = sym("Oiled-Up Deckhand", "INV_Misc_Head_Human_01", "INV_Shirt_12"),
+  [2] = sym("Oiled-Up Deckhand", "Achievement_Character_Human_Male", "INV_Shirt_12"),
   [3] = sym("Long John's Spyglass", "INV_Misc_Spyglass_02", "INV_Misc_Spyglass_01"),
   [4] = sym("Grabby Squid", "INV_Misc_Fish_13", "INV_Misc_Fish_10"),
   [5] = sym("Cream Rum", "INV_Drink_12", "INV_Drink_10"),

@@ -55,7 +55,7 @@ G.Symbols = {
   [P5] = sym("Ticking Present", "INV_Holiday_Christmas_Present_03", "INV_Misc_Gift_03", "INV_Misc_Gem_Sapphire_01"),
   [P6] = sym("Snowball", "INV_Ammo_Snowball", "INV_Misc_Gem_Pearl_04", "INV_Misc_Gem_Diamond_01"),
   [P7] = sym("Candy Wrapping", "INV_Misc_GiftWrap_02", "INV_Misc_Gift_04", "INV_Misc_Gem_Pearl_05"),
-  [BELL] = sym("Winter Veil Bell", "Achievement_WorldEvent_Mistletoe", "INV_Misc_Bell_01", "INV_Holiday_Christmas_Wrapping_03"),
+  [BELL] = sym("Winter Veil Bell", "INV_Misc_Bell_01", "INV_Holiday_Christmas_Wrapping_03"),
 }
 
 -- Cluster pays, x total bet, by size: 5, 6, 7, 8, 9, 10-11, 12-14, 15+

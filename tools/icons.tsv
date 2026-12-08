@@ -52,17 +52,17 @@ faire	Symbols	6	Moonberry	INV_Misc_Food_40|INV_Misc_Food_41|INV_Misc_Food_24|INV
 faire	Symbols	7	Darkmoon Melon	INV_Misc_Food_45|INV_Misc_Food_22|INV_Misc_Food_21
 faire	Symbols	8	Faire Grapes	INV_Misc_Food_58|INV_Misc_Food_57
 faire	Symbols	9	Tel'Abim Banana	INV_Misc_Food_24|INV_Misc_Food_23
-bass	Symbols	1	Nat Pagle	INV_Misc_Head_Human_01|Achievement_Profession_Fishing_NatPagle|INV_Fishingpole_02
+bass	Symbols	1	Nat Pagle	Achievement_Profession_Fishing_OldManBarlowned|INV_Helmet_50|INV_Misc_Head_Human_01
 bass	Symbols	10	Nightcrawlers	INV_Misc_MonsterTail_03|INV_Misc_MonsterTail_01
-bass	Symbols	11	Shiny Bauble	INV_Misc_Gem_Variety_01|INV_Jewelry_Ring_01
+bass	Symbols	11	Shiny Bauble	INV_Misc_Orb_03|INV_Misc_Gem_Variety_01
 bass	Symbols	12	Fishing Line	INV_Misc_Rope_01|INV_Fabric_Linen_01
 bass	Symbols	2	Tackle Box	INV_Crate_05|INV_Box_01|INV_Misc_Bag_10
-bass	Symbols	3	Stranglethorn Fish	INV_Misc_Fish_02|INV_Misc_Fish_14|INV_Misc_Fish_01
+bass	Symbols	3	Stranglethorn Fish	INV_Misc_Fish_02|INV_Misc_Fish_01
 bass	Symbols	4	Arcanite Fishing Pole	INV_Fishingpole_01|INV_Fishingpole_02
-bass	Symbols	5	Mr. Pinchy	INV_Misc_Fish_05|INV_Misc_MonsterClaw_03
-bass	Symbols	6	Fishing Bobber	INV_Misc_Orb_03|INV_Fishingpole_02
+bass	Symbols	5	Mr. Pinchy	INV_Misc_Fish_14|INV_Misc_MonsterClaw_03
+bass	Symbols	6	Fishing Bobber	INV_Misc_RunedOrb_01|INV_Fishingpole_02
 bass	Symbols	7	Pagle's Hat	INV_Helmet_31|INV_Misc_Bandana_01
-bass	Symbols	8	Bright Baubles	INV_Misc_Orb_02|INV_Misc_Gem_Pearl_04
+bass	Symbols	8	Bright Baubles	INV_Misc_Gem_Variety_02|INV_Misc_Orb_02
 bass	Symbols	9	Aquadynamic Lure	Trade_Fishing|INV_Misc_Gear_01
 heist	Symbols	1	Master Thief's Mask	INV_Misc_Bandana_03|INV_Misc_Bandana_01|INV_Helmet_29
 heist	Symbols	10	Pickpocketed Purse	INV_Misc_Bag_11|INV_Misc_Bag_10|INV_Misc_Bag_07
@@ -96,11 +96,11 @@ anubis	Symbols	1	Qiraji Lord's Insignia	INV_Misc_AhnQirajTrinket_01|INV_Misc_Ahn
 anubis	Symbols	10	Silver Scarab	INV_Scarab_Silver|INV_Scarab_Crystal
 anubis	Symbols	11	Red Soul Orb	INV_Misc_Gem_Ruby_02|Spell_Shadow_SoulGem|INV_Misc_Orb_05
 anubis	Symbols	12	Blue Soul Orb	INV_Misc_Gem_Sapphire_02|INV_Misc_Orb_01|INV_Misc_Orb_03
-anubis	Symbols	13	Qiraji Idol	INV_Misc_Idol_03|INV_Misc_QirajiCrystal_05|INV_Misc_Idol_05
+anubis	Symbols	13	Qiraji Idol	INV_QirajIdol_Sun|INV_Misc_Idol_03|INV_Misc_QirajiCrystal_05|INV_Misc_Idol_05
 anubis	Symbols	14	Anubisath Skull	INV_Misc_Bone_TaurenSkull_01|INV_Misc_Bone_OrcSkull_01
 anubis	Symbols	15	Green Soul Orb	INV_Misc_Gem_Emerald_02|INV_Misc_QirajiCrystal_04|INV_Misc_Orb_04
 anubis	Symbols	2	Sandworm Ring	INV_Jewelry_Ring_AhnQiraj_04|INV_Jewelry_Ring_AhnQiraj_01
-anubis	Symbols	3	Qiraji Idol of War	INV_Misc_Idol_02|INV_Misc_Idol_01
+anubis	Symbols	3	Qiraji Idol of War	INV_QirajIdol_War|INV_Misc_Idol_02|INV_Misc_Idol_01
 anubis	Symbols	4	Eye of C'Thun	INV_Misc_Eye_01|Spell_Holy_MindVision
 anubis	Symbols	5	Gold Scarab	INV_Scarab_Gold|INV_Scarab_Bronze
 anubis	Symbols	6	Ivory Scarab	INV_Scarab_Ivory|INV_Scarab_Bone
@@ -110,7 +110,7 @@ anubis	Symbols	9	Stone Scarab	INV_Scarab_Stone|INV_Scarab_Clay
 anubis	JudgeSyms	anubis	Anubisath Skull	INV_Misc_Bone_TaurenSkull_01|INV_Misc_Bone_OrcSkull_01
 anubis	JudgeSyms	crusher	Obsidian Crusher	Ability_Warrior_Shockwave|INV_Misc_QirajiCrystal_01
 anubis	JudgeSyms	ice	Ice Block	Spell_Frost_IceShard|Spell_Frost_FrostBlast
-anubis	JudgeSyms	skull	Qiraji Skull	INV_Misc_Bone_HumanSkull_01|INV_Misc_Bone_Skull_01
+anubis	JudgeSyms	skull	Qiraji Skull	INV_Misc_Bone_Skull_01|INV_Misc_Bone_HumanSkull_01
 boars	Symbols	1	Bristleback Tusk	INV_Misc_Horn_04|INV_Misc_Horn_01|INV_Misc_Bone_09
 boars	Symbols	10	Quill	INV_Feather_04|INV_Feather_02
 boars	Symbols	11	Razorfen Idol	INV_Misc_Idol_02|INV_Misc_Idol_03|INV_Misc_Idol_01
@@ -119,7 +119,7 @@ boars	Symbols	3	Charlga Razorflank	INV_Misc_Head_Quillboar_01|Ability_Hunter_Pet
 boars	Symbols	4	Agathelos the Raging	Ability_Hunter_Pet_Boar|Ability_Druid_ChallangingRoar|Ability_Hunter_Pet_Bear
 boars	Symbols	5	Thornweaver	Spell_Nature_Thorns|Spell_Nature_Entangle|INV_Misc_Root_01
 boars	Symbols	6	Razorfen Spear	INV_Spear_02|INV_Spear_01|INV_Spear_04
-boars	Symbols	7	Bone Fetish	INV_Misc_Bone_HumanSkull_01|INV_Misc_Bone_ElfSkull_01
+boars	Symbols	7	Bone Fetish	INV_Misc_Bone_ElfSkull_01|INV_Misc_Bone_HumanSkull_01
 boars	Symbols	8	Kraul Mushroom	INV_Mushroom_11|INV_Mushroom_02
 boars	Symbols	9	Bramble Vine	Spell_Nature_StrangleVines|INV_Misc_Root_01
 boars	GOLD_GEM	gold	Gold gem	INV_Misc_Gem_Topaz_01|INV_Misc_Gem_Topaz_02|INV_Misc_Gem_Diamond_01
@@ -129,7 +129,7 @@ murlocs	Symbols	11	Fin Token	INV_Misc_Coin_19|INV_Misc_Coin_16|INV_Misc_Coin_02
 murlocs	Symbols	12	Rainbow Pearl	INV_Misc_Gem_Pearl_08|INV_Misc_Gem_Pearl_03|INV_Misc_Gem_Pearl_02
 murlocs	Symbols	2	Murloc Spear	INV_Spear_03|INV_Spear_02|INV_Spear_01
 murlocs	Symbols	3	Giant Clam	INV_Misc_Shell_03|INV_Misc_Shell_02|INV_Misc_Shell_01
-murlocs	Symbols	4	Fishing Bobber	INV_Fishingpole_02|INV_Fishingpole_01
+murlocs	Symbols	4	Fishing Bobber	INV_Misc_RunedOrb_01|INV_Misc_Orb_03|INV_Fishingpole_02
 murlocs	Symbols	5	Murloc Fin Cap	INV_Helmet_15|INV_Helmet_09|INV_Misc_Bandana_01
 murlocs	Symbols	6	Black Pearl	INV_Misc_Gem_Pearl_01|INV_Misc_Gem_Pearl_07
 murlocs	Symbols	7	Crawler Claw	INV_Misc_MonsterClaw_03|INV_Misc_MonsterClaw_04
@@ -141,11 +141,11 @@ winds	Symbols	11	Storm Orb	Spell_Nature_Lightning|Spell_Nature_CallStorm|Spell_N
 winds	Symbols	2	Bronze Hourglass	INV_Misc_PocketWatch_02|INV_Misc_PocketWatch_01
 winds	Symbols	3	Storm Signet	INV_Jewelry_Ring_15|INV_Jewelry_Ring_03|INV_Jewelry_Ring_01
 winds	Symbols	4	Skywall Chalice	Trade_Archaeology_GemmedDrinkingCup|INV_Misc_GoblinCup01|INV_Drink_19
-winds	Symbols	5	Ruby	INV_Misc_Gem_Ruby_01|INV_Misc_Gem_Ruby_02
-winds	Symbols	6	Amethyst	INV_Misc_Gem_Amethyst_01|INV_Misc_Gem_Amethyst_02
-winds	Symbols	7	Topaz	INV_Misc_Gem_Topaz_01|INV_Misc_Gem_Topaz_02
-winds	Symbols	8	Emerald	INV_Misc_Gem_Emerald_01|INV_Misc_Gem_Emerald_02
-winds	Symbols	9	Sapphire	INV_Misc_Gem_Sapphire_01|INV_Misc_Gem_Sapphire_02
+winds	Symbols	5	Ruby	INV_Misc_Gem_Ruby_03|INV_Misc_Gem_Ruby_01
+winds	Symbols	6	Amethyst	INV_Misc_Gem_Amethyst_03|INV_Misc_Gem_Amethyst_01
+winds	Symbols	7	Topaz	INV_Misc_Gem_Topaz_03|INV_Misc_Gem_Topaz_01
+winds	Symbols	8	Emerald	INV_Misc_Gem_Emerald_03|INV_Misc_Gem_Emerald_01
+winds	Symbols	9	Sapphire	INV_Misc_Gem_Sapphire_03|INV_Misc_Gem_Sapphire_01
 treats	Symbols	1	Candy Corn	INV_Misc_Food_30|INV_Misc_Food_29|INV_Misc_Gem_Topaz_01
 treats	Symbols	2	Caramel Apple	INV_Misc_Food_19|INV_Misc_Food_22|INV_Misc_Gem_Ruby_01
 treats	Symbols	3	Hallow's Swirl	Achievement_Halloween_Candy_01|INV_ValentinesCandySack|INV_Misc_Gem_Amethyst_01
@@ -164,11 +164,11 @@ wanted	Symbols	15	Dead Man's Hand	INV_Misc_Ticket_Tarot_Stack_01|Spell_Shadow_De
 wanted	Symbols	2	Westfall Moonshine	INV_Drink_07|INV_Drink_04|INV_Drink_05|INV_Potion_01
 wanted	Symbols	3	Sack of Stolen Gold	INV_Misc_Bag_10|INV_Misc_Coin_02|INV_Misc_Bag_07
 wanted	Symbols	4	Defias Bandit	INV_Misc_Bandana_03|Ability_Rogue_Disguise|INV_Misc_Head_Human_01
-wanted	Symbols	5	Harvest Golem Skull	INV_Misc_Bone_HumanSkull_01|INV_Misc_Bone_ElfSkull_01|INV_Misc_Bone_01
+wanted	Symbols	5	Harvest Golem Skull	Ability_Mount_MechaStrider|INV_Misc_Gear_02|INV_Misc_Bone_ElfSkull_01
 wanted	Symbols	6	Gold Coin	INV_Misc_Coin_01|INV_Misc_Coin_02
 wanted	Symbols	7	Silver Coin	INV_Misc_Coin_03|INV_Misc_Coin_04
 wanted	Symbols	8	Copper Coin	INV_Misc_Coin_05|INV_Misc_Coin_06
-wanted	Symbols	9	Westfall Stew	INV_Drink_17|INV_Misc_Food_15|INV_Misc_Food_02
+wanted	Symbols	9	Westfall Stew	INV_Misc_Bowl_01|INV_Misc_Food_15|INV_Misc_Food_02
 booty	Symbols	1	Well-Hung Hammerhead	INV_Misc_Fish_35|INV_Misc_Fish_23
 booty	Symbols	10	Tramp Stamp Anchor	INV_Misc_Anchor|INV_Misc_Ticket_Tarot_Stack_01
 booty	Symbols	11	Message in a Bottle	INV_Drink_06|INV_Drink_10
@@ -177,7 +177,7 @@ booty	Symbols	13	Shore Leave Pass	INV_Misc_Ticket_Darkmoon_01|INV_Letter_15
 booty	Symbols	14	Hairy Coconut	INV_Misc_Food_02|INV_Misc_Food_33
 booty	Symbols	15	Big Stick of Dynamite	INV_Misc_Bomb_07|INV_Misc_Bomb_06
 booty	Symbols	16	Naval Mine	INV_Misc_Bomb_02|INV_Misc_Bomb_01
-booty	Symbols	2	Oiled-Up Deckhand	INV_Misc_Head_Human_01|INV_Shirt_12
+booty	Symbols	2	Oiled-Up Deckhand	Achievement_Character_Human_Male|INV_Shirt_12
 booty	Symbols	3	Long John's Spyglass	INV_Misc_Spyglass_02|INV_Misc_Spyglass_01
 booty	Symbols	4	Grabby Squid	INV_Misc_Fish_13|INV_Misc_Fish_10
 booty	Symbols	5	Cream Rum	INV_Drink_12|INV_Drink_10
@@ -185,3 +185,94 @@ booty	Symbols	6	Pearl Necklace	INV_Jewelry_Necklace_10|INV_Misc_Gem_Pearl_02
 booty	Symbols	7	Moist Clam	INV_Misc_Shell_02|INV_Misc_Shell_01
 booty	Symbols	8	Sailor's Sausage	INV_Misc_Food_53|INV_Misc_Food_66
 booty	Symbols	9	Loose Doubloon	INV_Misc_Coin_01|INV_Misc_Coin_17
+onyxia	Symbols	1	Onyxia	Achievement_Boss_Onyxia|INV_Misc_Head_Dragon_Black|INV_Misc_Head_Dragon_01
+onyxia	Symbols	10	Sapphire	INV_Misc_Gem_Sapphire_01|INV_Misc_Gem_Sapphire_02
+onyxia	Symbols	11	Emerald	INV_Misc_Gem_Emerald_01|INV_Misc_Gem_Emerald_02
+onyxia	Symbols	12	Amethyst	INV_Misc_Gem_Amethyst_01|INV_Misc_Gem_Amethyst_02
+onyxia	Symbols	2	Fireball	Spell_Fire_FlameBolt|Spell_Fire_Fireball02|Spell_Fire_Fireball
+onyxia	Symbols	3	Onyxian Egg	INV_Egg_02|INV_Egg_01|INV_Misc_Orb_05
+onyxia	Symbols	4	Quel'Serrar	INV_Sword_39|INV_Sword_40|INV_Sword_01
+onyxia	Symbols	5	Drakefire Amulet	INV_Jewelry_Talisman_11|INV_Jewelry_Amulet_01
+onyxia	Symbols	6	Onyxia Scale Cloak	INV_Misc_Cape_18|INV_Misc_MonsterScales_05
+onyxia	Symbols	7	Whelp Scale	INV_Misc_MonsterScales_15|INV_Misc_MonsterScales_05
+onyxia	Symbols	8	Hoard Gold	INV_Misc_Coin_01|INV_Misc_Coin_02
+onyxia	Symbols	9	Ruby	INV_Misc_Gem_Ruby_01|INV_Misc_Gem_Ruby_02
+kodo	Symbols	1	Sunset over Mulgore	Spell_Holy_SurgeOfLight|Spell_Holy_HolyNova
+kodo	Symbols	10	Totem	Spell_Shaman_TotemRecall|Spell_Nature_GuardianWard
+kodo	Symbols	11	Spear	INV_Spear_05|INV_Spear_02
+kodo	Symbols	12	Horn	INV_Misc_Horn_01|INV_Misc_Horn_02
+kodo	Symbols	13	Feather	INV_Feather_02|INV_Feather_04
+kodo	Symbols	14	Arrow	INV_Ammo_Arrow_02|INV_Ammo_Arrow_01
+kodo	Symbols	2	Gold Coin	INV_Misc_Coin_17|INV_Misc_Coin_02
+kodo	Symbols	3	Golden Kodo	Ability_Mount_KodoSunwalkerElite|Ability_Mount_Kodo_01
+kodo	Symbols	4	Kodo	Ability_Mount_Kodo_03|Ability_Mount_Kodo_02
+kodo	Symbols	5	Prairie Wolf	Ability_Hunter_Pet_Wolf|INV_Misc_Pelt_Wolf_01
+kodo	Symbols	6	Swoop	Ability_Hunter_Pet_Owl|Ability_Hunter_Pet_Vulture
+kodo	Symbols	7	Mountain Lion	Ability_Hunter_Pet_Cat|Ability_Druid_Mangle
+kodo	Symbols	8	Plainstrider	Ability_Hunter_Pet_TallStrider|Ability_Hunter_Pet_Raptor
+kodo	Symbols	9	War Drum	INV_Misc_Drum_04|INV_Misc_Drum_01
+azshara	Symbols	1	Queen Azshara	Achievement_Boss_Azshara|Achievement_Character_Nightelf_Female
+azshara	Symbols	10	Arcane Tome	INV_Misc_Book_08|INV_Misc_Book_06
+azshara	Symbols	11	Scroll	INV_Scroll_03|INV_Scroll_02
+azshara	Symbols	12	Moonsilk	INV_Fabric_Silk_02|INV_Fabric_Silk_01
+azshara	Symbols	2	Well of Eternity	Spell_Arcane_Arcane04|INV_Misc_Orb_02|Spell_Arcane_PortalDalaran
+azshara	Symbols	3	Tidal Crown	INV_Crown_02|INV_Crown_01
+azshara	Symbols	4	Eye of Azshara	INV_Misc_Gem_Sapphire_02|INV_Misc_Orb_01
+azshara	Symbols	5	Moon Lily	INV_Misc_Flower_02|INV_Misc_Herb_19
+azshara	Symbols	6	Moon Key	Spell_Nature_MoonKey|INV_Misc_Key_03
+azshara	Symbols	7	Pearl	INV_Misc_Gem_Pearl_03|INV_Misc_Gem_Pearl_02
+azshara	Symbols	8	Sea Shell	INV_Misc_Shell_01|INV_Misc_Shell_03
+azshara	Symbols	9	Highborne Ring	INV_Jewelry_Ring_03|INV_Jewelry_Ring_01
+vault	Symbols	1	Azerothian Diamond	INV_Misc_Gem_Diamond_02|INV_Misc_Gem_Diamond_01
+vault	Symbols	2	Lucky Ruby	INV_Misc_Gem_Ruby_02|INV_Misc_Gem_Ruby_03
+vault	Symbols	3	Gold Bar	INV_Ingot_03|INV_Ingot_05
+vault	Symbols	4	Mithril Bar	INV_Ingot_Mithril|INV_Ingot_04
+vault	Symbols	5	Copper Bar	INV_Ingot_02|INV_Ingot_09
+vault	Symbols	6	Tirisfal Apple	INV_Misc_Food_19|INV_Misc_Food_42
+vault	Symbols	7	Blank	
+firelands	Symbols	1	Sulfuras	INV_Hammer_Unique_Sulfuras|INV_Hammer_14|INV_Hammer_04
+firelands	Symbols	10	Eye of Sulfuras	INV_Misc_Gem_Pearl_05|Spell_Fire_SealOfFire|Spell_Fire_Incinerate
+firelands	Symbols	11	Molten Orb	Spell_Fire_FlameBolt|Spell_Fire_Fireball02|Spell_Fire_Fire
+firelands	Symbols	2	Crown of Destruction	INV_Crown_01|INV_Crown_02|INV_Helmet_25
+firelands	Symbols	3	Band of Sulfuras	INV_Jewelry_Ring_15|INV_Jewelry_Ring_03|INV_Jewelry_Ring_01
+firelands	Symbols	4	Fiery Core	INV_Misc_Gem_Bloodstone_01|INV_Misc_Orb_05|Spell_Fire_Fire
+firelands	Symbols	5	Fire Ruby	INV_Misc_Gem_Bloodstone_03|INV_Misc_Gem_Ruby_01
+firelands	Symbols	6	Shadowgem	INV_Misc_Gem_Amethyst_01|INV_Misc_Gem_Amethyst_02
+firelands	Symbols	7	Citrine	INV_Misc_Gem_Opal_02|INV_Misc_Gem_Topaz_01
+firelands	Symbols	8	Jade	INV_Misc_Gem_Stone_01|INV_Misc_Gem_Emerald_01
+firelands	Symbols	9	Lava Core	Spell_Nature_Earthquake|Spell_Fire_Volcano|INV_Misc_Gem_Sapphire_01
+smokywood	Symbols	1	Greatfather's Gift	INV_Holiday_Christmas_Present_01|INV_Misc_Gift_05|INV_Misc_Gem_Ruby_01
+smokywood	Symbols	2	Smokywood Fruitcake	INV_Food_ChristmasFruitcake_01|INV_Misc_Food_25|INV_Misc_Gem_Topaz_01
+smokywood	Symbols	3	Gaily Wrapped Present	INV_Holiday_Christmas_Present_02|INV_Misc_Gift_02|INV_Misc_Gem_Emerald_01
+smokywood	Symbols	4	Festive Wrapping	INV_Holiday_Christmas_Wrapping_01|INV_Misc_GiftWrap_01|INV_Misc_Gem_Amethyst_01
+smokywood	Symbols	5	Ticking Present	INV_Holiday_Christmas_Present_03|INV_Misc_Gift_03|INV_Misc_Gem_Sapphire_01
+smokywood	Symbols	6	Snowball	INV_Ammo_Snowball|INV_Misc_Gem_Pearl_04|INV_Misc_Gem_Diamond_01
+smokywood	Symbols	7	Candy Wrapping	INV_Misc_GiftWrap_02|INV_Misc_Gift_04|INV_Misc_Gem_Pearl_05
+smokywood	Symbols	8	Winter Veil Bell	INV_Misc_Bell_01|INV_Holiday_Christmas_Wrapping_03
+lunar	Symbols	1	Lucky Moonkin	Ability_Druid_ImprovedMoonkinForm|Spell_Nature_ForceOfNature|Spell_Nature_StarFall
+lunar	Symbols	10	Sapphire	INV_Misc_Gem_Crystal_02|INV_Misc_Gem_Sapphire_01
+lunar	Symbols	11	Topaz	INV_Misc_Gem_Opal_03|INV_Misc_Gem_Topaz_02
+lunar	Symbols	12	Amethyst	INV_Misc_Gem_Amethyst_02|INV_Misc_Gem_Amethyst_01
+lunar	Symbols	13	Pearl	INV_Misc_Gem_Pearl_04|INV_Misc_Gem_Pearl_05
+lunar	Symbols	2	Elune's Gong	Spell_Holy_ElunesGrace|INV_Misc_Bell_01|Spell_Holy_HolyNova
+lunar	Symbols	3	Coin of Ancestry	INV_Misc_ElvenCoins|INV_Misc_Coin_17|INV_Misc_Coin_02
+lunar	Symbols	4	Lunar Lantern	INV_Misc_Lantern_01|INV_Misc_Orb_05|Spell_Fire_Fire
+lunar	Symbols	5	Red Envelope	INV_Misc_LuckyMoneyEnvelope|INV_Letter_04|INV_Letter_01
+lunar	Symbols	6	Festival Rocket	INV_Misc_MissileSmall_Red|INV_Misc_MissileLarge_Red|Spell_Fire_Fireball02
+lunar	Symbols	7	Star of Elune	INV_Jewelcrafting_StarOfElune_01|Spell_Arcane_StarFire|INV_Misc_Gem_Diamond_02
+lunar	Symbols	8	Jade	INV_Misc_Gem_Stone_01|INV_Misc_Gem_Emerald_02
+lunar	Symbols	9	Ruby	INV_Misc_Gem_Bloodstone_02|INV_Misc_Gem_Ruby_01
+arena	Symbols	1	Stormwind Champion	INV_Helmet_03|INV_Sword_27|INV_Shield_06
+arena	Symbols	10	Gurubashi Idol	INV_Misc_Idol_03|INV_Misc_Idol_02|INV_Misc_Idol_01
+arena	Symbols	11	Brawl Token	INV_Misc_Coin_17|INV_Misc_Coin_04|INV_Misc_Coin_03
+arena	Symbols	12	Short John's Chest	INV_Box_02|INV_Box_03|INV_Box_01
+arena	Symbols	13	Horde Gauntlet	INV_Gauntlets_10|INV_Gauntlets_04|Ability_Warrior_PunishingBlow
+arena	Symbols	14	Alliance Gauntlet	INV_Gauntlets_26|INV_Gauntlets_19|Ability_Warrior_ShieldBash
+arena	Symbols	2	Orgrimmar Gladiator	INV_Helmet_08|INV_Axe_09|INV_Axe_02
+arena	Symbols	3	Ironforge Pit Fighter	INV_Helmet_23|INV_Hammer_09|INV_Hammer_04
+arena	Symbols	4	Darkspear Brawler	INV_Misc_Head_Troll_01|INV_Weapon_ShortBlade_05|INV_Spear_04
+arena	Symbols	5	Gurubashi Gold	INV_Misc_Coin_02|INV_Misc_Coin_01
+arena	Symbols	6	Arena Grog	INV_Drink_05|INV_Drink_04
+arena	Symbols	7	Bandages	INV_Misc_Bandage_15|INV_Misc_Bandage_12
+arena	Symbols	8	Battered Shield	INV_Shield_09|INV_Shield_04
+arena	Symbols	9	Rusty Dagger	INV_Weapon_ShortBlade_01|INV_Weapon_ShortBlade_02

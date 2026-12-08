@@ -47,17 +47,17 @@ local function sym(name, ...)
   return { name = name, icon = icons[1], icons = icons }
 end
 G.Symbols = {
-  [WILD] = sym("Nat Pagle", "INV_Misc_Head_Human_01", "Achievement_Profession_Fishing_NatPagle", "INV_Fishingpole_02"),
+  [WILD] = sym("Nat Pagle", "Achievement_Profession_Fishing_OldManBarlowned", "INV_Helmet_50", "INV_Misc_Head_Human_01"),
   [SCAT] = sym("Tackle Box", "INV_Crate_05", "INV_Box_01", "INV_Misc_Bag_10"),
-  [FISH] = sym("Stranglethorn Fish", "INV_Misc_Fish_02", "INV_Misc_Fish_14", "INV_Misc_Fish_01"),
+  [FISH] = sym("Stranglethorn Fish", "INV_Misc_Fish_02", "INV_Misc_Fish_01"),
   [H1] = sym("Arcanite Fishing Pole", "INV_Fishingpole_01", "INV_Fishingpole_02"),
-  [H2] = sym("Mr. Pinchy", "INV_Misc_Fish_05", "INV_Misc_MonsterClaw_03"),
-  [H3] = sym("Fishing Bobber", "INV_Misc_Orb_03", "INV_Fishingpole_02"),
+  [H2] = sym("Mr. Pinchy", "INV_Misc_Fish_14", "INV_Misc_MonsterClaw_03"),
+  [H3] = sym("Fishing Bobber", "INV_Misc_RunedOrb_01", "INV_Fishingpole_02"),
   [H4] = sym("Pagle's Hat", "INV_Helmet_31", "INV_Misc_Bandana_01"),
-  [L1] = sym("Bright Baubles", "INV_Misc_Orb_02", "INV_Misc_Gem_Pearl_04"),
+  [L1] = sym("Bright Baubles", "INV_Misc_Gem_Variety_02", "INV_Misc_Orb_02"),
   [L2] = sym("Aquadynamic Lure", "Trade_Fishing", "INV_Misc_Gear_01"),
   [L3] = sym("Nightcrawlers", "INV_Misc_MonsterTail_03", "INV_Misc_MonsterTail_01"),
-  [L4] = sym("Shiny Bauble", "INV_Misc_Gem_Variety_01", "INV_Jewelry_Ring_01"),
+  [L4] = sym("Shiny Bauble", "INV_Misc_Orb_03", "INV_Misc_Gem_Variety_01"),
   [L5] = sym("Fishing Line", "INV_Misc_Rope_01", "INV_Fabric_Linen_01"),
 }
 

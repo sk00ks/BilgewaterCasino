@@ -283,6 +283,12 @@ Riding the Kraken at 20,000x, Bonus Booster / Big Load / Bigger Load and four bu
   symbol whose first-choice icon the client lacks): fixed about 15 mismatches (Faire grapes
   were a pumpkin, the Big Splash lure a spyglass, the silver bullet a rock...). In WoW
   Forever only Ivory Scarab falls back (to a near-identical one).
+- Icon/backdrop pass 2026-12-08 (harness only, NOT seen in game): real-item icons where the item exists
+  (Lava Core, Mr. Pinchy, Westfall Stew, Citrine, Jade, Shiny Bauble, Bright Baubles, Qiraji Idol of War),
+  Winter Veil Bell is a bell, Golden Kodo is the gold Sunwalker kodo, no more human skull on the Harvest Golem;
+  Kodo, Roulette, Lunar, Booty, Blackjack, Azshara and Smokywood backdrops changed so no two games share one
+  and none starts on a bare continent map. audit_polish.js now lists shared icons/backdrops as warnings.
+  Check with `/gallywix icons` (reports any first-choice icon the client lacks).
 - Buy-confirm popups no longer leave the buy button's tooltip stuck over them (all games).
 
 ## Plan to the soft launch (decided 2026-12-03)
