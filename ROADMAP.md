@@ -861,3 +861,39 @@ sides), PitUI.lua (the cabinet), tools/test_pit_quick.lua, tools/sim_pit.lua.
 - Known limit: 3+ seats, a dishonest house plus two colluding seats can drop one seat to redraw a
   losing round (costs that seat's stake). Heads-up is immune.
 - New game, so the build fingerprint changes: the whole table needs the same build.
+
+## 2026-12-08: security checklist audit (harness only, no protocol change)
+
+The owner's addon-security checklist, checked point by point (issue #8). Most of it the design
+already covers; two hardening fixes:
+
+- **Numbers off the wire are strict.** The game's Lua 5.1 `tonumber` also reads "nan", "inf", hex
+  and exponents (the harness's Lua 5.3 already refuses "nan" and "inf", so it never showed). A NaN amount passes every `<`/`>` check (they're all false) and then sits in the
+  saved data: a player's `CASH|nan` put a NaN cash-out request on the house's books. The files
+  that read addon messages (Session, House, Board, Net, Pit, Dispute, TradeWatch, Community) now
+  use `ns.WireNumber` (Core.lua): plain decimals only, finite, within 2^53.
+  A CASH whose amount or id is there but isn't a number is now ignored (before, an unreadable
+  amount counted as "cash out everything").
+- **Message shape checks on every prefix.** GWKETTLE, GWDISPUTE, GWPIT and the trade watch drop
+  anything that isn't a string of at most 255 bytes (`ns.MAX_WIRE`). Seat messages from a house
+  (ACC, SEED, BAL, SIG, ...) are accepted only by whisper; before, the sender was checked but not
+  the channel.
+
+Checked and already in place: the server stamps the sender on every addon message, and every
+handler checks it against the seat, house account or asked-for key; nothing runs received text
+(no `loadstring`/`RunScript` anywhere); no game reads `/roll` chat (dice, blackjack and Deathroll
+use commit-reveal); `math.random` only animates, or feeds secrets that are hashed and combined
+with the other side's committed secret; gold is booked only from the trade window
+(`GetPlayerTradeMoney`/`GetTargetTradeMoney`, items checked, "Trade complete" from the client)
+after both clients agreed (TRI/TRA), and table mail is off; saved balances are never the last
+word: the other side's signed ledger is compared at every rejoin and balance check, and a
+mismatch freezes the pair. `Libs/` holds only the project's own SHA-256 and Ed25519 (no Ace3 or
+LibStub); there is no `.pkgmeta` and no CI, so nothing to pin yet.
+
+New checks: `tools/test_wire.lua` (the above), and `tools/check_limits.js`, preflight check 2b:
+WoW's Lua 5.1 won't load a file with a function using more than 60 upvalues, and the harness's
+Lua 5.3 allows 255, so the harness can't catch it (most today: 41).
+
+Known limits: the signing key's seed lives in SavedVariables, so any other addon the player
+runs (they share one Lua environment) or anyone with a copy of the WTF folder can sign as that
+character. Don't share SavedVariables files.

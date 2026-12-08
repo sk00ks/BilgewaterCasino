@@ -9,6 +9,28 @@ ns.PREFIX = "GWKETTLE"
 ns.TABLE_MAIL = false
 ns.PROTOCOL = 8 -- 8 (v0.18.7): agreed trades and mails (TRI/TRA), balance checks (CHK). Everyone at a table needs it.
 
+-- Addon messages are plain text anyone can send. The client's own tonumber also reads
+-- "inf", "nan", "0x1F" and "1e9", and a NaN or infinite amount poisons every sum and
+-- comparison it touches (NaN is never < or > anything), then sits in the saved data.
+-- The files that read addon messages use this instead (local tonumber = ns.WireNumber):
+-- plain decimals only ("-12", "3", "1.5", spaces around are fine), finite, within 2^53.
+-- Numbers that are already numbers pass if finite. With a base it is the client's own.
+-- (security audit, 2026-12-08)
+ns.MAX_WIRE = 255 -- the longest addon message the client sends or delivers
+local rawToNumber = tonumber
+function ns.WireNumber(x, base)
+  if base then return rawToNumber(x, base) end
+  local n
+  if type(x) == "number" then
+    n = x
+  elseif type(x) == "string" and #x <= 40 then
+    local s = x:match("^%s*(.-)%s*$")
+    if s:find("^%-?%d+$") or s:find("^%-?%d+%.%d+$") then n = rawToNumber(s) end
+  end
+  if n and n == n and n <= 9007199254740992 and n >= -9007199254740992 then return n end
+  return nil
+end
+
 -- Games. Each engine calls ns.RegisterGame(engine, meta) when it loads; the
 -- game-select window lists them in this order.
 ns.GAME_ORDER, ns.GAMES = {}, {}

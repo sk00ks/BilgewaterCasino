@@ -25,6 +25,7 @@
 --   n~id~t~phase~role~kind~agreed~gave~got~done~delta~off~silent~with
 --   n: how many flags this reporter has raised about the subject; the rest: the latest.
 local ADDON, ns = ...
+local tonumber = ns.WireNumber -- strict: no "nan", "inf", hex or exponents off the wire (Core.lua)
 local F = ns.Fair
 
 local TW = {}
@@ -315,6 +316,7 @@ end)
 
 function TW.OnMessage(prefix, text, channel, sender)
   if prefix ~= TW.PREFIX and prefix ~= ns.PREFIX and prefix ~= (ns.Dispute and ns.Dispute.PREFIX) then return end
+  if type(text) ~= "string" or #text > ns.MAX_WIRE then return end
   sender = ns.FullName(sender)
   if not sender or sender == ns.Me() then return end
   heard[sender] = GetTime()

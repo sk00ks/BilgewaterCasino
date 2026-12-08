@@ -24,6 +24,7 @@
 --   C|side|c|id|delta           a correction the sender saw accepted (c: its ledger entry, house only)
 --   R|H|delta|reason            player -> house: please offer me this correction
 local ADDON, ns = ...
+local tonumber = ns.WireNumber -- strict: no "nan", "inf", hex or exponents off the wire (Core.lua)
 local F = ns.Fair
 
 local D = {}
@@ -280,7 +281,7 @@ local function finish(sender, side, f)
 end
 
 function D.OnMessage(prefix, text, channel, sender)
-  if prefix ~= D.PREFIX or channel ~= "WHISPER" or type(text) ~= "string" then return end
+  if prefix ~= D.PREFIX or channel ~= "WHISPER" or type(text) ~= "string" or #text > ns.MAX_WIRE then return end
   sender = ns.FullName(sender)
   if not sender or sender == ns.Me() or not ns.db then return end
   local cmd, side, rest = text:match("^(%u)|([HP])|?(.*)$")

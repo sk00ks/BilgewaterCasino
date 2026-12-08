@@ -27,6 +27,7 @@
 -- Every claim shows how long it has been unpaid, from when the player asked
 -- (B.Ago). The owner's call (2026-12-08): no grace period, no hidden pending stage.
 local ADDON, ns = ...
+local tonumber = ns.WireNumber -- strict: no "nan", "inf", hex or exponents off the wire (Core.lua)
 local F = ns.Fair
 local B = {}
 ns.Board = B

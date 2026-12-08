@@ -36,6 +36,7 @@
 --   H->P RV|rid|i|secret                      seat i's secret (before DONE)
 --   H->P DONE|rid|sig                         every secret sent; sig over G.ResultText
 local ADDON, ns = ...
+local tonumber = ns.WireNumber -- strict: no "nan", "inf", hex or exponents off the wire (Core.lua)
 local F, G = ns.Fair, ns.PitEngine
 local sha256 = ns.sha256
 local floor = math.floor
@@ -731,7 +732,7 @@ end)
 ---------------------------------------------------------------------------
 
 function P.OnMessage(prefix, text, channel, sender)
-  if prefix ~= P.PREFIX or channel ~= "WHISPER" or type(text) ~= "string" then return end
+  if prefix ~= P.PREFIX or channel ~= "WHISPER" or type(text) ~= "string" or #text > ns.MAX_WIRE then return end
   sender = ns.FullName(sender)
   if not sender then return end
   local a = { strsplit("|", text) }

@@ -11,6 +11,9 @@ These are the project's own code, not third-party libraries (no Ace3, LibStub or
 - `ed25519.lua` is **generated**: `tools/gen_ed25519.js` builds it from
   `tools/ed25519.template.lua`. Edit the template and regenerate; never edit the output by hand.
 - `sha256.lua` is hand-written and is edited in place, rarely.
+- Provenance (checked 2026-12-08, issue #8): both written for this project, no upstream to
+  pin. `test_ed25519.js` checks the Lua against Node's own crypto (OpenSSL) and RFC 8032 test 1;
+  `test_fair.lua` checks SHA-256 against the FIPS 180 vectors.
 
 ## Local Contracts
 

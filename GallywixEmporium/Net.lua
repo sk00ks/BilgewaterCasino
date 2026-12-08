@@ -26,6 +26,7 @@
 --                                          the owner's own answer always replaces it)
 --   NS|since                               send me records newer than since
 local ADDON, ns = ...
+local tonumber = ns.WireNumber -- strict: no "nan", "inf", hex or exponents off the wire (Core.lua)
 local F = ns.Fair
 local N = {}
 ns.Net = N

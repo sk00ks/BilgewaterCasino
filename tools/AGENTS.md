@@ -12,6 +12,8 @@ simulators, media generators, the polish audit, website export and packaging.
 - `test_*.lua` / `test_*.js`: tests. `sim_*.lua`, `Sim.lua`-based sims: RTP tuning.
 - `make_media.js`, `make_ui_media.js`, `make_table_media.js`: generate `GallywixEmporium/Media`.
 - `audit_polish.js`: the minimum-standard check for every game.
+- `check_toc.js`, `check_syntax.lua`, `check_limits.js` (Lua 5.1's 60-upvalue limit, which Fengari
+  doesn't enforce): preflight checks.
 - `gen_ed25519.js` + `ed25519.template.lua`: build `Libs/ed25519.lua`.
 - `make_zip.ps1`: builds the friends' release zip on the owner's Windows PC.
 - `export_site.*`, `upload_site.js`: website data. `upload_site.config.json` is git-ignored and
