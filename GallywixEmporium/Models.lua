@@ -7,7 +7,7 @@
 -- ns.db.noModels. Every model has a fallback: if the client doesn't have it
 -- (nothing loads), the frame stays hidden and the overlay looks as it always did.
 --
--- The spell-effect file IDs, the creature display IDs and two client quirks (a
+-- The spell-effect file IDs, the first creature display IDs and two client quirks (a
 -- model frame must be shown before SetModel on 1.15/Forever; set the camera again
 -- in OnModelLoaded) were learned from Gamble Mate, used under its MIT licence:
 --   Copyright (c) 2026 Gamble Mate Contributors
@@ -50,36 +50,41 @@ M.TIER_ANIMS = {
   ["LEGENDARY WIN"] = { A.DANCE, A.LAUGH, A.CHEER, A.DANCE },
 }
 
--- Each machine's bonus effect, and its boss or beast where one fits the theme.
--- mascot: creature display ID, with its own camera; anims: what it does on a bonus.
+-- Each machine's bonus effect, and the NPC or creature its theme is named for.
+-- mascot.ids: creature display IDs, tried in order (the first one the client draws is
+-- kept; a later one is the fallback); scale/z: its camera; anims: what it does.
+-- Display IDs are the Classic creature_template ModelId1 of each NPC (mangoszero
+-- database, World/Setup/FullDB/creature_template.sql); none is checked on Forever yet.
+local TALK, BOSS, BEAST = { A.EXCLAIM, A.CHEER, A.STAND }, { A.SPELL, A.BATTLEROAR, A.STAND }, { A.ROAR, A.STAND }
+local function npc(ids, scale, z, anims) return { ids = ids, scale = scale or 0.95, z = z or -0.05, anims = anims or TALK } end
 M.GAME = {
-  kettles = { fx = "bomb" },
-  wolves = { fx = "spiritWolves", mascot = { id = 14575, scale = 1.0, z = -0.04, anims = { A.ROAR, A.STAND } } },     -- Timber Wolf
-  worgen = { fx = "roar" },
-  faire = { fx = "arcaneBurst" },
-  bass = { fx = "waterBurst" },
-  heist = { fx = "shadowBurst" },
-  crew = { fx = "shadowFissure", mascot = { id = 15945, scale = 0.92, z = -0.04, anims = { A.SPELL, A.STAND } } },  -- Kel'Thuzad
-  anubis = { fx = "shadowFissure" },
-  boars = { fx = "bloodRage" },
-  murlocs = { fx = "frostNova", mascot = { id = 617, scale = 0.86, z = -0.02, anims = { A.CHEER, A.STAND } } },     -- Murloc
-  winds = { fx = "lightning" },
-  treats = { fx = "arcaneBurst" },
-  wanted = { fx = "bomb" },
-  booty = { fx = "waterBurst" },
-  onyxia = { fx = "breath", mascot = { id = 8570, scale = 0.88, z = -0.08, anims = { A.ROAR, A.STAND } } },        -- Onyxia
-  kodo = { fx = "thunder", mascot = { id = 14349, scale = 1.18, z = -0.08, anims = { A.ROAR, A.STAND } } },        -- Great Kodo
-  azshara = { fx = "frostBurst" },
-  vault = { fx = "avengingWrath" },
-  roulette = { fx = "holySmite" },
-  keno = { fx = "arcaneBurst" },
-  dice = { fx = "bloodRage" },
-  blackjack = { fx = "holySmite" },
-  firelands = { fx = "inferno", mascot = { id = 12129, scale = 0.92, z = -0.04, anims = { A.SPELL, A.STAND } } },  -- Baron Geddon
-  plinko = { fx = "holySmite" },
-  lunar = { fx = "arcaneBurst" },
-  smokywood = { fx = "frostNova" },
-  arena = { fx = "thunder", mascot = { id = 15289, scale = 1.05, z = -0.06, anims = { A.ROAR, A.STAND } } },       -- Razzashi Raptor
+  kettles = { fx = "bomb", mascot = npc({ 7163 }) },                                   -- Kebok (Booty Bay goblin)
+  wolves = { fx = "spiritWolves", mascot = npc({ 11894, 14575 }, 0.95, -0.05, BOSS) },  -- Drek'Thar; Timber Wolf
+  worgen = { fx = "roar", mascot = npc({ 11179, 801 }, 0.95, -0.05, BEAST) },           -- Wolf Master Nandos (worgen); Bleak Worg
+  faire = { fx = "arcaneBurst", mascot = npc({ 14855 }) },                              -- Silas Darkmoon
+  bass = { fx = "waterBurst", mascot = npc({ 13099 }) },                                -- Nat Pagle
+  heist = { fx = "shadowBurst", mascot = npc({ 6572, 5907 }) },                         -- Lord Jorach Ravenholdt; Ravenholdt Assassin
+  crew = { fx = "shadowFissure", mascot = npc({ 15945, 16174 }, 0.92, -0.04, BOSS) },   -- Kel'Thuzad; Patchwerk
+  anubis = { fx = "shadowFissure", mascot = npc({ 15347 }, 1.25, -0.1, BEAST) },        -- Anubisath Guardian
+  boars = { fx = "bloodRage", mascot = npc({ 4642 }, 0.95, -0.05, BOSS) },              -- Charlga Razorflank (quilboar)
+  murlocs = { fx = "frostNova", mascot = npc({ 5243, 617 }, 0.86, -0.02, BEAST) },      -- Old Murk-Eye; Murloc
+  winds = { fx = "lightning", mascot = npc({ 14992, 1068 }, 1.15, -0.06, BOSS) },       -- Prince Thunderaan; Avalanchion
+  treats = { fx = "arcaneBurst", mascot = npc({ 14700 }, 1.1, -0.06, BEAST) },          -- Wickerman Guardian
+  wanted = { fx = "bomb", mascot = npc({ 2029 }) },                                     -- Edwin VanCleef
+  booty = { fx = "waterBurst", mascot = npc({ 7102, 7164 }) },                          -- Booty Bay Bruiser; Krazek
+  onyxia = { fx = "breath", mascot = npc({ 8570, 8769 }, 0.88, -0.08, BEAST) },         -- Onyxia; Lady Katrana Prestor
+  kodo = { fx = "thunder", mascot = npc({ 4307, 14349 }, 0.95, -0.05, BOSS) },          -- Cairne Bloodhoof; Great Kodo
+  azshara = { fx = "frostBurst", mascot = npc({ 4979, 4982 }, 0.95, -0.05, BOSS) },     -- Lady Sarevess (naga); Lady Vespira
+  vault = { fx = "avengingWrath", mascot = npc({ 3597 }) },                             -- King Magni Bronzebeard
+  roulette = { fx = "holySmite", mascot = npc({ 7052 }) },                              -- Gazlowe
+  keno = { fx = "arcaneBurst", mascot = npc({ 7006 }) },                                -- High Tinker Mekkatorque
+  dice = { fx = "bloodRage", mascot = npc({ 8652 }) },                                  -- Plugger Spazzring
+  blackjack = { fx = "holySmite", mascot = npc({ 7167 }) },                             -- Baron Revilgaz
+  firelands = { fx = "inferno", mascot = npc({ 11121, 12129 }, 1.3, -0.1, BOSS) },      -- Ragnaros; Baron Geddon
+  plinko = { fx = "holySmite", mascot = npc({ 14877 }) },                               -- Rinling
+  lunar = { fx = "arcaneBurst", mascot = npc({ 15625, 15643 }) },                       -- Elder Bronzebeard; Elder Stormbrow
+  smokywood = { fx = "frostNova", mascot = npc({ 13369 }) },                            -- Greatfather Winter
+  arena = { fx = "thunder", mascot = npc({ 14561, 15289 }) },                           -- Short John Mithril; Razzashi Raptor
 }
 
 function M.Enabled() return not (ns.db and ns.db.noModels) end
@@ -147,15 +152,29 @@ local function play(m, who, anims, facing)
     ok = try(m, "SetUnit", "player")
   else
     m.cam = who
+    m.idI = 1
     try(m, "ClearModel")
-    ok = try(m, "SetDisplayInfo", who.id)
+    ok = try(m, "SetDisplayInfo", who.ids[1])
   end
   if not ok then m:Hide() return false end
   m:pose()
   m.timer = FX.Wait(2.1, function() m:Tick() end)
-  -- the client may not have it: nothing loaded after a moment means hide (the overlay
-  -- underneath is complete without it)
-  FX.Wait(0.6, function() if m:IsShown() and loaded(m) == false then M.StopActor(m) end end)
+  -- the client may not have it: nothing loaded after a moment means try the next one,
+  -- then hide (the overlay underneath is complete without it)
+  local function check()
+    if not m:IsShown() or loaded(m) ~= false then return end
+    local ids = m.cam and m.cam.ids
+    if ids and ids[m.idI + 1] then
+      m.idI = m.idI + 1
+      try(m, "ClearModel")
+      try(m, "SetDisplayInfo", ids[m.idI])
+      m:pose()
+      FX.Wait(0.6, check)
+    else
+      M.StopActor(m)
+    end
+  end
+  FX.Wait(0.6, check)
   return true
 end
 
@@ -297,7 +316,7 @@ function M.CheckList()
   local games = {}
   for id, g in pairs(M.GAME) do if g.mascot then games[#games + 1] = id end end
   table.sort(games)
-  for _, id in ipairs(games) do out[#out + 1] = ("model  %-14s display %d"):format(id, M.GAME[id].mascot.id) end
+  for _, id in ipairs(games) do out[#out + 1] = ("model  %-14s display %s"):format(id, table.concat(M.GAME[id].mascot.ids, ", then ")) end
   return out
 end
 
@@ -324,7 +343,7 @@ function M.Preview(UI)
     M.HideWin(UI)
     local g = M.GAME[game] or {}
     UI:ShowOverlay("PREVIEW", ("effect %s (%d)%s"):format(g.fx or "holySmite", FXM[g.fx or "holySmite"],
-      g.mascot and ("\nmodel %d"):format(g.mascot.id) or ""), { 1, 0.8, 0.3 }, "bonus look of this machine")
+      g.mascot and ("\nmodel %s"):format(table.concat(g.mascot.ids, " / ")) or ""), { 1, 0.8, 0.3 }, "bonus look of this machine")
   end
   ns.Print("Previewing character and effects: five big-win tiers, then this machine's bonus look. Anything that stays blank is missing from this client.")
   local i = 0

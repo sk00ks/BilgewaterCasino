@@ -52,11 +52,11 @@ calls = {}
 run(5)
 check(#calls == 0, "no model is touched after the banner closed (" .. #calls .. " calls)")
 
--- 4. a machine with no boss: only you and its effect
+-- 4. a bonus overlay: you, the machine's NPC and its effect
 UIp:SetGame("faire")
 UIp:ShowOverlay("FREE SPINS", "10 SPINS", { 1, 0.4, 0.85 })
 check(bonus.me:IsShown() and saw("bme", "SetAnimation", M.ANIM.EXCLAIM), "bonus trigger: your character exclaims")
-check(not bonus.boss:IsShown(), "Darkmoon Faire has no boss model")
+check(bonus.boss:IsShown() and saw("bboss", "SetDisplayInfo", 14855), "Silas Darkmoon (14855) stands beside the Faire bonus")
 check(saw("bfx", "SetModel", M.EFFECTS.arcaneBurst), "Darkmoon Faire's bonus effect")
 UIp:HideOverlay()
 run(1)
@@ -76,12 +76,22 @@ UIp:HideBigWin()
 run(1)
 ns.db.noModels = nil
 
--- 6. a client without the model: hidden again (the overlay is complete without it)
+-- 6. a client without the model: the fallback, then hidden (the overlay is complete without it)
 UIp:SetGame("firelands")
-win.boss.GetModelFileID = function() return nil end
+calls = {}
+local ragnaros = true
+win.boss.GetModelFileID = function() if ragnaros then return nil end return 123 end
+win.boss.SetDisplayInfo = function(_, v) calls[#calls + 1] = { tag = "boss", k = "SetDisplayInfo", v = v } ragnaros = v == 11121 end
 UIp:ShowBigWin("BIG WIN", { 1, 0.8, 0.3 })
 run(1)
-check(not win.boss:IsShown(), "a model the client doesn't have is hidden")
+check(saw("boss", "SetDisplayInfo", 11121) and saw("boss", "SetDisplayInfo", 12129) and win.boss:IsShown(), "no Ragnaros in this client: Baron Geddon instead")
+UIp:HideBigWin()
+run(1)
+ragnaros = true
+win.boss.SetDisplayInfo = function(_, v) calls[#calls + 1] = { tag = "boss", k = "SetDisplayInfo", v = v } end
+UIp:ShowBigWin("BIG WIN", { 1, 0.8, 0.3 })
+run(2)
+check(not win.boss:IsShown(), "a model the client doesn't have at all is hidden")
 check(win.me:IsShown(), "the rest stays")
 UIp:HideBigWin()
 run(1)
@@ -91,10 +101,11 @@ win.boss.GetModelFileID = nil
 for _, m in ipairs(UIp.MACHINES) do
   local g = M.GAME[m.id]
   check(g and M.EFFECTS[g.fx] ~= nil, m.id .. ": has a bonus effect")
-  if g and g.mascot then check(type(g.mascot.id) == "number", m.id .. ": mascot display ID") end
+  check(g and g.mascot and #g.mascot.ids >= 1 and type(g.mascot.ids[1]) == "number", m.id .. ": has an NPC or creature")
 end
 for t, e in pairs(M.TIER_FX) do check(M.EFFECTS[e] ~= nil, t .. ": tier effect exists") end
-check(#M.CheckList() >= 17, "the in-game check list names every model")
+check(#M.CheckList() >= 17 + 27, "the in-game check list names every model")
+check(M.GAME.kettles.mascot ~= nil, "kettles: has an NPC too")
 
 -- 8. a real big win plays through with the models and leaves nothing behind
 UIp:SetGame("kettles")
