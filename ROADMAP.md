@@ -968,3 +968,24 @@ restart is needed. Not yet seen in game.
 - Inbound message gate per sender: partners 40/s (burst 400, delayed, never dropped), known
   characters 12/s (burst 200), strangers 4/s (burst 40), 120/s shared, then a 600-message queue.
 - Docs (README, FRIENDS_GUIDE, guide HTML) describe all of this. The guide PDF needs a reprint.
+
+## 2026-12-08: v0.19.0 released (everything since v0.18.5)
+
+The release build. `## Version: 0.19.0`. Protocol stays 8; the build fingerprint changes (the
+32-bit strip fix and Gadgetzan Deathroll), so **everyone at a table needs v0.19.0**: no v0.18
+build can sit with it. Harness-tested only: none of it has been seen in game yet.
+
+What's in it, in order (each has its own dated section above):
+- Balances stay in sync and money moves only by agreement (v0.18.7, protocol 8), then the money
+  audit's leftovers and the offline-host bounce fix (v0.18.8).
+- House stats on one Stats page; table gold by trade only (mail off).
+- Gadgetzan Deathroll, player vs player (2 to 8 seats). The house can't be sent a Deathroll
+  "spin" (`ns.Spin` refuses pvp games, PR #23).
+- Security checklist audit: strict wire numbers, message shape checks, Lua 5.1 upvalue check.
+- Separate balance and cash-out request, freeze on disagreement, corrections as settlements, the
+  dispute resolver, trade helper and trade watch, debt board hardening, the 32-bit strip fix,
+  win models, the busy-house rehearsal, icons and backdrops (see "the rest of the changes").
+- Signing keys hidden at runtime, `/gallywix rotate-key`, the inbound message gate (Keys.lua is a
+  new file: fully restart WoW after installing).
+- Gadgetzan Deathroll gets a win model (Plugger Spazzring, then Kebok), so test_models passes.
+- Docs brought up to date. The guide PDF in the zip still needs reprinting with Edge.

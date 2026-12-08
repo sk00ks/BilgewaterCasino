@@ -85,7 +85,7 @@ M.GAME = {
   lunar = { fx = "arcaneBurst", mascot = npc({ 15625, 15643 }) },                       -- Elder Bronzebeard; Elder Stormbrow
   smokywood = { fx = "frostNova", mascot = npc({ 13369 }) },                            -- Greatfather Winter
   arena = { fx = "thunder", mascot = npc({ 14561, 15289 }) },                           -- Short John Mithril; Razzashi Raptor
-  pit = { fx = "bomb" },                                                                -- Gadgetzan Deathroll: no mascot yet
+  pit = { fx = "bomb", mascot = npc({ 8652, 7163 }) },                                 -- Gadgetzan Deathroll: Plugger Spazzring; Kebok (reused)
 }
 
 function M.Enabled() return not (ns.db and ns.db.noModels) end
