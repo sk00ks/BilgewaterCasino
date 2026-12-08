@@ -244,6 +244,9 @@ function ns.Spin(bet, game, buy, opt)
   local s = S()
   if not s or not s.seated or s.pending or not s.verified then return false end
   if s.dispute then return false, "your books and the house's disagree: play is frozen until you both agree on a correction" end
+  -- the Deathroll is player against player, played through the pit (Pit.lua), never spun
+  local gm = ns.GAMES[game]
+  if gm and gm.pvp then return false, "the Deathroll is played at the pit (open or join a round), not spun" end
   local c = s.cancelled
   if c and c.n == s.nonce + 1 then
     -- a spin we gave up on may have reached the house: finish that one first

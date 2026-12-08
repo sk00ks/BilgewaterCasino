@@ -65,22 +65,30 @@ local function spin(game, buy, opt)
   assert(not ps.pending, game .. ": spin never finished")
   return true
 end
+local pvp = 0
 for _, game in ipairs(player.ns.GAME_ORDER) do
   local meta = player.ns.GAMES[game]
-  local opts = TABLE_BETS[game] or { false, false }
-  for _, opt in ipairs(opts) do
-    local ok, why = spin(game, false, opt or nil)
-    assert(ok, game .. " spin refused: " .. tostring(why))
+  if meta.pvp then
+    -- the Deathroll (player vs player) isn't spun against the house: test_pit_quick.lua plays it
+    local ok, why = player.ns.Spin(player.ns.AllowedBets(ps, game)[1] or 1, game)
+    check(not ok and tostring(why):find("pit"), game .. "       can't be spun against the house (" .. tostring(why) .. ")")
+    pvp = pvp + 1
+  else
+    local opts = TABLE_BETS[game] or { false, false }
+    for _, opt in ipairs(opts) do
+      local ok, why = spin(game, false, opt or nil)
+      assert(ok, game .. " spin refused: " .. tostring(why))
+    end
+    local bought = ""
+    if meta.buy then
+      local ok = spin(game, true, nil)
+      if ok then buys = buys + 1 bought = ", feature bought" end
+    end
+    played = played + 1
+    check(true, ("%-10s %d spins%s, ledgers agree at %s"):format(game, #opts, bought, player.ns.Money(ps.balance, true)))
   end
-  local bought = ""
-  if meta.buy then
-    local ok = spin(game, true, nil)
-    if ok then buys = buys + 1 bought = ", feature bought" end
-  end
-  played = played + 1
-  check(true, ("%-10s %d spins%s, ledgers agree at %s"):format(game, #opts, bought, player.ns.Money(ps.balance, true)))
 end
-check(played == #player.ns.GAME_ORDER and played >= 21, played .. " games played through the session")
+check(played + pvp == #player.ns.GAME_ORDER and played >= 21, played .. " games played through the session")
 
 print("4. signatures")
 check(ps.hostSig and ps.hostSig.lc == ps.lc, "player holds the host's signature on the latest entry (" .. ps.lc .. ")")
