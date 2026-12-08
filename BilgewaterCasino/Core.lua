@@ -37,7 +37,7 @@ end
 -- Whispers outside instances aren't throttled by the server, and some messages make us
 -- check an Ed25519 signature (about 20 ms of Lua each). Without a limit, one griefer
 -- whispering junk could freeze the game. Every addon message we handle (BWCASINO,
--- BWDISPUTE, BWPIT, GWTRADE) goes through ns.Admit first:
+-- BWDISPUTE, BWPIT, BWTRADEW) goes through ns.Admit first:
 --   * cheap checks first: a string within the client's limit, from a named sender;
 --   * each sender has a token bucket, sized by who they are:
 --       table    our host, our house's players, our dispute and trade partners: far above
