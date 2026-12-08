@@ -151,7 +151,13 @@ G.LINES = buildLines()
 local function shuffleSeed(n)
   local s = n
   return function()
-    s = (s * 16807) % 2147483647
+    -- The strips were tuned in the test harness, whose Lua has 32-bit integers: there
+    -- s * 16807 wraps around. WoW's Lua doesn't wrap, so until this fix the game built
+    -- other strips than the tuned ones (Worgen paid ~170%). Wrap as the harness does,
+    -- so every client builds the strips the RTP was measured on.
+    local p = (s * 16807) % 4294967296
+    if p >= 2147483648 then p = p - 4294967296 end
+    s = p % 2147483647
     return s / 2147483647
   end
 end

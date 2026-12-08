@@ -89,11 +89,19 @@ function ns.HouseOwed(H)
   return t
 end
 
--- Every spin in flight holds back its game's top win.
+-- Every spin in flight holds back its game's top win. So does a spin of a seated
+-- player that was counted as lost for want of a reveal: they hold the secret and
+-- can still send it (a late reveal is paid), so the house can't lend that win to
+-- other bets. Once they leave it stops holding (it's paid on their return).
 local function reserved(H, except)
   local t = 0
   for _, a in pairs(H.accounts) do
     if a ~= except and a.pending then t = t + ns.SpinTopX(a.pending.game, a.pending.opt) * a.pending.bet end
+    if a.seated and a.unrevealed then
+      for _, u in pairs(a.unrevealed) do
+        if ns.IsGame(u.game) then t = t + ns.SpinTopX(u.game, u.opt) * (u.bet or 0) end
+      end
+    end
   end
   return t
 end
@@ -316,6 +324,8 @@ local function lateSettle(H, name, a, n, secret)
     signHead(H, name, a)
     updateLimits(H, a)
     changed(H)
+  else
+    updateLimits(H) -- the top win it held back is free again
   end
 end
 
