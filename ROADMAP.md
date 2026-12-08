@@ -989,3 +989,16 @@ What's in it, in order (each has its own dated section above):
   new file: fully restart WoW after installing).
 - Gadgetzan Deathroll gets a win model (Plugger Spazzring, then Kebok), so test_models passes.
 - Docs brought up to date. The guide PDF in the zip still needs reprinting with Edge.
+
+## 2026-12-08: debt board, forged claims under a passed-on key (#25, #26; harness only)
+
+- A claim or answer that checked out only under a key a third player passed on can no longer
+  outrank one checked under the character's own key. Before, someone could answer our key
+  request for a player with their own key, send a forged claim "from" that player numbered far
+  ahead with balance 0, and the player's real claim was refused from then on: the debt read
+  "settled" on every board that hadn't met the player first-hand. `Net.lua accept` now lets a
+  first-hand record replace a second-hand one whatever its number; claims, rebuttals and
+  disputes remember which they were (`direct`). `tools/test_netforge.lua`.
+- Broken pieces of a long net message (piece 0, zero pieces) are dropped instead of raising a
+  Lua error.
+- No protocol or fingerprint change: mixed v0.19.0 tables are fine.

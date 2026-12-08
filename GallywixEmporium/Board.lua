@@ -401,7 +401,7 @@ local function applyClaim(r)
   local revokedKey = rv and now() >= rv or nil
   local claim = { player = player, host = host, lc = lc, lh = lh, bal = bal, sig = sig, hostPk = key,
     asked = asked, mailed = mailed and mailed > 0 and mailed or nil, seen = now(), exp = r.exp, oldKey = oldKey, otherKey = otherKey,
-    revokedKey = revokedKey }
+    revokedKey = revokedKey, direct = r.direct }
   if req then
     -- what was asked for (never more than the signed balance), and whether the host's
     -- own key signed a receipt for exactly that request
@@ -412,7 +412,8 @@ local function applyClaim(r)
   if host == ns.Me() then B.Answer(claim) end
   local id = player .. "/" .. host
   local old = bdb().claims[id]
-  if old and old.lc > lc then return end
+  -- (one taken under a passed-on key never outranks one from the player's own key)
+  if old and old.lc > lc and (old.direct or not r.direct) then return end
   if old and old.lc == lc and old.bal == bal and (old.mailed or 0) == (claim.mailed or 0) and (old.asked or 0) == (asked or 0)
     and old.req == claim.req and old.acked == claim.acked then
     old.exp, old.seen = claim.exp, claim.seen -- a renewal
@@ -449,8 +450,8 @@ local function applyRebuttal(r)
       return
     end
     local old = bdb().disputes[id]
-    if old and old.lc >= lc then return end
-    bdb().disputes[id] = { lc = lc, lh = lh, bal = bal, sig = sig, pk = hk, seen = now() }
+    if old and old.lc >= lc and (old.direct or not r.direct) then return end
+    bdb().disputes[id] = { lc = lc, lh = lh, bal = bal, sig = sig, pk = hk, seen = now(), direct = r.direct }
     if not hdirect and ns.Net and ns.Net.AskKey then ns.Net.AskKey(host) end
     if player == ns.Me() then
       local c = mine()[host]
@@ -476,8 +477,8 @@ local function applyRebuttal(r)
     return
   end
   local old = bdb().rebuttals[id]
-  if old and old.lc >= lc then return end
-  bdb().rebuttals[id] = { lc = lc, lh = lh, bal = bal, sig = sig, pk = key, seen = now() }
+  if old and old.lc >= lc and (old.direct or not r.direct) then return end
+  bdb().rebuttals[id] = { lc = lc, lh = lh, bal = bal, sig = sig, pk = key, seen = now(), direct = r.direct }
   if not direct and ns.Net and ns.Net.AskKey then ns.Net.AskKey(player) end
   B.stats.rebuttals = B.stats.rebuttals + 1
   ns.Fire("BOARD_CHANGED", host)
@@ -493,7 +494,7 @@ local function gate(r)
   if r.kind:sub(1, 5) == "owed:" then
     id = r.origin .. "/" .. r.kind:sub(6)
     local old = bdb().claims[id]
-    if old and old.lc > lc then
+    if old and old.lc > lc and (old.direct or not r.direct) then
       -- an old claim against us replayed: answer it (with the player's own later
       -- signature) even though it isn't kept or passed on
       if r.kind:sub(6) == ns.Me() then applyClaim(r) end
@@ -502,7 +503,7 @@ local function gate(r)
   else
     id = r.kind:sub(6) .. "/" .. r.origin
     local old = bdb().rebuttals[id] or bdb().disputes[id]
-    if old and old.lc > lc then return false end
+    if old and old.lc > lc and (old.direct or not r.direct) then return false end
   end
 end
 
