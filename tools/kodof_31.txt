@@ -1,0 +1,14 @@
+=== Mulgore Gold, 500000 spins
+RTP              98.37%  (+/- 4.76% at 95%)
+  base ways      71.39%
+  coin pays      1.15%
+  Stampede       25.83%   1 in 201, avg 51.9x, avg 12.7 spins, 5.7 heads, 1.38 beasts turned
+hit frequency    22.82%
+capped           0   max win 3450.6x
+  win >=     1x   1 in 12
+  win >=     5x   1 in 45
+  win >=    20x   1 in 165
+  win >=   100x   1 in 628
+  win >=   500x   1 in 4273
+  win >=  1000x   1 in 17241
+  win >=  3000x   1 in 500000

@@ -1,0 +1,6 @@
+=== base (cost 1.00x), 1000 spins
+RTP              194.91%  (+/- 214.22%)  sd 34.6
+  tumbles 69.39% (ornaments 1.25%)   free spins 125.53%
+hit frequency    30.20%   free spins 1 in 333 (avg 418.4x)   max 1086.4x  capped 0
+bonus buy        avg 95.2x (+/- 12.2) -> RTP at 100x: 95.24%   max 25000.0x   avg 10.5 spins
+super buy        avg 453.3x (+/- 34.8) -> RTP at 500x: 90.66%   max 25000.0x   avg 10.6 spins

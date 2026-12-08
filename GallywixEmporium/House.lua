@@ -1,0 +1,820 @@
+-- The house: you bank the games with your own gold and seat several players.
+--
+-- Money rules (all in copper):
+--   owed      = every account's balance. That gold belongs to the players, so
+--               it is never counted as the house's bankroll.
+--   riskable  = your gold minus owed, capped by your bankroll limit if you set one.
+--   reserved  = for every spin in flight, the most it could still win
+--               (MAX_WIN x bet); the house must be able to pay all of them at once.
+--   max bet   = the largest bet whose top win the house can cover on top of
+--               everything reserved, and no more than an equal share of the
+--               bankroll per seat, so one player can't lock everyone else out.
+-- The house checks every spin against these numbers itself; what the player's
+-- client believes doesn't matter.
+local ADDON, ns = ...
+local F = ns.Fair
+local sha256 = ns.sha256
+local floor, min, max = math.floor, math.min, math.max
+
+local HH = {} -- handlers: message from a player -> house
+ns.HouseHandlers = HH
+
+local function db() return ns.db.house end
+local function money(H) return H.fakeMoney or GetMoney() end
+local function send(H, target, ...) ns.Send(target, ...) end
+
+-- Sign the account's ledger head and send it to the player (after every SYNC
+-- and BAL). The player countersigns it with PSIG; one we never get back is
+-- counted. Practice tables don't sign.
+local function signHead(H, name, a)
+  if H.practice or not a.lh or not F.CanSign() then return end
+  if a.psWait and a.psWait ~= a.lc and F.PinnedKey(name) then
+    a.unsignedP = (a.unsignedP or 0) + 1
+    ns.Log("%s didn't countersign ledger entry %d.", name, a.psWait)
+  end
+  local text = F.Statement(ns.Me(), name, a.lc, a.lh, a.balance)
+  a.stmts = a.stmts or {}
+  a.stmts[a.lc] = text
+  a.stmts[a.lc - 8] = nil
+  a.psWait = a.lc
+  send(H, name, "SIG", a.lc, F.SignHex(text))
+end
+
+local function feed(H, fmt, ...)
+  local line = fmt:format(...)
+  H.feed = H.feed or {}
+  table.insert(H.feed, 1, { t = time(), text = line })
+  while #H.feed > 60 do table.remove(H.feed) end
+  if not H.practice then ns.Fire("HOUSE_FEED", line) end
+end
+
+function ns.NewPracticeHouse(fake)
+  return { practice = true, fakeMoney = fake, accounts = {}, seats = 1, bankroll = 0, feed = {}, open = true }
+end
+
+local function isOpen(H) return H.practice or (ns.db.allowHosting and H.open) end
+
+---------------------------------------------------------------------------
+-- Accounts and limits
+---------------------------------------------------------------------------
+
+local function account(H, name, create)
+  local a = H.accounts[name]
+  if not a and create then
+    a = { name = name, balance = 0, nonce = 0, levels = {}, spins = 0, wagered = 0, won = 0,
+      deposited = 0, withdrawn = 0, created = time() }
+    H.accounts[name] = a
+  end
+  if a and not a.lh then
+    -- a new account, or one from before ledgers were chained: start at the
+    -- genesis and open with whatever balance is on the books
+    a.lh, a.lc = F.LedgerGenesis(H.practice and ns.PRACTICE_HOST or ns.Me(), name), 0
+    if a.balance ~= 0 then F.LedgerAppend(a, "open", 0, a.balance, 0) end
+  end
+  return a
+end
+
+-- An account at the real house that money can be traded against.
+function ns.HouseAccountFor(name)
+  local H = ns.db and ns.db.house
+  local a = H and name and H.accounts[name]
+  if a and (a.seated or a.balance > 0 or (H.pendingPayout and H.pendingPayout.name == name)) then return a end
+  return nil
+end
+
+function ns.HouseOwed(H)
+  H = H or db()
+  local t = 0
+  for _, a in pairs(H.accounts) do t = t + a.balance end
+  return t
+end
+
+-- Every spin in flight holds back its game's top win.
+local function reserved(H, except)
+  local t = 0
+  for _, a in pairs(H.accounts) do
+    if a ~= except and a.pending then t = t + ns.SpinTopX(a.pending.game, a.pending.opt) * a.pending.bet end
+  end
+  return t
+end
+
+function ns.HouseSeated(H)
+  H = H or db()
+  local n = 0
+  for _, a in pairs(H.accounts) do if a.seated then n = n + 1 end end
+  return n
+end
+
+function ns.HouseRiskable(H)
+  H = H or db()
+  local r = money(H) - ns.HouseOwed(H)
+  if (H.bankroll or 0) > 0 then r = min(r, H.bankroll) end
+  return max(r, 0)
+end
+
+-- Largest bet this seat may place right now on game (or the base max, at a REF_X top
+-- win). The house's own max bet caps the per-game figure.
+function ns.HouseMaxBet(H, acct, game)
+  H = H or db()
+  local X = (game and ns.Game(game).MAX_WIN_X or ns.REF_X) - 1
+  local risk = ns.HouseRiskable(H)
+  local seats = max(ns.HouseSeated(H), 1)
+  if acct and not acct.seated then seats = seats + 1 end
+  local share = floor(risk / (X * seats))
+  local room = floor((risk - reserved(H, acct)) / X)
+  local m = max(0, min(share, room))
+  local cap = H.maxBetCap or 0
+  if game and cap > 0 and cap < m then m = cap end
+  return m
+end
+
+-- The house holds less gold than it owes its players (it traded, mailed or spent
+-- it). Every seated player hears at once, and again when it is covered. A
+-- modified client could stay quiet, so this is a courtesy plus a record.
+local function checkShort(H)
+  if H.practice then return end
+  local gold, owed = money(H), ns.HouseOwed(H)
+  local short = gold < owed
+  if short == (H.short or false) then return end
+  H.short = short
+  for name, a in pairs(H.accounts) do
+    if a.seated then send(H, name, "SHORT", short and 1 or 0, owed) end
+  end
+  if short then
+    ns.Log("HOUSE SHORT: you hold %s but owe your players %s.", ns.Money(gold, true), ns.Money(owed, true))
+    ns.Print("|cffff2020Your gold (%s) is below what you owe your players (%s). They have been told.|r", ns.Money(gold), ns.Money(owed))
+    feed(H, "Short: holding %s, owing %s", ns.Money(gold), ns.Money(owed))
+  else
+    ns.Log("House covered again: %s held, %s owed.", ns.Money(gold, true), ns.Money(owed, true))
+    feed(H, "Covered again")
+  end
+end
+ns.HouseCheckShort = checkShort
+
+-- Tell seated players when their limit moved enough to matter.
+local function updateLimits(H, except)
+  checkShort(H)
+  for name, a in pairs(H.accounts) do
+    if a.seated and a ~= except then
+      local m = ns.HouseMaxBet(H, a)
+      local told = a.toldMax or 0
+      if m < told or m > told * 1.1 + 1 then
+        a.toldMax = m
+        send(H, name, "LIM", m, H.maxBetCap or 0)
+      end
+    end
+  end
+end
+
+-- The max-bet setting changed: tell every seated player now.
+function ns.HouseLimitsChanged(H)
+  H = H or db()
+  for name, acct in pairs(H.accounts) do
+    if acct.seated then
+      acct.toldMax = ns.HouseMaxBet(H, acct)
+      send(H, name, "LIM", acct.toldMax, H.maxBetCap or 0)
+    end
+  end
+end
+
+local function startChain(a)
+  a.chain = F.BuildChain(ns.CHAIN_LENGTH)
+  a.chainPos = 0
+end
+
+local function chainHead(a) return a.chain[a.chainPos] end
+
+local function changed(H)
+  if not H.practice then ns.Fire("HOUSE_CHANGED") end
+end
+
+---------------------------------------------------------------------------
+-- Seating
+---------------------------------------------------------------------------
+
+function ns.HouseSeat(name, H)
+  H = H or db()
+  if not isOpen(H) then return send(H, name, "DEC", "the house is closed") end
+  local a = account(H, name, true)
+  if not a.seated and ns.HouseSeated(H) >= (H.seats or 4) then
+    return send(H, name, "DEC", ("the table is full (%d seats)"):format(H.seats or 4))
+  end
+  if not a.chain or a.chainPos >= ns.CHAIN_LENGTH then startChain(a) end
+  local wasSeated = a.seated
+  a.seated, a.lastSeen = true, GetTime()
+  a.toldMax = ns.HouseMaxBet(H, a)
+  send(H, name, "ACC", chainHead(a), a.toldMax, a.balance, a.nonce, H.maxBetCap or 0, a.lh, a.lc)
+  if not H.practice and F.CanSign() then send(H, name, "KEY", select(2, F.MyKey())) end
+  if H.short then send(H, name, "SHORT", 1, ns.HouseOwed(H)) end
+  if not wasSeated then
+    if not H.practice then
+      ns.Log("Seated %s. Balance %s. Seed commitment %s", name, ns.Money(a.balance, true), chainHead(a))
+      ns.Print("%s sat down at your house.", ns.ShortName(name))
+    end
+    feed(H, "%s sat down", ns.ShortName(name))
+    updateLimits(H, a)
+  end
+  changed(H)
+end
+
+function ns.HouseUnseat(name, reason, H, quiet)
+  H = H or db()
+  local a = account(H, name)
+  if not a or not a.seated then return end
+  a.seated = false
+  if a.pending and not a.pending.revealed then
+    -- the seed never reached them: refund and keep the seed for next time
+    a.balance = a.balance + a.pending.cost
+    a.chainPos = a.chainPos - 1
+    a.pending = nil
+  end
+  if not quiet then send(H, name, "KICK", reason or "closed") end
+  feed(H, "%s left (%s)", ns.ShortName(name), reason or "left")
+  if not H.practice then
+    ns.Log("%s left your house (%s). You hold %s of theirs.", name, reason or "", ns.Money(a.balance, true))
+    if a.balance > 0 then
+      ns.Print("%s left your house. You still hold %s of theirs - pay it by trade or mail from the House tab.",
+        ns.ShortName(name), ns.Money(a.balance))
+    end
+  end
+  updateLimits(H)
+  changed(H)
+end
+
+function ns.SetHouseOpen(open)
+  local H = db()
+  local s = ns.db.session
+  if open and s and not s.practice and (s.seated or (s.balance or 0) > 0) then
+    -- no hosting while you play: leave that table (and cash out) first
+    ns.Print("|cffff8040You can't open your house while you play at %s's table.|r Cash out and leave it first.", ns.ShortName(s.partner))
+    changed(H)
+    return
+  end
+  H.open = open and true or false
+  ns.db.allowHosting = H.open
+  if not H.open then
+    for name, a in pairs(H.accounts) do if a.seated then ns.HouseUnseat(name, "the house closed", H) end end
+  end
+  ns.Print("Your house is %s.", H.open and "|cff40ff40open|r - players with the addon can ask for a seat" or "|cffff4040closed|r")
+  changed(H)
+end
+
+-- A spin whose seed went out but whose reveal never came back counts as lost,
+-- like walking away from a machine mid-spin. What it needs to settle is kept,
+-- so a reveal that turns up later still gets paid (lateSettle).
+local function forfeit(H, name, a)
+  local p = a.pending
+  a.unrevealed = a.unrevealed or {}
+  a.unrevealed[p.n] = { seed = p.seed, hashE = p.hashE, game = p.game, bet = p.bet, buy = p.buy, opt = p.opt,
+    cost = p.cost, levels = ns.DeepCopy(ns.LevelsFor(a, p.bet, p.game)), t = time() }
+  local keys = {}
+  for k in pairs(a.unrevealed) do keys[#keys + 1] = k end
+  table.sort(keys)
+  for i = 1, #keys - 10 do a.unrevealed[keys[i]] = nil end
+  a.nonce, a.pending = p.n, nil
+  a.spins, a.wagered = (a.spins or 0) + 1, (a.wagered or 0) + p.cost
+  F.LedgerAppend(a, "spin", p.n, p.cost, 0)
+  if not H.practice then
+    ns.Log("Spin %d by %s: no reveal came back in time, bet %s counted as lost. A late reveal is still paid.", p.n, name, ns.Money(p.cost, true))
+  end
+  if a.chainPos >= ns.CHAIN_LENGTH then
+    startChain(a)
+    send(H, name, "CHAIN", chainHead(a))
+  end
+  a.toldMax = ns.HouseMaxBet(H, a)
+  send(H, name, "SYNC", p.n, a.balance, a.toldMax, a.lh, a.lc, "lost")
+  signHead(H, name, a)
+  updateLimits(H, a)
+  changed(H)
+end
+
+-- The reveal for a spin we counted as lost finally arrived: pay what it won.
+local function lateSettle(H, name, a, n, secret)
+  local u = a.unrevealed and a.unrevealed[tonumber(n)]
+  if not u or sha256(secret) ~= u.hashE then return end
+  n = tonumber(n)
+  a.unrevealed[n] = nil
+  local G = ns.Game(u.game)
+  local res = G.Spin(F.Stream(u.seed, secret, n), u.levels, u.buy, u.opt)
+  local win = G.Payout(res.totalX, u.bet)
+  if not H.practice then
+    ns.Log("Late reveal for spin %d by %s: it won %s (%.2fx), paid now.", n, name, ns.Money(win, true), res.totalX)
+  end
+  if win > 0 then
+    a.balance, a.won = a.balance + win, (a.won or 0) + win
+    F.LedgerAppend(a, "late", 0, win, 0)
+    send(H, name, "BAL", a.balance, "late", win, a.lh, a.lc)
+    signHead(H, name, a)
+    updateLimits(H, a)
+    changed(H)
+  end
+end
+
+function HH.INV(H, name, proto, nonce, n, secret, pk, ver, fp)
+  if tonumber(proto) ~= ns.PROTOCOL then
+    return send(H, name, "DEC", ("addon version mismatch: the house runs %s - update Gallywix's slots"):format(ns.BuildName()))
+  end
+  if not H.practice and fp ~= ns.BuildPrint() then
+    ns.Print("%s asked for a seat with a different build (%s); you run %s. Turned away.", ns.ShortName(name), ns.BuildName(ver, fp), ns.BuildName())
+    return send(H, name, "DEC", ("different build: you run %s, the house runs %s. You both need the same version"):format(ns.BuildName(ver, fp), ns.BuildName()))
+  end
+  if pk and pk ~= "" and not H.practice and F.CanSign() then F.PinKey(name, pk) end
+  if not isOpen(H) then return send(H, name, "DEC", "not hosting right now") end
+  -- they hold a seat or gold of ours at their own house: no playing at each other's at once
+  local mySeat = not H.practice and ns.db.session
+  if mySeat and not mySeat.practice and mySeat.partner == name and ((mySeat.balance or 0) > 0 or mySeat.seated) then
+    return send(H, name, "DEC", "you have this player at your own house: cash them out first (you can't play at each other's houses at once)")
+  end
+  local a = account(H, name)
+  -- recovery: they computed a spin we never heard the end of
+  local resend
+  n = tonumber(n)
+  if a and a.pending then
+    local p = a.pending
+    local valid = n == p.n and secret and secret ~= "" and sha256(secret) == p.hashE
+    if p.dealt and (p.secret or valid) then
+      -- a dealt hand they lost on a reload: it stands where it was and settles now
+      p.secret = p.secret or secret
+      ns.HouseFinishDealt(H, name, a)
+    elseif valid then
+      HH.REV(H, name, n, secret)
+    elseif p.dealt then
+      -- no reveal ever came, so no card was dealt and the seed is still unseen: hand the bet back
+      if tonumber(nonce) and tonumber(nonce) < p.n then
+        a.balance, a.chainPos, a.pending = a.balance + p.cost, a.chainPos - 1, nil
+      end
+    else
+      -- the seed already went out: this spin can't be taken back. Send it again
+      -- so they can finish it; if they never do, it's forfeited (idleCheck).
+      resend = p.n
+    end
+  elseif a and n and secret and secret ~= "" then
+    lateSettle(H, name, a, n, secret)
+  end
+  if (a and (a.seated or a.balance > 0)) or H.autoSeat or H.practice then
+    ns.HouseSeat(name, H)
+    if resend and a.pending and a.pending.n == resend then
+      send(H, name, "SEED", a.pending.n, a.pending.seed, ns.HouseMaxBet(H, a))
+    end
+    return
+  end
+  if ns.HouseSeated(H) >= (H.seats or 4) then
+    return send(H, name, "DEC", ("the table is full (%d seats)"):format(H.seats or 4))
+  end
+  ns.Fire("INVITE", name)
+end
+
+---------------------------------------------------------------------------
+-- Spins
+---------------------------------------------------------------------------
+
+local function resolve(H, name, a, secret)
+  local p = a.pending
+  local n, bet = p.n, p.bet
+  if sha256(secret) ~= p.hashE then
+    ns.Log("Spin %d: %s sent a bad reveal, bet %s forfeited.", n, name, ns.Money(p.cost, true))
+    a.nonce, a.pending = n, nil
+    F.LedgerAppend(a, "spin", n, p.cost, 0)
+    send(H, name, "SYNC", n, a.balance, ns.HouseMaxBet(H, a), a.lh, a.lc, "lost")
+    signHead(H, name, a)
+    return
+  end
+  local G = ns.Game(p.game)
+  local res = G.Spin(F.Stream(p.seed, secret, n), ns.LevelsFor(a, bet, G.ID), p.buy, p.opt)
+  res.game = G.ID
+  local win = G.Payout(res.totalX, bet)
+  a.levels[ns.LevelsKey(G.ID, bet)] = res.levels
+  a.balance = a.balance + win
+  a.nonce, a.pending = n, nil
+  a.spins, a.wagered, a.won = (a.spins or 0) + 1, (a.wagered or 0) + p.cost, (a.won or 0) + win
+  F.LedgerAppend(a, "spin", n, p.cost, win)
+  if not H.practice then
+    ns.Log("Spin %d by %s (%s%s): bet %s, won %s (%.2fx). Balance %s.", n, name, G.ID, p.buy and ", bought feature" or "",
+      ns.Money(p.cost, true), ns.Money(win, true), res.totalX, ns.Money(a.balance, true))
+  end
+  if win >= p.cost * 20 then
+    feed(H, "%s won %s on %s (%.0fx)", ns.ShortName(name), ns.Money(win), ns.GAMES[G.ID].name, res.totalX)
+  end
+  if a.chainPos >= ns.CHAIN_LENGTH then
+    startChain(a)
+    send(H, name, "CHAIN", chainHead(a))
+  end
+  a.toldMax = ns.HouseMaxBet(H, a)
+  send(H, name, "SYNC", n, a.balance, a.toldMax, a.lh, a.lc)
+  signHead(H, name, a)
+  if not H.practice then ns.Fire("HOUSE_SPIN", name, res, p.cost, win) end
+  updateLimits(H, a)
+  changed(H)
+end
+
+function HH.SPIN(H, name, n, bet, hashE, game, buy, opt)
+  n, bet = tonumber(n), tonumber(bet)
+  buy = buy == "1"
+  opt = ns.CleanOpt(game, opt)
+  if not n or not bet or not hashE then return end
+  local a = account(H, name)
+  local function reject(why) send(H, name, "REJ", n, why) end
+  if not a then return reject("you have no seat here") end
+  local p = a.pending
+  if p and p.n == n and p.hashE == hashE then -- they retried; repeat ourselves
+    if p.dealt then return end                 -- a dealt hand answers their REV, never with the seed early
+    return send(H, name, "SEED", n, p.seed, a.toldMax or 0)
+  end
+  if n == a.nonce then -- already resolved, they missed the sync
+    send(H, name, "SYNC", n, a.balance, ns.HouseMaxBet(H, a), a.lh, a.lc)
+    return signHead(H, name, a)
+  end
+  if not a.seated then
+    if not isOpen(H) then return reject("the house is closed") end
+    if ns.HouseSeated(H) >= (H.seats or 4) then return reject("the table is full") end
+    ns.HouseSeat(name, H)
+  end
+  if p then return reject("a spin is still in progress") end
+  if n ~= a.nonce + 1 then return reject("out of sync, expected spin " .. (a.nonce + 1)) end
+  if not ns.IsGame(game) then return reject("unknown game") end
+  if not ns.IsBet(bet) then return reject("that isn't a stake on the table") end
+  local cost = ns.SpinCost(game, bet, buy, opt, ns.LevelsFor(a, bet, game))
+  if not cost then return reject("that game has no feature buy") end
+  if cost > a.balance then return reject("that costs more than your balance") end
+  if bet > ns.MaxBetFor(game, opt, ns.HouseMaxBet(H, a, game)) then
+    a.toldMax = ns.HouseMaxBet(H, a)
+    send(H, name, "LIM", a.toldMax, H.maxBetCap or 0)
+    return reject("the house can't cover that bet's max win right now")
+  end
+  a.chainPos = a.chainPos + 1
+  local seed = a.chain[a.chainPos]
+  a.balance = a.balance - cost
+  a.lastSeen = GetTime()
+  a.pending = { n = n, bet = bet, hashE = hashE, seed = seed, game = game, buy = buy, opt = opt, cost = cost, revealed = true, at = GetTime() }
+  if ns.GAMES[game].dealt then
+    -- dealt games: the seed stays hidden until the hand is over; the player's REV comes next
+    a.pending.dealt, a.pending.opt = true, ""
+    local early = a.earlyRev
+    a.earlyRev = nil
+    if early and early.n == n then return HH.REV(H, name, n, early.secret) end
+    return
+  end
+  a.earlyRev = nil
+  send(H, name, "SEED", n, seed, ns.HouseMaxBet(H, a))
+end
+
+-- A dealt game: show the table after the actions so far; when the hand is over,
+-- reveal the seed and settle it like any spin.
+local function deal(H, name, a)
+  local p = a.pending
+  local G = ns.Game(p.game)
+  local st = G.Play(F.Stream(p.seed, p.secret, p.n), p.opt)
+  p.at = GetTime() -- the hand now waits on the player
+  send(H, name, "DEAL", p.n, #p.opt, G.Visible(st))
+  if st.phase == "done" then
+    send(H, name, "SEED", p.n, p.seed, ns.HouseMaxBet(H, a))
+    resolve(H, name, a, p.secret)
+  end
+end
+
+function HH.REV(H, name, n, secret)
+  local a = account(H, name)
+  local p = a and a.pending
+  if a and secret and not p and a.unrevealed and a.unrevealed[tonumber(n) or -1] then
+    return lateSettle(H, name, a, n, secret)
+  end
+  if a and secret and not p and tonumber(n) == a.nonce + 1 then
+    -- a dealt hand's reveal can overtake its SPIN: keep it for when the SPIN lands
+    a.earlyRev = { n = tonumber(n), secret = secret }
+    return
+  end
+  if not (p and p.n == tonumber(n) and secret) then return end
+  if p.dealt then
+    if p.secret then return deal(H, name, a) end          -- a repeat: show the table again
+    if sha256(secret) ~= p.hashE then return resolve(H, name, a, secret) end -- a bad reveal forfeits
+    p.secret = secret
+    return deal(H, name, a)
+  end
+  resolve(H, name, a, secret)
+end
+
+-- Settle a dealt hand as it stands (the player rejoined after losing it): any hand still waiting stands.
+function ns.HouseFinishDealt(H, name, a)
+  local p = a.pending
+  send(H, name, "SEED", p.n, p.seed, ns.HouseMaxBet(H, a))
+  resolve(H, name, a, p.secret)
+end
+
+-- A dealt game's next action. Doubles and splits put down another bet.
+function HH.ACT(H, name, n, act)
+  local a = account(H, name)
+  local p = a and a.pending
+  if not (p and p.dealt and p.secret and p.n == tonumber(n)) then return end
+  local G = ns.Game(p.game)
+  local st = G.Play(F.Stream(p.seed, p.secret, p.n), p.opt)
+  act = tostring(act or "")
+  if st.phase ~= "act" or not st.legal[act] then return deal(H, name, a) end
+  local opt = G.CleanMode(p.opt .. act)
+  local cost = ns.SpinCost(p.game, p.bet, false, opt)
+  local extra = cost - p.cost
+  if extra > a.balance then return deal(H, name, a) end   -- can't cover another bet: show the table again
+  a.balance = a.balance - extra
+  p.opt, p.cost = opt, cost
+  a.lastSeen = GetTime()
+  deal(H, name, a)
+end
+
+---------------------------------------------------------------------------
+-- Money
+---------------------------------------------------------------------------
+
+function HH.CASH(H, name, amount, mode)
+  local a = account(H, name)
+  if not a then return end
+  amount = min(tonumber(amount) or a.balance, a.balance)
+  if amount <= 0 then return end
+  a.cashRequest = { amount = amount, mode = mode == "mail" and "mail" or "trade", t = time() }
+  feed(H, "%s asked for %s by %s", ns.ShortName(name), ns.Money(amount), a.cashRequest.mode)
+  ns.Fire("CASHOUT_REQUEST", name, amount, a.cashRequest.mode)
+  changed(H)
+end
+
+function HH.MAIL(H, name, amount)
+  local a = account(H, name, true)
+  amount = tonumber(amount) or 0
+  a.mailExpected = (a.mailExpected or 0) + amount
+  feed(H, "%s mailed you a %s deposit", ns.ShortName(name), ns.Money(amount))
+  if not H.practice then ns.Print("%s mailed you a %s deposit. Collect it at a mailbox.", ns.ShortName(name), ns.Money(amount)) end
+  changed(H)
+end
+
+function HH.LEAVE(H, name)
+  ns.HouseUnseat(name, "stood up", H, true)
+end
+
+function HH.PING(H, name)
+  if H.practice or not isOpen(H) or name == ns.Me() then return end
+  local games = table.concat(ns.GAME_ORDER, ",")
+  send(H, name, "HOST", max(0, (H.seats or 4) - ns.HouseSeated(H)), ns.HouseMaxBet(H, account(H, name) or { seated = false }), games, H.maxBetCap or 0)
+end
+
+function ns.HousePayout(name, amount)
+  local H = db()
+  local a = name and account(H, name)
+  if not a then return ns.Print("No account for %s.", tostring(name)) end
+  amount = min(amount or a.balance, a.balance)
+  if amount <= 0 then return ns.Print("You don't owe %s anything.", ns.ShortName(name)) end
+  if GetMoney() < amount then
+    return ns.Print("|cffff4040You don't have enough gold to pay %s.|r", ns.Money(amount))
+  end
+  H.pendingPayout = { name = name, amount = amount }
+  send(H, name, "TRI", "pay", amount) -- for a player who also hosts us: this trade is our payout
+  if ns.trade and ns.trade.partner == name then SetTradeMoney(amount) else ns.OpenTrade(name) end
+end
+
+-- A completed trade with an account holder: delta > 0 means they paid us.
+function ns.HouseTradeDone(name, delta)
+  local H = db()
+  local a = account(H, name, true)
+  if delta ~= 0 then
+    if delta > 0 then
+      a.deposited = (a.deposited or 0) + delta
+    else
+      a.withdrawn = (a.withdrawn or 0) - delta
+    end
+    local asked = delta < 0 and (a.cashRequest and "payout they asked for" or "payout the house sent unasked") or "deposit"
+    if delta < 0 then a.cashRequest = nil end
+    a.balance = max(0, a.balance + delta)
+    ns.Log("Trade with %s: %s %s. Balance %s.", name, asked,
+      ns.Money(math.abs(delta), true), ns.Money(a.balance, true))
+    ns.Print("%s %s %s. Their balance: %s", ns.ShortName(name), delta > 0 and "deposited" or "was paid",
+      ns.Money(math.abs(delta)), ns.Money(a.balance))
+    feed(H, "%s %s %s", ns.ShortName(name), delta > 0 and "deposited" or "was paid", ns.Money(math.abs(delta)))
+  end
+  H.pendingPayout = nil
+  local kind = delta >= 0 and "dep" or "pay"
+  if delta ~= 0 then F.LedgerAppend(a, kind, 0, math.abs(delta), 0) end
+  send(H, name, "BAL", a.balance, kind, math.abs(delta), a.lh, a.lc)
+  signHead(H, name, a)
+  updateLimits(H)
+  changed(H)
+end
+
+-- Gold arrived by mail from this sender (Mail.lua checked the coins landed).
+function ns.HouseMailDeposit(name, amount)
+  local H = db()
+  local a = account(H, name, true)
+  a.balance = a.balance + amount
+  a.deposited = (a.deposited or 0) + amount
+  a.mailExpected = max(0, (a.mailExpected or 0) - amount)
+  ns.Log("Mail deposit from %s: %s. Balance %s.", name, ns.Money(amount, true), ns.Money(a.balance, true))
+  feed(H, "Collected %s mailed by %s", ns.Money(amount), ns.ShortName(name))
+  F.LedgerAppend(a, "mdep", 0, amount, 0)
+  send(H, name, "BAL", a.balance, "mdep", amount, a.lh, a.lc)
+  signHead(H, name, a)
+  updateLimits(H)
+  changed(H)
+end
+
+-- We mailed this account holder their gold.
+function ns.HouseMailPaid(name, amount)
+  local H = db()
+  local a = account(H, name, true)
+  a.balance = max(0, a.balance - amount)
+  a.withdrawn = (a.withdrawn or 0) + amount
+  local asked = a.cashRequest and "they asked for it" or "sent unasked"
+  if a.cashRequest then
+    a.cashRequest.amount = a.cashRequest.amount - amount
+    if a.cashRequest.amount <= 0 then a.cashRequest = nil end
+  end
+  ns.Log("Mailed %s to %s (%s). Balance %s.", ns.Money(amount, true), name, asked, ns.Money(a.balance, true))
+  feed(H, "Mailed %s to %s", ns.Money(amount), ns.ShortName(name))
+  F.LedgerAppend(a, "mpay", 0, amount, 0)
+  send(H, name, "BAL", a.balance, "mpay", amount, a.lh, a.lc)
+  signHead(H, name, a)
+  changed(H)
+end
+
+-- A payout that already happened outside the addon's view (a trade it didn't count):
+-- book it like a trade payout, signed, so the player's client agrees.
+function ns.HouseRecordPaid(name, amount)
+  local H = db()
+  local a = name and H.accounts[name]
+  if not a then return ns.Print("No account for %s.", tostring(name)) end
+  amount = min(amount or 0, a.balance)
+  if amount <= 0 then return ns.Print("%s's balance is already 0.", ns.ShortName(name)) end
+  a.balance = a.balance - amount
+  a.withdrawn = (a.withdrawn or 0) + amount
+  a.cashRequest = nil
+  ns.Log("Recorded by hand: paid %s %s in a trade the addon didn't count. Balance %s.", name, ns.Money(amount, true), ns.Money(a.balance, true))
+  ns.Print("Recorded: %s was paid %s. Their balance: %s", ns.ShortName(name), ns.Money(amount), ns.Money(a.balance))
+  feed(H, "%s was paid %s (recorded by hand)", ns.ShortName(name), ns.Money(amount))
+  F.LedgerAppend(a, "pay", 0, amount, 0)
+  send(H, name, "BAL", a.balance, "pay", amount, a.lh, a.lc)
+  signHead(H, name, a)
+  updateLimits(H)
+  changed(H)
+end
+
+-- Forget accounts that are settled (nothing owed, not seated).
+function ns.HouseTidy()
+  local H = db()
+  for name, a in pairs(H.accounts) do
+    if not a.seated and a.balance <= 0 and not a.pending then
+      -- keep the last proof of where the account stood, to answer a debt claim later (Board.lua)
+      if a.lc and a.lh then
+        H.proofs = H.proofs or {}
+        H.proofs[name] = { lc = a.lc, lh = a.lh, balance = a.balance, psig = a.psig, t = time() }
+      end
+      H.accounts[name] = nil
+    end
+  end
+  changed(H)
+end
+
+---------------------------------------------------------------------------
+-- Routing and upkeep
+---------------------------------------------------------------------------
+
+-- The player countersigned a statement we signed.
+function HH.PSIG(H, name, lc, sig)
+  local a = account(H, name)
+  lc = tonumber(lc)
+  local text = a and lc and a.stmts and a.stmts[lc]
+  local pk = F.PinnedKey(name)
+  if not text or not pk or H.practice or not F.CanSign() then return end
+  if not F.VerifyHex(pk, text, sig) then
+    a.badPsig = (a.badPsig or 0) + 1
+    ns.Log("%s's countersignature on ledger entry %d doesn't check out.", name, lc)
+    return
+  end
+  if a.psWait == lc then a.psWait = nil end
+  a.psig = { lc = lc, text = text, sig = sig, t = time() }
+  -- deposits and payouts keep their own receipt: proof the player saw the money move
+  local L = a.ledger or {}
+  for i = #L, math.max(1, #L - 5), -1 do
+    local e = L[i]
+    if e.c == lc then
+      if e.kind ~= "spin" then
+        a.receipts = a.receipts or {}
+        table.insert(a.receipts, { lc = lc, kind = e.kind, amount = tonumber(e.a), text = text, sig = sig, t = time() })
+        while #a.receipts > 100 do table.remove(a.receipts, 1) end
+      end
+      break
+    end
+  end
+end
+
+function ns.DeliverHouse(H, sender, args, channel)
+  local h = HH[args[1]]
+  if not h then return end
+  if args[1] ~= "PING" and channel and channel ~= "WHISPER" then return end
+  h(H, sender, args[2], args[3], args[4], args[5], args[6], args[7], args[8], args[9])
+end
+
+-- Practice table glue: the pretend house also tracks the pretend deposits.
+function ns.PracticeDeposit(copper)
+  local H, s = ns.practiceHouse, ns.db.session
+  local a = account(H, ns.Me(), true)
+  H.fakeMoney = H.fakeMoney + copper
+  a.balance = a.balance + copper
+  s.balance = s.balance + copper
+  F.LedgerAppend(a, "dep", 0, copper, 0)
+  if s.lh then F.LedgerAppend(s, "dep", 0, copper, 0) end
+  s.maxBet = ns.HouseMaxBet(H, a)
+  ns.Print("Added %s of pretend gold. Balance: %s", ns.Money(copper), ns.Money(s.balance))
+  ns.Fire("SESSION_CHANGED")
+end
+
+function ns.PracticeCashout()
+  local H, s = ns.practiceHouse, ns.db.session
+  local a = account(H, ns.Me(), true)
+  ns.Print("Cashed out %s of pretend gold.", ns.Money(s.balance))
+  if s.balance > 0 then
+    F.LedgerAppend(a, "pay", 0, a.balance, 0)
+    if s.lh then F.LedgerAppend(s, "pay", 0, s.balance, 0) end
+  end
+  H.fakeMoney, a.balance, s.balance = H.fakeMoney - a.balance, 0, 0
+  s.maxBet = ns.HouseMaxBet(H, a)
+  ns.Fire("SESSION_CHANGED")
+end
+
+-- Whispers to someone offline bounce with a system message: free their seat.
+local notFound
+ns.On("SYSTEM_MESSAGE", function(msg)
+  if type(msg) ~= "string" or not ERR_CHAT_PLAYER_NOT_FOUND_S then return end
+  notFound = notFound or ("^" .. ERR_CHAT_PLAYER_NOT_FOUND_S:gsub("([%(%)%.%%%+%-%*%?%[%]%^%$])", "%%%1"):gsub("%%%%s", "(.+)") .. "$")
+  local who = msg:match(notFound)
+  if not who then return end
+  local name = ns.FullName(who)
+  local a = ns.db.house.accounts[name]
+  if a and a.seated then ns.HouseUnseat(name, "went offline", nil, true) end
+end)
+
+local lastMoneyNote = 0
+ns.On("MONEY_CHANGED", function()
+  local H = db()
+  if ns.HouseSeated(H) == 0 then return end
+  if GetMoney() < ns.HouseOwed(H) and GetTime() - lastMoneyNote > 30 then
+    lastMoneyNote = GetTime()
+    ns.Print("|cffff2020You now hold less gold than you owe your players (%s). Max bets are zero until you top up.|r",
+      ns.Money(ns.HouseOwed(H)))
+  end
+  updateLimits(H)
+  changed(H)
+end)
+
+-- Idle seats are released so their share of the bankroll goes back to the table.
+-- Spins left hanging don't hold the bankroll forever:
+--  * seed sent, no reveal: send the seed again after a minute, count the bet as lost after ten
+--  * blackjack hand with no reveal (nothing dealt yet): hand the bet back after ten
+--  * blackjack hand waiting on the player's move: it stands after ten
+ns.NUDGE_SECONDS, ns.GIVEUP_SECONDS = 60, 600
+function ns.HousePendingCheck(H)
+  local now = GetTime()
+  for name, a in pairs(H.accounts) do
+    local p = a.pending
+    if p then
+      p.at = p.at or now
+      local age = now - p.at
+      if not p.dealt then
+        if age > ns.GIVEUP_SECONDS then
+          forfeit(H, name, a)
+        elseif age > ns.NUDGE_SECONDS and a.seated and (now - (p.nudged or 0)) > ns.NUDGE_SECONDS then
+          p.nudged = now
+          send(H, name, "SEED", p.n, p.seed, ns.HouseMaxBet(H, a))
+        end
+      elseif age > ns.GIVEUP_SECONDS then
+        if p.secret then
+          if not H.practice then ns.Log("Hand %d by %s: no move for ten minutes, it stands.", p.n, name) end
+          ns.HouseFinishDealt(H, name, a)
+        else
+          a.balance, a.chainPos, a.pending = a.balance + p.cost, a.chainPos - 1, nil
+          if not H.practice then ns.Log("Hand %d by %s never started (no reveal came); bet handed back.", p.n, name) end
+          updateLimits(H)
+          changed(H)
+        end
+      end
+    end
+  end
+end
+
+local function idleCheck()
+  local H = ns.db and ns.db.house
+  if H then
+    ns.HousePendingCheck(H)
+    local limit = (H.idleMinutes or 15) * 60
+    for name, a in pairs(H.accounts) do
+      if a.seated and not a.pending and GetTime() - (a.lastSeen or 0) > limit then
+        ns.HouseUnseat(name, "idle", H)
+      end
+    end
+  end
+  C_Timer.After(60, idleCheck)
+end
+
+ns.On("LOADED", function()
+  local H = db()
+  if H.open == nil then H.open = ns.db.allowHosting end
+  -- after a reload nobody is seated until they check back in; hanging spins get a fresh clock
+  for _, a in pairs(H.accounts) do
+    a.seated = false a.toldMax = nil
+    if a.pending then a.pending.at = GetTime() end
+  end
+  C_Timer.After(60, idleCheck)
+end)

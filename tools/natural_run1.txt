@@ -1,0 +1,2 @@
+tune: shore.hot=0.08 shore.stack=0.8
+natural  42000 buys  avg 75.90x  RTP 7589.95% +/- 645.54

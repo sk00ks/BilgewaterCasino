@@ -1,0 +1,4 @@
+tune: buyHot.shore=8
+shore    42000 buys  avg 98.06x  RTP 98.06% +/- 6.57
+tune: buyHot.shore=10
+shore    42000 buys  avg 113.17x  RTP 113.17% +/- 7.32

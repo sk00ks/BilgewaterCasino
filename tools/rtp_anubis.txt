@@ -1,0 +1,6 @@
+=== base, 4000000 spins
+RTP              97.41%  (+/- 4.36%)  sd 44.5
+  clusters 59.44%   underworld 73.09% (1 in 359, avg 262.9x)   judgment 3.54% (1 in 4860, avg 172.0x)
+hit frequency    35.77%   max 10000.0x  capped 37
+buy   buy       avg 129.0x (+/- 33.1) -> RTP at 129x: 99.96%   max 10000.0x  capped 6  avg 14.6 spins
+buy2  buy       avg 200.4x (+/- 33.6) -> RTP at 200x: 100.20%   max 10000.0x  capped 6  avg 16.5 spins

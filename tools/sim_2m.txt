@@ -1,0 +1,22 @@
+spins            2000000
+RTP              95.67%  (+/- 1.68% at 95%)
+  base ways      48.73%
+  hold & spin    31.30%  (incl. H&S inside free spins)
+  free spin ways 15.64%
+hit frequency    34.00%
+hold & spin      1 in 141
+free spins       1 in 192
+nudges           1 in 233
+grand jackpots   1 in 86957
+avg H&S win      42.9x, avg kettles 8.9
+avg free spins   31.6x
+capped at 5000x  0
+max win          3372.0x
+volatility (SD)  12.1
+  win >=     1x   1 in 7
+  win >=    10x   1 in 74
+  win >=    50x   1 in 372
+  win >=   100x   1 in 1538
+  win >=   500x   1 in 26667
+  win >=  1000x   1 in 57143
+  win >=  5000x   never

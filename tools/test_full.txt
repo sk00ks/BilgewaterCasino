@@ -1,0 +1,276 @@
+1. ask for a seat
+  ok  host is asked to seat a new player
+  ok  player is seated, house has an account
+  ok  player holds the house's seed commitment
+2. deposit 50g through the trade window
+  ok  trade opened with 50g filled in
+  ok  both ledgers show 50g
+  ok  gold actually moved
+      max bet = 20s
+  ok  max bet covers a 5000x win from the house's own gold
+3. spins
+  ok  160 spins (22 kettles, 23 Spirit Wolves, 23 Blood Hoard, 23 Rainbow Catch, 23 Four Winds, 23 Hallow's Treats, 23 Most Wanted, 22 bought features), ledgers identical, final balance 49g 87s 21c
+  ok  Four Winds played plain, with Double Chance and bought (12 / 8 / 3)
+  ok  Blood Hoard bought with both picks (1 lock, 1 free)
+  ok  Rainbow Catch played in every mode, each charged its own price (base 10, lure 4, pearl 2, epic 3, shallows 2, tide 2)
+  ok  bonus buys went through both ledgers
+  ok  Gumbo Kettles has no bonus buy
+  ok  a stake that isn't on the ladder is refused
+  ok  nothing was sent for them
+  ok  every game takes every stake on the ladder
+  ok  spin options are cleaned per game
+  ok  every house seed verified
+  ok  house counted the spins
+4. house can't take a bet it can't cover
+  ok  house rejected a 50s bet over its limit
+  ok  and told the player the real limit
+5. cash out by trade
+  ok  house sees the cash-out popup
+  ok  house's trade filled with the payout
+  ok  ledgers zeroed
+  ok  player received 49g 87s 21c
+  ok  player left, seat freed
+6. a cheating house is caught
+  ok  player detected the swapped seed
+  ok  player can't keep spinning after a failed check
+7. solo practice table
+  ok  practice table opened and seated
+  ok  pretend deposit credited
+  ok  max bet from the 5000g pretend bank
+  ok  100 practice spins, seeds verified, ledgers match: 99g 6s 98c
+  ok  nothing was whispered to anyone
+  ok  pretend cash-out
+  ok  practice table closed
+  ok  real gold untouched
+8. machine animations ran
+      sounds: anticipation=16 bubble=17 candle=8 card=36 cascade=53 chomp=20 coin=192 collect=15 crack=1 drum=23 feature=9 fileid=335 freespins=37 gem_lock=33 gust=41 kettle=22 nudge=33 orb_land=16 reel_loop=192 reel_stop=2073 ricochet=20 scatter1=99 scatter2=24 scatter3=4 shoal_open=65 slam=5 spin_start=192 splash=45 thunder=5 tick=48 tumble=16 whistle=8 whoosh=182 win_big=30 win_small=131
+  ok  reels spun and stopped with sound
+  ok  playback finished
+9. every feature plays through the machine
+  ok  Double Batch (2 grids) played to the end (31.5x)
+  ok    bonus spins run the reel sound (6 spins)
+  ok    bonus columns stop with a thunk
+  ok    no cell left spinning
+  ok  Hot Sauce poured played to the end (9.4x)
+  ok    bonus spins run the reel sound (8 spins)
+  ok    bonus columns stop with a thunk
+  ok    no cell left spinning
+  ok  full column collected played to the end (10.8x)
+  ok    bonus spins run the reel sound (19 spins)
+  ok    bonus columns stop with a thunk
+  ok    no cell left spinning
+  ok  spins came round again played to the end (23.2x)
+  ok    bonus spins run the reel sound (15 spins)
+  ok    bonus columns stop with a thunk
+  ok    no cell left spinning
+  ok  Trade Prince Wheel jackpot played to the end (1000.0x)
+  ok  Trade Prince Wheel SUPER played to the end (23.4x)
+  ok    bonus spins run the reel sound (15 spins)
+  ok    bonus columns stop with a thunk
+  ok    no cell left spinning
+  ok  Gallywix wild nudge played to the end (1.3x)
+  ok  GRAND from G-R-A-N-D played to the end (1021.2x)
+  ok    bonus spins run the reel sound (31 spins)
+  ok    bonus columns stop with a thunk
+  ok    no cell left spinning
+10. Spirit Wolves plays through the machine
+  ok  cabinet switched to Spirit Wolves
+  ok  line win played to the end (0.9x)
+  ok  3 totems pay and start the hunt played to the end (33.7x)
+  ok    every free spin rolled the reels (5)
+  ok    hunt cleaned up
+  ok  3-totem retrigger played to the end (15.3x)
+  ok    every free spin rolled the reels (10)
+  ok    hunt cleaned up
+  ok  a full reel of Howling Wolves played to the end (0.0x)
+  ok  big line win played to the end (21.3x)
+  ok  bought hunt played to the end (10.5x)
+  ok    every free spin rolled the reels (5)
+  ok    hunt cleaned up
+  ok  howl (game file) and drum sounds played
+  ok  switched back to the kettles
+11. Blood Hoard plays through the machine
+  ok  cabinet switched to Blood Hoard
+  ok  Blood Hoard is deterministic
+  ok  the pick decides the bonus
+  ok  pick is remembered
+  ok  3+ Razorfen Idols, and only they, open the picked bonus
+  ok  6+ Blood Gems, and only they, start a Hoard Lock straight away
+  ok  a Hoard Lock picked from idols always starts with at least 6 gems
+  ok  Hoard Lock from 3 idols played to the end (22.9x)
+  ok    every respin rolled and gems locked (5 respins)
+  ok    hoard board cleaned up
+  ok  Hoard Lock from 6+ Blood Gems played to the end (89.1x)
+  ok    every respin rolled and gems locked (5 respins)
+  ok    hoard board cleaned up
+  ok  Hoard Lock inside free spins played to the end (18.2x)
+  ok    every free spin rolled the reels (10)
+  ok    free spins cleaned up
+  ok    every respin rolled and gems locked (5 respins)
+  ok    hoard board cleaned up
+  ok  fused BIG gem played to the end (37.8x)
+  ok    every respin rolled and gems locked (5 respins)
+  ok    hoard board cleaned up
+  ok  fused GIANT gem played to the end (29.0x)
+  ok    every respin rolled and gems locked (5 respins)
+  ok    hoard board cleaned up
+  ok  COLOSSAL gem played to the end (43.2x)
+  ok    every respin rolled and gems locked (5 respins)
+  ok    hoard board cleaned up
+  ok  Thornwheel played to the end (139.1x)
+  ok    every respin rolled and gems locked (5 respins)
+  ok    hoard board cleaned up
+  ok  full hoard GRAND played to the end (2054.0x)
+  ok    every respin rolled and gems locked (5 respins)
+  ok    hoard board cleaned up
+  ok  free spins from 3 idols played to the end (24.9x)
+  ok    every free spin rolled the reels (10)
+  ok    free spins cleaned up
+  ok  wild nudge played to the end (133.2x)
+  ok    every free spin rolled the reels (10)
+  ok    free spins cleaned up
+  ok  free spins retrigger played to the end (446.0x)
+  ok    every free spin rolled the reels (20)
+  ok    free spins cleaned up
+  ok  big line win played to the end (12.8x)
+  ok  bought Hoard Lock played to the end (31.1x)
+  ok    every respin rolled and gems locked (5 respins)
+  ok    hoard board cleaned up
+  ok  bought free spins played to the end (60.1x)
+  ok    every free spin rolled the reels (10)
+  ok    free spins cleaned up
+  ok    every respin rolled and gems locked (5 respins)
+  ok    hoard board cleaned up
+  ok  gems cracked and the Thornwheel ticked
+  ok  switched back to the kettles
+12. Rainbow Catch plays through the machine
+  ok  cabinet switched to Rainbow Catch
+  ok  Rainbow Catch is deterministic
+  ok  the mode decides the spin (a Sticky Tide buy)
+  ok  feature spins and buys cost their multiple of the bet
+  ok  spin mode is remembered
+  ok  cluster win played to the end (1.3x, lure)
+  ok  chain of super cascades played to the end (2.0x, base)
+  ok  Rainbow Pearl opens golden shoals played to the end (11.3x, pearl)
+  ok    shoals opened with sound (1 reveals)
+  ok  kelp charm multiplies played to the end (11.3x, pearl)
+  ok    shoals opened with sound (1 reveals)
+  ok  golden kelp multiplies everything played to the end (5.2x, pearl)
+  ok    shoals opened with sound (1 reveals)
+  ok  murloc net collects played to the end (1.2x, pearl)
+  ok    shoals opened with sound (1 reveals)
+  ok  Epic Pearl played to the end (397.5x, pearl)
+  ok    shoals opened with sound (1 reveals)
+  ok  Murky Shallows from 3 Fin Tokens played to the end (18.7x, lure)
+  ok    shoals opened with sound (2 reveals)
+  ok    every free spin dropped a new grid (10)
+  ok    bonus cleaned up
+  ok  Sticky Tide from 4 Fin Tokens played to the end (24.0x, lure)
+  ok    shoals opened with sound (1 reveals)
+  ok    every free spin dropped a new grid (10)
+  ok    bonus cleaned up
+  ok  Mrrgl Meter levels up played to the end (29.6x, lure)
+  ok    shoals opened with sound (3 reveals)
+  ok    every free spin dropped a new grid (15)
+  ok    bonus cleaned up
+  ok  Pearl Spins played to the end (27.8x, pearl)
+  ok    shoals opened with sound (1 reveals)
+  ok  Epic Pearl Spins played to the end (635.2x, epic)
+  ok    shoals opened with sound (1 reveals)
+  ok  Buy Murky Shallows played to the end (0.0x, shallows)
+  ok    every free spin dropped a new grid (10)
+  ok    bonus cleaned up
+  ok  Buy Sticky Tide played to the end (60.2x, tide)
+  ok    shoals opened with sound (3 reveals)
+  ok    every free spin dropped a new grid (15)
+  ok    bonus cleaned up
+  ok  cascades and bubbles sounded
+  ok  switched back to the kettles
+13. Four Winds plays through the machine
+  ok  cabinet switched to Four Winds
+  ok  Four Winds is deterministic
+  ok  a buy starts 15 free spins
+  ok  Double Chance costs 1.25x (rounded up to a whole copper), the buy 100x
+  ok  8 crowns anywhere pay (scattered, not touching), 7 don't
+  ok  Double Chance is remembered
+  ok  tumble win played to the end (2.5x, base)
+  ok  three tumbles in a row played to the end (3.0x, base)
+  ok    the orbs struck with thunder (1)
+  ok  Storm Orbs multiply a base win played to the end (14.2x, base)
+  ok    the orbs struck with thunder (1)
+  ok  free spins from 4 sigils played to the end (118.0x, base)
+  ok    the orbs struck with thunder (4)
+  ok    every free spin blew in a new grid (15)
+  ok    free spins cleaned up
+  ok  free spins retrigger played to the end (16.3x, base)
+  ok    the orbs struck with thunder (1)
+  ok    every free spin blew in a new grid (20)
+  ok    free spins cleaned up
+  ok  total multiplier x20+ played to the end (118.0x, base)
+  ok    the orbs struck with thunder (4)
+  ok    every free spin blew in a new grid (15)
+  ok    free spins cleaned up
+  ok  bought free spins played to the end (101.3x, buy)
+  ok    the orbs struck with thunder (4)
+  ok    every free spin blew in a new grid (15)
+  ok    free spins cleaned up
+  ok  tumbles and orbs sounded
+  ok  switched back to the kettles
+  ok  Most Wanted played plain and with all three buys (15 / 3 / 3 / 2)
+  ok  Hallow's Treats free spins bought at the table (4)
+14. Hallow's Treats plays through the machine
+  ok  cabinet switched to Hallow's Treats
+  ok  Hallow's Treats is deterministic
+  ok  a buy starts 10 free spins
+  ok  the buy costs 100x
+  ok  3 / 5 / 7+ pumpkins give 10 / 15 / 30 spins
+  ok  5 touching treats pay, 5 on a diagonal don't
+  ok  a x2 and a x8 candle under a cluster multiply it by x10
+  ok  tumble win played to the end (6.1x, base)
+  ok    every win was eaten (2)
+  ok  three tumbles in a row played to the end (7.1x, base)
+  ok    every win was eaten (3)
+  ok  a candle multiplies a base win played to the end (29.9x, base)
+  ok    every win was eaten (8)
+  ok    free spins cleaned up, the spots cleared
+  ok  free spins from 3+ pumpkins played to the end (29.9x, base)
+  ok    every win was eaten (8)
+  ok    free spins cleaned up, the spots cleared
+  ok  free spins retrigger played to the end (42.8x, base)
+  ok    every win was eaten (6)
+  ok    free spins cleaned up, the spots cleared
+  ok  candles x16+ in the free spins played to the end (46.4x, base)
+  ok    every win was eaten (11)
+  ok    free spins cleaned up, the spots cleared
+  ok  bought free spins played to the end (133.1x, buy)
+  ok    every win was eaten (10)
+  ok    free spins cleaned up, the spots cleared
+  ok  paytable opens
+  ok  switched back to the kettles
+15. Most Wanted plays through the machine
+  ok  cabinet switched to Most Wanted
+  ok  Most Wanted is deterministic
+  ok  buying the heist starts it
+  ok  buying the duel starts it
+  ok  buying the dead starts it
+  ok  the buys cost 80x / 200x / 400x
+  ok  3 blunderbusses (one of them wild) pay on the top line
+  ok  a duel in a win turns its reel wild and multiplies the line (x2)
+  ok  two duel reels on one line add their multipliers
+  ok  line win played to the end (0.2x, base)
+  ok  duel reel played to the end (4.3x, base)
+  ok    the duels were called out (1)
+  ok  two duel reels played to the end (28.8x, base)
+  ok    the duels were called out (2)
+  ok  a bonus from 3 symbols played to the end (5.8x, base, heist)
+  ok    the bonus cleaned up
+  ok  bought heist played to the end (16.4x, heist, heist)
+  ok    the bonus cleaned up
+  ok  bought duel played to the end (0.5x, duel, duel)
+  ok    the bonus cleaned up
+  ok  bought dead played to the end (995.4x, dead, dead)
+  ok    the Dead Man's Hand dealt its cards (10 respins)
+  ok    the bonus cleaned up
+  ok  paytable opens
+  ok  switched back to the kettles
+ALL TESTS PASSED

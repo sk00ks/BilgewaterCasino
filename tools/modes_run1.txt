@@ -1,0 +1,4 @@
+tune: boost=1.66 loadStack=0.45 loadedStack=0.45
+booster  56000 buys  avg 2.05x  RTP 82.09% +/- 37.06
+load     56000 buys  avg 12.54x  RTP 139.37% +/- 9.90
+loaded   56000 buys  avg 116.19x  RTP 145.24% +/- 5.32

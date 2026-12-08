@@ -1,0 +1,1216 @@
+-- Player side of a table, the wire protocol, and the trade helper.
+--
+-- Roles: the HOUSE (House.lua) banks the games with its own gold and can seat
+-- several players at once. A PLAYER sits at one house at a time, deposits gold
+-- by trade or mail, and spins against it.
+--
+-- Wire protocol v6 (addon messages over WHISPER, fields joined by "|").
+-- Commands are unique per direction, so one client can be a player at
+-- someone's table and run its own house at the same time.
+--   P->H INV|proto|nonce|n|e|pk|ver|fp  sit down (or come back); n/e = last reveal, for recovery;
+--        pk = the player's signing key (hex); ver/fp = addon version and build fingerprint
+--        (ns.BuildPrint): the house turns away a different build
+--   H->P KEY|pk                  the host's signing key, sent after ACC
+--   H->P SIG|lc|sig              host's signature on the account after ledger entry lc
+--        (statement: see F.Statement), sent after every SYNC and BAL
+--   P->H PSIG|lc|sig             the player countersigns the same statement when it agrees
+--   H->P ACC|head|max|bal|nonce|cap|lh|lc  seated; head = current end of the host's seed chain,
+--        lh/lc = head and length of the ledger chain (see Fair.lua)
+--   H->P DEC|reason              not seated
+--   P->H SPIN|n|bet|hashE|game|buy|opt  spin n; player commits to sha256(e); buy=1 buys the feature;
+--        opt = the bonus picked in advance (Blood Hoard: "lock" or "free")
+--   H->P SEED|n|seed|max         host reveals its next seed  (or REJ|n|reason)
+--   P->H REV|n|e                 player reveals e; both sides now compute spin n
+--   H->P SYNC|n|bal|max|lh|lc    host's ledger after spin n (and its chain head)
+--   Dealt games (Blackjack: meta.dealt) change the order so the player can't see ahead:
+--   P->H SPIN, then at once REV|n|e (no SEED comes first). The house answers
+--   H->P DEAL|n|used|table       the table after the first `used` actions (G.Visible: the hole card hidden)
+--   P->H ACT|n|a                 the player's next action (H, S, D, P); a double or split costs one more bet
+--   H->P SEED|n|seed|max         once the hand is over; the player replays every DEAL against it, then SYNC
+--   H->P CHAIN|head              new seed chain once the old one is used up
+--   H->P BAL|bal|kind|amount|lh|lc  ledger after money moved (dep, pay, mdep, mpay)
+--   H->P LIM|max                 your max bet changed
+--   H->P SHORT|1/0|owed          the house holds less gold than it owes its players (1), or covers it again (0)
+--   P->H CASH|amount|mode        pay me out (mode: trade or mail)
+--   P->H MAIL|amount             I mailed you a deposit
+--   P->H LEAVE                   standing up (the account stays open)
+--   H->P KICK|reason             your seat was closed (the account stays open)
+--   P->* PING                    any houses open? (guild / group only)
+--   H->P HOST|free|max|games     a house answering PING
+local ADDON, ns = ...
+local F = ns.Fair
+local sha256 = ns.sha256
+local floor = math.floor
+
+ns.callbacks = {}
+function ns.On(event, fn)
+  ns.callbacks[event] = ns.callbacks[event] or {}
+  table.insert(ns.callbacks[event], fn)
+end
+function ns.Fire(event, ...)
+  local list = ns.callbacks[event]
+  if not list then return end
+  for i = 1, #list do list[i](...) end
+end
+
+local function S() return ns.db and ns.db.session end
+
+-- Practice mode: a pretend house runs inside this client. Messages to it (and
+-- its replies) loop back locally after a short delay instead of being whispered,
+-- so the full protocol, seed checks and ledgers still run, but no gold moves.
+ns.PRACTICE_HOST = "Gallywix (Practice)"
+ns.playerHandlers = {}
+local playerHandlers = ns.playerHandlers
+
+local function split(msg) return { strsplit("|", msg) } end
+
+-- The practice table's pretend wire: messages arrive 0.15s later, always in the order sent
+-- (timers due at the same moment don't promise an order, so they go through one queue).
+local wire = {}
+local function wireSend(fn)
+  wire[#wire + 1] = fn
+  C_Timer.After(0.15, function()
+    local f = table.remove(wire, 1)
+    if f then f() end
+  end)
+end
+
+function ns.Send(target, ...)
+  local msg = table.concat({ ... }, "|")
+  local house = ns.practiceHouse
+  if house then
+    if target == ns.PRACTICE_HOST then
+      wireSend(function()
+        if ns.practiceHouse == house then ns.DeliverHouse(house, ns.Me(), split(msg)) end
+      end)
+      return
+    elseif target == ns.Me() then
+      wireSend(function()
+        local s = S()
+        local a = split(msg)
+        local h = playerHandlers[a[1]]
+        if s and s.practice and h then h(s, a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9]) end
+      end)
+      return
+    end
+  end
+  ns.SendRaw(msg, "WHISPER", target)
+end
+local send = ns.Send
+
+-- What a spin costs: the bet, or the feature price when it's bought.
+-- levels: the per-bet state both sides keep (a price can depend on it, like
+-- Booty Bay Boys' Extra Spin after a bonus round).
+function ns.SpinCost(game, bet, buy, opt, levels)
+  local G = ns.Game(game)
+  local meta = ns.GAMES[game]
+  if meta and meta.modes then
+    -- feature spins and bonus buys are modes: each has its own price per spin
+    return math.ceil(bet * G.BuyCost(opt, levels) - 1e-9) -- whole coppers (Double Chance is 1.25x)
+  end
+  if buy then
+    local price = G.BuyCost and G.BuyCost(opt) or G.BUY_COST
+    if not price then return nil end
+    return bet * price
+  end
+  return bet
+end
+
+-- A game's in-advance bonus pick, cleaned to a value it accepts ("" when it has none).
+function ns.CleanOpt(game, opt)
+  local meta = ns.GAMES[game]
+  if meta and meta.modes then return ns.Game(game).CleanMode(opt) end
+  if not (meta and meta.pick) then return "" end
+  return opt == "free" and "free" or "lock"
+end
+
+-- Persistent per-bet state (the Spirit Wolves meters), kept per game and bet size.
+function ns.LevelsKey(game, bet) return tostring(game or ns.GAME_ORDER[1]) .. ":" .. tostring(bet) end
+function ns.LevelsFor(acct, bet, game)
+  local key = ns.LevelsKey(game, bet)
+  acct.levels = acct.levels or {}
+  acct.levels[key] = acct.levels[key] or ns.Game(game).NewLevels()
+  return acct.levels[key]
+end
+local levelsFor = ns.LevelsFor
+
+-- Bets this player may make: the house's limit for this seat and their balance.
+-- game: which machine (its top win and stake range matter); defaults to the first game.
+function ns.AllowedBets(s, game, opt)
+  game = ns.IsGame(game) and game or ns.GAME_ORDER[1]
+  local maxBet = math.min(ns.MaxBetFor(game, opt, ns.GameMaxBet(game, s.maxBet, s.cap)), s.balance or 0)
+  local list = {}
+  local bets = ns.BET_LADDER
+  for i = 1, #bets do
+    if bets[i] <= maxBet then list[#list + 1] = bets[i] end
+  end
+  return list, maxBet
+end
+
+local function newSession(partner)
+  local s = { role = "player", partner = partner, balance = 0, nonce = 0, levels = {}, maxBet = 0,
+    verified = true, started = time(), mailSent = {} }
+  ns.db.session = s
+  return s
+end
+
+local function endSession(reason)
+  local s = S()
+  if not s then return end
+  ns.Log("Left %s's table (%s). Balance there: %s.", s.partner, reason or "", ns.Money(s.balance, true))
+  ns.db.session = nil
+  ns.Fire("SESSION_CHANGED")
+end
+
+---------------------------------------------------------------------------
+-- Joining
+---------------------------------------------------------------------------
+
+function ns.StartPractice(bankGold)
+  if S() then return ns.Print("You're already at a table. Leave it first.") end
+  ns.practiceHouse = ns.NewPracticeHouse(floor((bankGold or 5000) * 10000))
+  local s = newSession(ns.PRACTICE_HOST)
+  s.practice = true
+  ns.Print("Practice table: the house has %s of pretend gold. Deposit pretend gold and spin. No real gold moves.",
+    ns.Money(ns.practiceHouse.fakeMoney))
+  send(ns.PRACTICE_HOST, "INV", ns.PROTOCOL, 0)
+  ns.Fire("SESSION_CHANGED")
+end
+
+function ns.Invite(host)
+  host = ns.FullName(host)
+  if not host then return ns.Print("Usage: /gallywix play <name>  (or target them)") end
+  if host == ns.Me() then return ns.Print("You can't play at your own house. Try /gallywix practice.") end
+  -- no hosting while you play (owner, 2026-12-08): gold you take to another table
+  -- could leave you holding less than you owe your own players
+  local H = ns.db.house
+  local seatedHere = ns.HouseSeated(H)
+  local owed = ns.HouseOwed(H)
+  if seatedHere > 0 or owed > 0 then
+    return ns.Print("|cffff8040You're hosting:|r %s. Pay your players out and stand them up before you sit at someone else's table.",
+      owed > 0 and ("you owe your players " .. ns.Money(owed)) or (seatedHere .. " player" .. (seatedHere == 1 and " is" or "s are") .. " seated"))
+  end
+  if H.open then
+    ns.SetHouseOpen(false)
+    ns.Print("Your house is closed while you play at someone else's table.")
+  end
+  local s = S()
+  if s and s.partner ~= host then return ns.Print("You're already at %s's table. Leave it first.", ns.ShortName(s.partner)) end
+  ns.inviteTo = host
+  send(host, "INV", ns.PROTOCOL, s and s.nonce or "", "", "", F.CanSign() and select(2, F.MyKey()) or "", ns.VERSION, ns.BuildPrint())
+  ns.Print("Asked %s for a seat. They need the addon too.", ns.DisplayName(host))
+end
+
+-- After a reload or relog: sit back down where we were, and hand over the last
+-- reveal in case the host never got it.
+function ns.Resume()
+  local s = S()
+  if not s or s.practice then return end
+  local r = s.lastReveal or {}
+  ns.inviteTo = s.partner
+  send(s.partner, "INV", ns.PROTOCOL, s.nonce, r.n or "", r.e or "", F.CanSign() and select(2, F.MyKey()) or "", ns.VERSION, ns.BuildPrint())
+end
+
+function ns.FindHosts()
+  ns.hostsFound = {}
+  local sent = false
+  if IsInGuild and IsInGuild() then ns.SendRaw("PING", "GUILD") sent = true end
+  if IsInRaid and IsInRaid() then ns.SendRaw("PING", "RAID") sent = true
+  elseif GetNumGroupMembers and GetNumGroupMembers() > 0 then ns.SendRaw("PING", "PARTY") sent = true end
+  ns.Fire("HOSTS_CHANGED")
+  return sent
+end
+
+---------------------------------------------------------------------------
+-- Spinning
+---------------------------------------------------------------------------
+
+-- opt: the bonus picked in advance, for games that offer a choice (part of the commitment).
+function ns.Spin(bet, game, buy, opt)
+  local s = S()
+  if not s or not s.seated or s.pending or not s.verified then return false end
+  local c = s.cancelled
+  if c and c.n == s.nonce + 1 then
+    -- a spin we gave up on may have reached the house: finish that one first
+    s.pending, s.cancelled = c, nil
+    ns.RetrySpin()
+    return false, "your last spin is still being settled - it finishes first"
+  end
+  s.cancelled = nil
+  game = ns.IsGame(game) and game or ns.GAME_ORDER[1]
+  opt = ns.CleanOpt(game, opt)
+  local cost = ns.SpinCost(game, bet, buy, opt, levelsFor(s, bet, game))
+  if not cost then return false, "this game has no feature buy" end
+  if cost > s.balance then return false, "not enough balance for that" end
+  if not ns.IsBet(bet) then return false, "that isn't a stake on the table" end
+  if bet > ns.GameMaxBet(game, s.maxBet, s.cap) then return false, "bet too high for this house" end
+  if bet > ns.MaxBetFor(game, opt, ns.GameMaxBet(game, s.maxBet, s.cap)) then
+    return false, "those chips could win more than this house covers: lower the bet or take some chips off"
+  end
+  local secret = F.NewSecret()
+  -- commit: the seed this spin must use is the one behind the hash we hold now. Nothing the
+  -- host sends later (a new chain, a re-seat) can swap it mid-spin.
+  s.pending = { n = s.nonce + 1, bet = bet, secret = secret, hashE = sha256(secret), sent = GetTime(),
+    game = game, buy = buy and true or false, cost = cost, opt = opt, commit = s.lastHash }
+  send(s.partner, "SPIN", s.pending.n, bet, s.pending.hashE, game, buy and 1 or 0, opt)
+  if ns.GAMES[game].dealt then
+    -- the house's seed is already fixed in its chain; it deals from seed + e and shows its seed at the end
+    s.pending.dealt, s.pending.deals = true, {}
+    s.lastReveal = { n = s.pending.n, e = secret }
+    send(s.partner, "REV", s.pending.n, secret)
+  end
+  ns.Fire("SPIN_SENT", s.pending)
+  return true
+end
+
+-- A dealt game's next action (Blackjack: H, S, D or P). Returns true if it was sent.
+function ns.DealtAct(a)
+  local s = S()
+  local p = s and s.pending
+  if not p or not p.dealt or p.seed or p.acting or not p.table then return false end
+  local v = p.table
+  if not v.at or not v.legal[a] then return false end
+  local G = ns.Game(p.game)
+  local opt = G.CleanMode(p.opt .. a)
+  local cost = ns.SpinCost(p.game, p.bet, false, opt)
+  if cost > s.balance then return false, "not enough balance to put another bet down" end
+  p.opt, p.cost, p.acting = opt, cost, true
+  send(s.partner, "ACT", p.n, a)
+  ns.Fire("DEALT_ACT", p, a)
+  local n, used = p.n, #opt
+  C_Timer.After(ns.STALL_SECONDS, function() ns.CheckStall(n, used) end)
+  return true
+end
+
+-- A house that goes quiet mid-hand (maybe because the next card loses it money)
+-- can't be forced to deal, but it's noted: in the log and on its record with you.
+ns.STALL_SECONDS = 120
+function ns.CheckStall(n, used)
+  local s = S()
+  local p = s and s.pending
+  if not (p and p.n == n and p.dealt and p.acting and #p.opt == used and not p.seed) then return end
+  if p.stalled then return end
+  p.stalled = true
+  ns.Log("STALL: %s went quiet for %d seconds in the middle of hand %d.", s.partner, ns.STALL_SECONDS, n)
+  ns.Print("|cffffd040%s has gone quiet in the middle of your hand.|r It's noted on their record with you. Your last signed balance still stands.",
+    ns.ShortName(s.partner))
+  local st = not s.practice and ns.HostStat(s.partner)
+  if st then st.stalls, st.lastStall = (st.stalls or 0) + 1, time() end
+  ns.Fire("SESSION_CHANGED")
+end
+
+-- Re-send the in-flight spin if the host never answered.
+function ns.RetrySpin()
+  local s = S()
+  if s and s.pending and not s.pending.seed then
+    s.pending.sent = GetTime()
+    local p = s.pending
+    if p.dealt and p.table then return end -- cards are out: the hand waits on the player
+    send(s.partner, "SPIN", p.n, p.bet, p.hashE, p.game, p.buy and 1 or 0, p.dealt and "" or (p.opt or ""))
+    if p.dealt then send(s.partner, "REV", p.n, p.secret) end
+  end
+end
+
+function ns.CancelSpin()
+  local s = S()
+  if s and s.pending and not s.pending.seed and not s.pending.table then
+    -- the house may still have it: keep it, so a late seed (or our next click) finishes it
+    if not s.pending.dealt then s.cancelled = s.pending end
+    s.pending = nil
+    ns.Fire("SESSION_CHANGED")
+  end
+end
+
+---------------------------------------------------------------------------
+-- Messages from the house
+---------------------------------------------------------------------------
+
+-- The host's ledger chain disagrees with ours: someone's history changed.
+-- Both heads go in the log; we carry on from the host's so later entries
+-- still compare, and the fault stays on record.
+local function chainFault(s, lh, lc, what)
+  s.chainFaults = s.chainFaults or {}
+  table.insert(s.chainFaults, { t = time(), what = what, mine = s.lh, mineC = s.lc, theirs = lh, theirsC = lc })
+  ns.Print("|cffff4040Ledger history mismatch %s:|r %s's record of your account no longer matches yours. Both are in /gallywix log.",
+    what, ns.ShortName(s.partner))
+  ns.Log("LEDGER CHAIN MISMATCH %s with %s: host entry %s head %s, yours entry %s head %s.", what, s.partner,
+    tostring(lc), tostring(lh), tostring(s.lc), tostring(s.lh))
+  s.lh, s.lc = lh, lc
+  ns.Fire("LEDGER_FAULT", what)
+end
+
+-- Append the entry the host just announced (count lc), then compare heads.
+-- Old or repeated announcements are ignored; a gap means we missed some.
+local function chainStep(s, lh, lc, what, kind, ref, a, b)
+  lc = tonumber(lc)
+  if not lh or not lc or not s.lh then return end
+  if lc <= s.lc then return end
+  if lc > s.lc + 1 then return chainFault(s, lh, lc, what .. " (missed " .. (lc - s.lc - 1) .. " entries)") end
+  F.LedgerAppend(s, kind, ref, a, b)
+  if s.lh ~= lh then chainFault(s, lh, lc, what) end
+end
+
+-- What we know about a host from our own dealings: when we first played
+-- there, what we've put in, and what they've paid back.
+local function hostStat(host)
+  if not host or host == ns.PRACTICE_HOST then return nil end
+  local st = ns.db.hostStats[host]
+  if not st then
+    st = { first = time(), deposited = 0, paid = 0, payouts = 0 }
+    ns.db.hostStats[host] = st
+  end
+  return st
+end
+ns.HostStat = hostStat
+
+function playerHandlers.ACC(s, head, maxBet, balance, nonce, cap, lh, lc)
+  if not s.practice then hostStat(s.partner) end
+  s.cap = tonumber(cap) or 0
+  balance, nonce = tonumber(balance) or 0, tonumber(nonce) or 0
+  local resumed = s.seated ~= nil or s.nonce > 0 or s.balance > 0
+  local asked = ns.inviteTo == s.partner
+  -- a spin still in flight survives a re-seat: the house has taken its bet, we take it when it settles
+  local p = s.pending
+  local keep = p and p.n > nonce
+  local mine = s.balance
+  if keep then balance = balance + (p.cost or 0) end
+  if resumed and (balance ~= mine or nonce ~= s.nonce) then
+    ns.Log("%s %s: host has balance %s at spin %d, you had %s at spin %d.", asked and "Rejoined" or "Re-seated without asking by",
+      s.partner, ns.Money(balance, true), nonce, ns.Money(mine, true), s.nonce)
+    if balance ~= mine then
+      ns.Print("|cffff4040%s's ledger says %s, yours says %s (%s%s).|r Both are in /gallywix log.", ns.ShortName(s.partner),
+        ns.Money(balance), ns.Money(mine), balance > mine and "+" or "-", ns.Money(math.abs(balance - mine)))
+      local st = not s.practice and hostStat(s.partner)
+      if st and not asked then st.reseats = (st.reseats or 0) + 1 end
+    end
+  end
+  if p and not keep then
+    -- the house settled this spin while we weren't listening
+    if not p.dealt and not p.seed and p.commit and F.VerifyLink(head, p.commit) then
+      -- it counted the spin as lost before we saw the seed: reveal now so a win is paid late
+      s.lastReveal = { n = p.n, e = p.secret }
+      send(s.partner, "REV", p.n, p.secret)
+    end
+    ns.Log("Spin %d was settled by %s while you were away.", p.n, s.partner)
+  end
+  if s.lastHash and head ~= s.lastHash then
+    ns.Log("Host %s is on a new seed chain: %s", s.partner, tostring(head))
+  end
+  lc = tonumber(lc)
+  if lh and lc then
+    if not s.lh then
+      -- first time at this house (or first since ledgers were chained): start from theirs
+      s.lh, s.lc = lh, lc
+      ns.Log("Ledger chain with %s starts at entry %d: %s", s.partner, lc, lh)
+    elseif lc < s.lc or (lc == s.lc and lh ~= s.lh) then
+      chainFault(s, lh, lc, "on rejoining")
+    elseif lc > s.lc then
+      -- we were away while entries were added (a reply we never got): note it and catch up
+      ns.Log("Rejoined %s: their ledger has %d entries you didn't see. Head now %s.", s.partner, lc - s.lc, lh)
+      s.lh, s.lc = lh, lc
+    end
+  end
+  s.lastHash, s.maxBet, s.balance, s.nonce = head, tonumber(maxBet) or 0, balance, nonce
+  s.seated, s.mismatch, s.standReason = true, nil, nil
+  if not keep then s.pending = nil end
+  ns.inviteTo = nil
+  if not resumed then
+    ns.Log("Sat down at %s's house. Seed commitment %s", s.partner, tostring(head))
+    if not s.practice then ns.Print("%s seated you. Deposit gold to start spinning.", ns.ShortName(s.partner)) end
+  end
+  ns.Fire("SESSION_CHANGED")
+end
+
+function playerHandlers.DEC(s, reason)
+  ns.Print("%s didn't seat you: %s", ns.ShortName(s.partner), reason or "")
+  if s.balance <= 0 and s.nonce == 0 then endSession("not seated") return end
+  s.seated, s.standReason = false, "the house didn't seat you" .. (reason and reason ~= "" and (": " .. reason) or "")
+  ns.Fire("SESSION_CHANGED")
+end
+
+function playerHandlers.SEED(s, n, seed, maxBet)
+  n = tonumber(n)
+  local p = s.pending
+  if not p and s.cancelled and s.cancelled.n == n then
+    -- the spin we gave up on did reach the house: play it out now
+    p, s.pending, s.cancelled = s.cancelled, s.cancelled, nil
+  end
+  if not p then
+    -- the house sent this spin's seed again: our reveal never reached it
+    local r = s.lastReveal
+    if r and r.n == n and r.e then send(s.partner, "REV", n, r.e) end
+    return
+  end
+  if p.n ~= n or p.seed then return end
+  local commit = p.commit or s.lastHash
+  if not F.VerifyLink(seed, commit) then
+    s.verified = false
+    ns.Log("FAIRNESS FAILURE on spin %d with host %s: seed %s does not hash to %s", n, s.partner, tostring(seed), tostring(commit))
+    ns.Print("|cffff2020FAIRNESS CHECK FAILED. The host's seed doesn't match their commitment. Stop playing and cash out.|r")
+    ns.Fire("FAIRNESS", false)
+    return
+  end
+  s.lastHash = seed
+  p.seed = seed
+  s.lastReveal = { n = n, e = p.secret }
+  if p.dealt then
+    -- every card the house showed must be what seed + e deal for the actions at the time
+    local G = ns.Game(p.game)
+    for _, d in ipairs(p.deals or {}) do
+      local want = G.Visible(G.Play(F.Stream(seed, p.secret, n), p.opt:sub(1, d.used)))
+      if want ~= d.table then
+        s.verified = false
+        ns.Log("FAIRNESS FAILURE on hand %d with host %s: dealt %s after %d actions, seed says %s", n, s.partner, d.table, d.used, want)
+        ns.Print("|cffff2020FAIRNESS CHECK FAILED. The house dealt cards its seed doesn't give. Stop playing and cash out.|r")
+        ns.Fire("FAIRNESS", false)
+        break
+      end
+    end
+  else
+    send(s.partner, "REV", n, p.secret)
+  end
+
+  local bet = p.bet
+  local G = ns.Game(p.game)
+  local key = ns.LevelsKey(G.ID, bet)
+  local before = ns.DeepCopy(levelsFor(s, bet, G.ID))
+  local res = G.Spin(F.Stream(seed, p.secret, n), levelsFor(s, bet, G.ID), p.buy, p.opt)
+  res.game = G.ID
+  local win = G.Payout(res.totalX, bet)
+  s.levels[key] = res.levels
+  local balanceBefore = s.balance
+  s.balance = s.balance - p.cost + win
+  s.nonce, s.pending = n, nil
+  -- what's needed to undo this if the house says our reveal never arrived (SYNC "lost")
+  s.lastSpin = { n = n, cost = p.cost, win = win, key = key, before = before, dealt = p.dealt }
+  s.maxBet = tonumber(maxBet) or s.maxBet
+  -- Outcome first, then what changed, so a glance at History shows every result; the
+  -- spin number and seed (to check it by hand) come last.
+  -- WIN = a profit, HIT = paid something but less than the stake, PUSH = stake back, LOSS = nothing
+  local outcome = win > p.cost and "|cff40e040WIN|r " or win == p.cost and "|cffd0d0d0PUSH|r"
+    or win > 0 and "|cffffc040HIT|r " or "|cffff5050LOSS|r"
+  local meta = ns.GAMES[G.ID]
+  ns.Log("%s  %s: bet %s, paid %s%s|r (%.2fx). Balance %s -> %s.  Spin %d at %s%s, seed %s verified.", outcome,
+    meta and meta.name or G.ID, ns.Money(p.cost, true), ns.PayColor and ns.PayColor(win, p.cost) or "", ns.Money(win, true), p.cost > 0 and win / p.cost or 0, ns.Money(balanceBefore, true),
+    ns.Money(s.balance, true), n, s.partner, p.buy and ", bought feature" or "", seed)
+  -- everything needed to work this spin out again later (History > Spin checker)
+  if ns.RecordSpin then
+    ns.RecordSpin({ host = s.partner, practice = s.practice or nil, n = n, game = G.ID, bet = bet, cost = p.cost, buy = p.buy or nil,
+      opt = p.opt, seed = seed, secret = p.secret, commit = commit, levels = before, totalX = res.totalX, win = win,
+      from = balanceBefore, to = s.balance })
+  end
+  ns.Fire("SPIN_RESULT", res, bet, win, n)
+end
+
+-- A dealt game: the table after `used` of our actions. Kept, to be checked against the seed.
+function playerHandlers.DEAL(s, n, used, tbl)
+  n, used = tonumber(n), tonumber(used)
+  local p = s.pending
+  if not p or not p.dealt or p.n ~= n or p.seed or not used then return end
+  local v = ns.Game(p.game).ParseVisible(tbl)
+  if not v then return end
+  p.deals = p.deals or {}
+  local last = p.deals[#p.deals]
+  if last and last.used == used and last.table == tbl then
+    -- the same table again while we wait on an action: the house turned it down
+    -- (it couldn't cover the extra bet), so take the action back and ask again
+    if p.acting and used < #p.opt then
+      p.opt = p.opt:sub(1, used)
+      p.cost = ns.SpinCost(p.game, p.bet, false, p.opt)
+      p.acting = false
+      ns.Print("The house turned that down; the hand is still yours to play.")
+      ns.Fire("DEALT", p, v)
+    end
+    return -- a repeat
+  end
+  if used ~= #p.opt then return end -- an old answer
+  p.deals[#p.deals + 1] = { used = used, table = tbl }
+  p.table, p.acting = v, false
+  ns.Fire("DEALT", p, v)
+end
+
+function playerHandlers.REJ(s, n, reason)
+  if s.pending and s.pending.n == tonumber(n) then s.pending = nil end
+  ns.Print("Host rejected the spin: %s", reason or "?")
+  ns.Fire("SESSION_CHANGED")
+end
+
+local function compare(s, balance, what)
+  if balance and balance ~= s.balance then
+    s.mismatch = balance
+    ns.Print("|cffff4040Ledger mismatch %s: host says %s, you computed %s.|r", what, ns.Money(balance), ns.Money(s.balance))
+    ns.Log("Ledger mismatch %s with %s: host %s, you %s.", what, s.partner, ns.Money(balance, true), ns.Money(s.balance, true))
+  else
+    s.mismatch = nil
+  end
+end
+
+-- Remember what the host just announced, to check the signature that follows.
+-- An earlier announcement that never got its signature is counted.
+local function noteAnn(s, lc, lh, balance, kind)
+  lc = tonumber(lc)
+  if s.practice or not lc or not lh or not F.CanSign() then return end
+  if s.ann and s.ann.lc == lc then return end
+  if s.sigWait and F.PinnedKey(s.partner) then
+    s.unsigned = (s.unsigned or 0) + 1
+    if s.unsigned == 1 then
+      ns.Print("|cffffd040%s didn't sign your balance after ledger entry %d.|r Unsigned entries are counted in /gallywix log.", ns.ShortName(s.partner), s.sigWait)
+    end
+    ns.Log("%s didn't sign ledger entry %d (%d unsigned so far).", s.partner, s.sigWait, s.unsigned)
+  end
+  s.ann = { lc = lc, lh = lh, bal = tonumber(balance), kind = kind }
+  s.sigWait = lc
+end
+
+function playerHandlers.KEY(s, pk)
+  if s.practice or not F.CanSign() then return end
+  F.PinKey(s.partner, pk)
+end
+
+-- The host signed the account as it announced it. Check it, keep it as a
+-- receipt, and countersign if our own ledger says the same.
+local function checkSig(s, lc, sig, ann)
+  local pk = F.PinnedKey(s.partner)
+  if ns.db.session ~= s or not pk then return end
+  local text = F.Statement(s.partner, ns.Me(), ann.lc, ann.lh, ann.bal)
+  if not F.VerifyHex(pk, text, sig) then
+    s.sigFaults = s.sigFaults or {}
+    table.insert(s.sigFaults, { t = time(), lc = lc, sig = sig })
+    if #s.sigFaults == 1 then
+      ns.Print("|cffff4040%s's signature on your balance doesn't check out.|r It's in /gallywix log.", ns.ShortName(s.partner))
+    end
+    ns.Log("BAD SIGNATURE from %s on ledger entry %d: %s", s.partner, lc, tostring(sig))
+    return
+  end
+  s.sigWait = nil
+  s.hostSig = { lc = lc, lh = ann.lh, bal = ann.bal, sig = sig, t = time() }
+  local st = not s.practice and hostStat(s.partner)
+  if st then st.signed = (st.signed or 0) + 1 end
+  ns.Fire("HOST_SIGNED", s)
+  if ann.kind and ann.kind ~= "spin" then
+    s.receipts = s.receipts or {}
+    table.insert(s.receipts, { lc = lc, kind = ann.kind, bal = ann.bal, text = text, sig = sig, t = time() })
+    while #s.receipts > 100 do table.remove(s.receipts, 1) end
+  end
+  if s.lc == lc and s.lh == ann.lh and s.balance == ann.bal then
+    send(s.partner, "PSIG", lc, F.SignHex(text))
+  end
+end
+
+function playerHandlers.SIG(s, lc, sig)
+  if s.practice or not F.CanSign() then return end
+  lc = tonumber(lc)
+  local ann = s.ann
+  if not ann or ann.lc ~= lc then return end
+  -- checked once the reels are under way (about 20 ms of work), against the
+  -- statement as it was announced
+  F.WhenQuiet(function() checkSig(s, lc, sig, ann) end)
+end
+
+function playerHandlers.SYNC(s, n, balance, maxBet, lh, lc, lost)
+  n = tonumber(n)
+  s.maxBet = tonumber(maxBet) or s.maxBet
+  if lost == "lost" then
+    -- the house counted this spin as lost: our reveal never reached it (or it was bad)
+    local ls, p = s.lastSpin, s.pending
+    if not p and s.cancelled and s.cancelled.n == n then p, s.cancelled = s.cancelled, nil end
+    if ls and ls.n == n and n == s.nonce and not ls.lost then
+      -- we already played it out: undo our win, then send the reveal again so it's paid late
+      ls.lost = true
+      s.balance = s.balance - ls.win
+      if ls.key and ls.before then s.levels[ls.key] = ls.before end
+      chainStep(s, lh, lc, "after spin " .. n, "spin", n, ls.cost, 0)
+      ns.Log("%s says your reveal for spin %d never arrived and counted the bet as lost. Sent it again: a win is paid late.", s.partner, n)
+      local r = s.lastReveal
+      if r and r.n == n and r.e then send(s.partner, "REV", n, r.e) end
+    elseif p and p.n == n and not p.seed then
+      -- we never saw the seed, so nothing was played: the bet is gone, the reveal goes in late
+      s.balance = s.balance - p.cost
+      s.nonce, s.pending = n, nil
+      s.lastSpin = { n = n, cost = p.cost, win = 0, lost = true }
+      chainStep(s, lh, lc, "after spin " .. n, "spin", n, p.cost, 0)
+      ns.Log("%s counted spin %d as lost before you saw its seed. Sent your reveal: a win is paid late.", s.partner, n)
+      if not p.dealt then
+        s.lastReveal = { n = n, e = p.secret }
+        send(s.partner, "REV", n, p.secret)
+      end
+    end
+  end
+  if n == s.nonce then
+    local ls = s.lastSpin
+    if lost == "lost" then
+      -- already stepped above
+    elseif ls and ls.n == n then
+      chainStep(s, lh, lc, "after spin " .. n, "spin", n, ls.cost, ls.lost and 0 or ls.win)
+    elseif lh and tonumber(lc) and s.lh and tonumber(lc) > s.lc then
+      chainFault(s, lh, tonumber(lc), "after spin " .. n .. " (you never computed it)")
+    end
+    compare(s, tonumber(balance), "after spin " .. n)
+    noteAnn(s, lc, lh, balance, "spin")
+    ns.CheckAutoCashout(s)
+  end
+  ns.Fire("SESSION_CHANGED")
+end
+
+function playerHandlers.CHAIN(s, head)
+  if s.pending then
+    -- a spin or hand is under way: its seed is already pinned. A new chain now could only
+    -- be an attempt to swap it, so it's refused and noted.
+    ns.Log("Host %s tried to start a new seed chain in the middle of spin %d. Ignored.", s.partner, s.pending.n)
+    return
+  end
+  if head and #head == 64 then
+    s.lastHash = head
+    ns.Log("Host %s started a new seed chain: %s", s.partner, head)
+  end
+end
+
+-- Money moved outside a trade we saw ourselves (mail), or a trade check.
+function playerHandlers.BAL(s, balance, kind, amount, lh, lc)
+  balance, amount = tonumber(balance), tonumber(amount) or 0
+  if amount ~= 0 and (kind == "dep" or kind == "pay" or kind == "mdep" or kind == "mpay" or kind == "late") then
+    chainStep(s, lh, lc, "after " .. kind, kind, 0, amount, 0)
+  end
+  if kind == "late" then
+    s.balance = s.balance + amount
+    ns.Log("%s paid %s for a spin whose reveal reached it late. Balance %s.", s.partner, ns.Money(amount, true), ns.Money(s.balance, true))
+    ns.Print("A spin that got lost in transit was settled late: you won %s.", ns.Money(amount))
+  elseif kind == "mdep" then
+    s.balance = s.balance + amount
+    if s.mailSent[1] then table.remove(s.mailSent, 1) end
+    ns.Log("Mailed deposit of %s collected by %s. Balance %s.", ns.Money(amount, true), s.partner, ns.Money(s.balance, true))
+    ns.Print("Your mailed %s reached the house. Balance: %s", ns.Money(amount), ns.Money(s.balance))
+  elseif kind == "mpay" then
+    s.balance = math.max(0, s.balance - amount)
+    if not s.practice then ns.Fire("MAIL_PAID_TO_ME", s.partner, amount) end
+    ns.Log("%s mailed you %s. Balance %s.", s.partner, ns.Money(amount, true), ns.Money(s.balance, true))
+    ns.Print("%s mailed you %s. Check your mailbox (mail with gold can take up to an hour).", ns.ShortName(s.partner), ns.Money(amount))
+  end
+  compare(s, balance, "after " .. (kind == "mdep" and "mail deposit" or kind == "mpay" and "mail payout" or kind == "late" and "late settlement" or "trade"))
+  if amount ~= 0 then noteAnn(s, lc, lh, balance, kind) end
+  local st = not s.practice and amount ~= 0 and hostStat(s.partner)
+  if st then
+    if kind == "dep" or kind == "mdep" then st.deposited = (st.deposited or 0) + amount end
+    if kind == "pay" or kind == "mpay" then
+      st.paid, st.payouts, st.lastPaid = (st.paid or 0) + amount, (st.payouts or 0) + 1, time()
+    end
+  end
+  if s.autoCashed and s.balance < (ns.db.protect.autoCashout or 0) then s.autoCashed = nil end
+  ns.Fire("SESSION_CHANGED")
+end
+
+function playerHandlers.LIM(s, maxBet, cap)
+  s.maxBet = tonumber(maxBet) or s.maxBet
+  s.cap = tonumber(cap) or s.cap
+  ns.Fire("SESSION_CHANGED")
+end
+
+function playerHandlers.SHORT(s, flag, owed)
+  local short = flag == "1"
+  if short == (s.hostShort or false) then return end
+  s.hostShort = short
+  s.shortEvents = s.shortEvents or {}
+  table.insert(s.shortEvents, { t = time(), short = short, owed = tonumber(owed) })
+  if short then
+    ns.Print("|cffff2020Warning: %s now holds less gold than they owe their players (%s owed in total).|r Consider cashing out.",
+      ns.ShortName(s.partner), ns.Money(tonumber(owed) or 0))
+    ns.Log("HOST SHORT: %s reports holding less gold than the %s they owe their players.", s.partner, ns.Money(tonumber(owed) or 0, true))
+  else
+    ns.Print("%s covers what they owe again.", ns.ShortName(s.partner))
+    ns.Log("Host %s covers their players again.", s.partner)
+  end
+  ns.Fire("SESSION_CHANGED")
+end
+
+function playerHandlers.KICK(s, reason)
+  s.seated = false
+  s.standReason = reason == "idle" and "the house stood you up for being idle" or (reason and reason ~= "" and reason) or "the house closed your seat"
+  s.pending = nil
+  ns.Print("%s closed your seat (%s).%s", ns.ShortName(s.partner), reason or "",
+    s.balance > 0 and (" They still hold " .. ns.Money(s.balance) .. " of yours; it's in your log.") or "")
+  if s.balance <= 0 then endSession("seat closed") return end
+  -- stood up with gold there: ask for it (by mail) at once, and it goes on the debt board
+  if s.cashAsked ~= s.balance then ns.RequestCashout("mail") end
+  ns.Fire("SESSION_CHANGED")
+end
+
+function playerHandlers.HOST(_, free, maxBet, games, cap, sender)
+  ns.hostsFound = ns.hostsFound or {}
+  ns.hostsFound[sender] = { free = tonumber(free) or 0, maxBet = tonumber(maxBet) or 0, games = games or "", cap = tonumber(cap) or 0, seen = GetTime() }
+  ns.Fire("HOSTS_CHANGED")
+end
+
+---------------------------------------------------------------------------
+-- Money in and out
+---------------------------------------------------------------------------
+
+function ns.RequestDeposit(copper)
+  local s = S()
+  if not s then return end
+  if copper <= 0 then return ns.Print("Enter an amount to deposit.") end
+  if s.practice then
+    ns.PracticeDeposit(copper)
+    return
+  end
+  if copper > GetMoney() then return ns.Print("You don't have that much gold.") end
+  s.pendingDeposit = copper
+  -- say what this trade is for: if we also run a house they play at, their client can't tell otherwise
+  send(s.partner, "TRI", "dep", copper)
+  if ns.trade and ns.trade.partner == s.partner then
+    SetTradeMoney(copper)
+  else
+    ns.OpenTrade(s.partner)
+  end
+end
+
+-- Reasons to think twice before leaving more gold with this host, or nil.
+-- Only a warning: the player decides.
+function ns.DepositWarning(copper)
+  local s = S()
+  if not s or s.practice or not copper or copper <= 0 then return nil end
+  local p, st = ns.db.protect, ns.db.hostStats[s.partner]
+  local name = ns.ShortName(s.partner)
+  local total = (s.balance or 0) + copper
+  local lines = {}
+  local newHost = not st or (st.payouts or 0) == 0 or time() - (st.first or 0) < 3 * 86400
+  local limit = newHost and p.newWarnAt or p.warnAt
+  if limit and limit > 0 and total > limit then
+    lines[#lines + 1] = ("You'd have %s with %s%s."):format(ns.Money(total), name,
+      newHost and ((st and (st.payouts or 0) > 0) and ", whom you only met recently" or ", who hasn't paid you out before") or "")
+  end
+  if s.hostShort then lines[#lines + 1] = name .. " reported holding less gold than they owe their players." end
+  if s.chainFaults or s.sigFaults then lines[#lines + 1] = name .. "'s ledger or signatures didn't check out this session (see /gallywix log)." end
+  if (s.unsigned or 0) > 0 then lines[#lines + 1] = name .. " left some of your balance unsigned." end
+  local pin = ns.db.pins and ns.db.pins[s.partner]
+  if pin and pin.guidChanges then lines[#lines + 1] = name .. " is a remade character: the old one's history doesn't count." end
+  if #lines == 0 then return nil end
+  return table.concat(lines, "\n")
+end
+
+-- Deposit buttons go through here: a warning shows first, then fn(copper) on Accept.
+function ns.ConfirmDeposit(copper, fn)
+  local warn = ns.DepositWarning(copper)
+  if not warn then return fn(copper) end
+  local d = StaticPopup_Show("GALLYWIXKETTLES_DEPOSIT_WARN", warn, ns.Money(copper))
+  if d then d.data = { copper = copper, fn = fn } end
+end
+
+StaticPopupDialogs["GALLYWIXKETTLES_DEPOSIT_WARN"] = {
+  text = "|cffffd040Before you deposit:|r\n\n%s\n\nDeposit %s anyway?",
+  button1 = "Deposit",
+  button2 = "Cancel",
+  OnAccept = function(self, data) if data then data.fn(data.copper) end end,
+  timeout = 0, whileDead = true, hideOnEscape = true,
+}
+
+-- Auto cash-out: once the balance reaches the player's amount, stop autospin
+-- and ask for a mail payout (works even if the host isn't standing nearby).
+function ns.CheckAutoCashout(s)
+  local at = ns.db.protect.autoCashout or 0
+  if s.practice or at <= 0 or s.autoCashed or s.pending or (s.balance or 0) < at then return end
+  s.autoCashed = true
+  ns.Fire("AUTO_CASHOUT")
+  ns.Print("|cff40ff40Auto cash-out:|r your balance reached %s.", ns.Money(at))
+  ns.RequestCashout("mail")
+end
+
+-- A character's permanent ID, when the game shows us one (target, group, trade).
+function ns.SeeUnit(unit)
+  if not UnitGUID or not UnitIsPlayer or not UnitIsPlayer(unit) then return end
+  local name = ns.FullName(ns.UnitFull(unit))
+  local guid = UnitGUID(unit)
+  if name and guid and name ~= ns.Me() then F.PinGuid(name, guid) end
+end
+
+-- mode: "trade" (default) or "mail"
+function ns.RequestCashout(mode)
+  local s = S()
+  if not s then return end
+  if s.balance <= 0 then return ns.Print("Your balance is empty.") end
+  if s.practice then
+    ns.PracticeCashout()
+    return
+  end
+  mode = mode == "mail" and "mail" or "trade"
+  s.cashAsked = s.balance -- what we asked for; a changed balance asks again on leaving
+  -- ask for what the host has signed for; if our own ledger says otherwise, say so
+  local amount = s.balance
+  local hs = s.hostSig
+  if hs and hs.bal and hs.bal ~= s.balance and hs.lc and s.lc and hs.lc >= s.lc then
+    ns.Print("|cffff4040%s's signed ledger says %s, yours says %s.|r Asking for their %s; the difference is in /gallywix log.",
+      ns.ShortName(s.partner), ns.Money(hs.bal), ns.Money(s.balance), ns.Money(hs.bal))
+    ns.Log("Cash-out: %s signed %s at entry %d; this client's ledger says %s.", s.partner, ns.Money(hs.bal, true), hs.lc, ns.Money(s.balance, true))
+    amount = hs.bal
+  end
+  send(s.partner, "CASH", amount, mode)
+  if mode == "mail" then
+    ns.Print("Asked %s to mail you %s. Mail with gold can take up to an hour to arrive.", ns.ShortName(s.partner), ns.Money(amount))
+  else
+    ns.Print("Asked %s to pay out %s. Accept their trade when it opens.", ns.ShortName(s.partner), ns.Money(amount))
+  end
+end
+
+function ns.EndSession()
+  local s = S()
+  if not s then return end
+  if s.practice then
+    ns.practiceHouse = nil
+    endSession("practice over")
+    return
+  end
+  if s.balance > 0 then
+    ns.Print("You're leaving %s of yours with %s. Your account stays open: come back with /gallywix play %s.",
+      ns.Money(s.balance), ns.ShortName(s.partner), ns.ShortName(s.partner))
+    -- leaving with gold there always asks for it (by mail), and that goes on the debt board
+    if s.cashAsked ~= s.balance then ns.RequestCashout("mail") end
+  end
+  send(s.partner, "LEAVE")
+  endSession("you left")
+end
+
+---------------------------------------------------------------------------
+-- Routing
+---------------------------------------------------------------------------
+
+local function onAddonMessage(prefix, text, channel, sender)
+  if prefix ~= ns.PREFIX then return end
+  sender = ns.FullName(sender)
+  if sender == ns.Me() and channel ~= "WHISPER" then return end -- our own PING echoed back
+  local args = split(text)
+  local cmd = args[1]
+  if cmd == "TRI" then
+    if channel == "WHISPER" and (args[2] == "dep" or args[2] == "pay") then
+      ns.tradeIntent[sender] = { kind = args[2], amount = tonumber(args[3]) or 0, t = GetTime() }
+    end
+    return
+  end
+  if ns.NetHandlers and ns.NetHandlers[cmd] then return ns.NetDeliver(sender, text, channel) end
+  if ns.HouseHandlers[cmd] then
+    ns.DeliverHouse(ns.db.house, sender, args, channel)
+    return
+  end
+  local h = playerHandlers[cmd]
+  if not h then return end
+  if cmd == "HOST" then return h(nil, args[2], args[3], args[4], args[5], sender) end
+  local s = S()
+  if not s or s.partner ~= sender then
+    -- a host we've left still tells us about payouts: the debt board keeps track
+    if (cmd == "BAL" or cmd == "SIG") and ns.Board then return ns.Board.AwayMessage(sender, cmd, args[2], args[3], args[4], args[5], args[6]) end
+    if cmd == "DEC" and ns.SameName(ns.inviteTo, sender) then
+      ns.inviteTo = nil
+      ns.Print("%s didn't seat you: %s", ns.ShortName(sender), args[2] or "")
+      return
+    end
+    if cmd ~= "ACC" or not ns.SameName(ns.inviteTo, sender) or s then return end
+    s = newSession(sender)
+  end
+  h(s, args[2], args[3], args[4], args[5], args[6], args[7], args[8], args[9])
+end
+
+---------------------------------------------------------------------------
+-- Trade helper
+---------------------------------------------------------------------------
+
+local function unitFor(name)
+  if UnitExists("target") and ns.FullName(ns.UnitFull("target")) == name then return "target" end
+  local n = GetNumGroupMembers and GetNumGroupMembers() or 0
+  local kind = IsInRaid and IsInRaid() and "raid" or "party"
+  for i = 1, n do
+    local u = kind .. i
+    if UnitExists(u) and ns.FullName(ns.UnitFull(u)) == name then return u end
+  end
+  return nil
+end
+
+function ns.OpenTrade(name)
+  local unit = unitFor(name)
+  if unit then
+    InitiateTrade(unit)
+  else
+    ns.Print("Target %s (or group with them) and click again, or open a trade with them yourself.", ns.ShortName(name))
+  end
+end
+
+local function snapshotTrade()
+  local t = ns.trade
+  if not t then return end
+  t.playerMoney = GetPlayerTradeMoney() or 0
+  t.targetMoney = GetTargetTradeMoney() or 0
+  -- gold traded alongside items is a purchase, not a deposit or payout
+  t.items = false
+  for i = 1, 6 do
+    if (GetTradePlayerItemLink and GetTradePlayerItemLink(i)) or (GetTradeTargetItemLink and GetTradeTargetItemLink(i)) then
+      t.items = true
+      break
+    end
+  end
+end
+ns.SnapshotTrade = snapshotTrade
+
+-- A trade is with our host (we're the player), or with someone who has an
+-- account at our house (we're the house). Anything else is left alone.
+-- What a trade partner told us their next trade is for (TRI): "dep" = they're
+-- depositing at our house, "pay" = their house is paying us out.
+ns.tradeIntent = {}
+local function intentOf(partner)
+  local i = ns.tradeIntent[partner]
+  if i and GetTime() - i.t < 300 then return i.kind end
+end
+
+-- Two players who each play at the other's house: one trade could be either table's.
+-- Our own pending deposit or payout decides when we give gold; their TRI when we get it.
+local function mutualRole(t)
+  local s, H = S(), ns.db.house
+  local gave = t.playerMoney > t.targetMoney
+  if gave then
+    if H.pendingPayout and H.pendingPayout.name == t.partner then return "house" end
+    if s and s.pendingDeposit then return "player" end
+  else
+    local k = intentOf(t.partner)
+    if k == "dep" then return "house" end
+    if k == "pay" then return "player" end
+  end
+end
+
+local function onTradeShow()
+  local partner = ns.FullName(ns.UnitFull("NPC"))
+  local s = S()
+  ns.trade = nil
+  local mutual = s and not s.practice and partner == s.partner and ns.HouseAccountFor(partner)
+  if mutual then
+    local pp = ns.db.house.pendingPayout
+    ns.trade = { partner = partner, role = "mutual", playerMoney = 0, targetMoney = 0 }
+    if s.pendingDeposit then SetTradeMoney(s.pendingDeposit)
+    elseif pp and pp.name == partner then SetTradeMoney(pp.amount) end
+    ns.Fire("TRADE_SHOW", "player", partner)
+    return
+  end
+  if s and not s.practice and partner == s.partner then
+    ns.trade = { partner = partner, role = "player", playerMoney = 0, targetMoney = 0 }
+    if s.pendingDeposit then SetTradeMoney(s.pendingDeposit) end
+    ns.Fire("TRADE_SHOW", "player", partner)
+    return
+  end
+  local acct = ns.HouseAccountFor(partner)
+  if acct then
+    ns.trade = { partner = partner, role = "house", playerMoney = 0, targetMoney = 0 }
+    local pp = ns.db.house.pendingPayout
+    if pp and pp.name == partner then SetTradeMoney(pp.amount) end
+    ns.Fire("TRADE_SHOW", "house", partner)
+  end
+end
+
+local function onTradeComplete()
+  local t = ns.trade
+  if not t then return end
+  ns.trade = nil
+  if t.items then
+    ns.Log("Trade with %s had items in it: not counted as a deposit or payout.", t.partner)
+    ns.Print("That trade with %s had items in it, so it doesn't count as a deposit or payout. Trade gold on its own to move it to or from the table.",
+      ns.ShortName(t.partner))
+    return
+  end
+  if t.role == "mutual" then
+    t.role = mutualRole(t)
+    ns.tradeIntent[t.partner] = nil
+    if not t.role then
+      ns.Log("Trade with %s (you play at each other's houses): %s gave, %s received. Not counted: nothing said which table it was for.",
+        t.partner, ns.Money(t.playerMoney, true), ns.Money(t.targetMoney, true))
+      ns.Print("|cffff8040That trade with %s wasn't counted at either table:|r you play at each other's houses and it wasn't started " ..
+        "with DEPOSIT, CASH OUT or the house's PAY OUT, so there's no telling which it was for. Trade the gold back, then use those buttons.",
+        ns.ShortName(t.partner))
+      local s = S()
+      if s then s.pendingDeposit = nil end
+      return
+    end
+  end
+  if t.role == "house" then
+    ns.HouseTradeDone(t.partner, t.targetMoney - t.playerMoney)
+    return
+  end
+  local s = S()
+  if not s or s.partner ~= t.partner then return end
+  local delta = t.playerMoney - t.targetMoney
+  if delta ~= 0 then
+    s.balance = math.max(0, s.balance + delta)
+    ns.Log("Trade with %s: %s %s. Balance %s.", s.partner, delta > 0 and "deposit" or "payout",
+      ns.Money(math.abs(delta), true), ns.Money(s.balance, true))
+    ns.Print("%s %s. Balance: %s", delta > 0 and "Deposited" or "Paid out", ns.Money(math.abs(delta)), ns.Money(s.balance))
+  end
+  s.pendingDeposit = nil
+  ns.Fire("SESSION_CHANGED")
+end
+
+---------------------------------------------------------------------------
+-- Events
+---------------------------------------------------------------------------
+
+local frame = CreateFrame("Frame")
+for _, e in ipairs({ "ADDON_LOADED", "PLAYER_LOGIN", "CHAT_MSG_ADDON", "TRADE_SHOW", "TRADE_CLOSED", "TRADE_MONEY_CHANGED",
+  "TRADE_ACCEPT_UPDATE", "UI_INFO_MESSAGE", "PLAYER_MONEY", "CHAT_MSG_SYSTEM", "PLAYER_TARGET_CHANGED",
+  "GROUP_ROSTER_UPDATE", "UPDATE_MOUSEOVER_UNIT" }) do
+  frame:RegisterEvent(e)
+end
+frame:SetScript("OnEvent", function(_, event, a1, a2, a3, a4)
+  if event == "ADDON_LOADED" and a1 == ADDON then
+    ns.InitDB()
+    C_ChatInfo.RegisterAddonMessagePrefix(ns.PREFIX)
+    local s = S()
+    if s and s.practice then -- the pretend house doesn't survive a reload
+      ns.db.session, s = nil, nil
+    end
+    local cut = s and ((s.pending and not s.pending.dealt and s.pending) or s.cancelled)
+    if cut then
+      -- a spin the reload cut off: its reveal goes with our rejoin, so the house can settle it
+      s.lastReveal = { n = cut.n, e = cut.secret }
+      s.cancelled = nil
+    end
+    if s then s.pending = nil s.seated = nil end
+    ns.Fire("LOADED")
+  elseif event == "PLAYER_LOGIN" then
+    -- Before v0.15.4 the addon's folder was GallywixKettles. If that old copy is still
+    -- installed, both load and share the same saved data: switch the old one off.
+    local isLoaded = (C_AddOns and C_AddOns.IsAddOnLoaded) or IsAddOnLoaded
+    local disable = (C_AddOns and C_AddOns.DisableAddOn) or DisableAddOn
+    if isLoaded and ADDON ~= "GallywixKettles" and isLoaded("GallywixKettles") then
+      if disable then pcall(disable, "GallywixKettles") end
+      ns.Print("|cffff4040An old copy (the GallywixKettles folder) is still installed.|r It's switched off now: delete that folder from Interface\\AddOns and type /reload.")
+    end
+    C_Timer.After(5, ns.Resume)
+    ns.Fire("LOGIN")
+  elseif event == "CHAT_MSG_ADDON" then
+    onAddonMessage(a1, a2, a3, a4)
+  elseif event == "TRADE_SHOW" then
+    ns.SeeUnit("NPC")
+    onTradeShow()
+  elseif event == "PLAYER_TARGET_CHANGED" then
+    ns.SeeUnit("target")
+  elseif event == "UPDATE_MOUSEOVER_UNIT" then
+    ns.SeeUnit("mouseover")
+  elseif event == "GROUP_ROSTER_UPDATE" then
+    local raid = IsInRaid and IsInRaid()
+    for i = 1, (GetNumGroupMembers and GetNumGroupMembers() or 0) do ns.SeeUnit((raid and "raid" or "party") .. i) end
+  elseif event == "TRADE_MONEY_CHANGED" or event == "TRADE_ACCEPT_UPDATE" then
+    snapshotTrade()
+  elseif event == "UI_INFO_MESSAGE" then
+    local msg = type(a1) == "string" and a1 or a2
+    if msg == ERR_TRADE_COMPLETE then onTradeComplete() end
+  elseif event == "TRADE_CLOSED" then
+    ns.Fire("TRADE_CLOSED")
+    -- The "trade complete" message can arrive just after the window closes.
+    C_Timer.After(2, function() if ns.trade then ns.trade = nil end end)
+  elseif event == "PLAYER_MONEY" then
+    ns.Fire("MONEY_CHANGED")
+  elseif event == "CHAT_MSG_SYSTEM" then
+    ns.Fire("SYSTEM_MESSAGE", a1)
+  end
+end)
+
+---------------------------------------------------------------------------
+-- Slash commands
+---------------------------------------------------------------------------
+
+-- /gallywix is the main command; /casino is a short alias. /kettle and /kettles still work
+-- for anyone used to the old name.
+SLASH_GALLYWIXKETTLES1, SLASH_GALLYWIXKETTLES2 = "/gallywix", "/casino"
+SLASH_GALLYWIXKETTLES3, SLASH_GALLYWIXKETTLES4 = "/kettle", "/kettles"
+SlashCmdList.GALLYWIXKETTLES = function(input)
+  local cmd, rest = (input or ""):match("^%s*(%S*)%s*(.-)%s*$")
+  cmd = cmd:lower()
+  if cmd == "icons" then
+    -- which symbols fall back from their first-choice icon on this client
+    if not GetFileIDFromPath then return ns.Print("This client can't check icon files.") end
+    local function has(p) return GetFileIDFromPath(p) or GetFileIDFromPath(p .. ".blp") end
+    local short, none, total = {}, {}, 0
+    for _, id in ipairs(ns.GAME_ORDER) do
+      local G = ns.GAMES[id].engine
+      for _, t in ipairs({ G.Symbols, G.BonusSyms, G.JudgeSyms }) do
+        for _, s in pairs(t or {}) do
+          local list = type(s) == "table" and s.icons
+          if list then
+            total = total + 1
+            if not has(list[1]) then
+              local alt
+              for i = 2, #list do if has(list[i]) then alt = list[i] break end end
+              local line = ("%s %s: %s -> %s"):format(id, s.name or "?", (list[1]:gsub("^.*\\", "")), alt and (alt:gsub("^.*\\", "")) or "NONE")
+              if alt then short[#short + 1] = line else none[#none + 1] = line end
+            end
+          end
+        end
+      end
+    end
+    ns.Print(("Icons: %d symbols, %d use a fallback, %d have none."):format(total, #short, #none))
+    for _, l in ipairs(none) do ns.Print("|cffff4040" .. l .. "|r") end
+    for _, l in ipairs(short) do ns.Print(l) end
+    return
+  end
+  if cmd == "sigmem" then
+    -- how much memory signing really keeps, and what one sign / verify costs
+    if not F.CanSign() then return ns.Print("Signing isn't loaded (a full client restart loads it).") end
+    local function mem() collectgarbage("collect") UpdateAddOnMemoryUsage() return GetAddOnMemoryUsage(ADDON) end
+    local before = mem()
+    local t0 = debugprofilestop()
+    local _, pk = F.MyKey()
+    local sig = F.SignHex("GALLYWIX-SIGMEM")
+    local t1 = debugprofilestop()
+    local ok = F.VerifyHex(pk, "GALLYWIX-SIGMEM", sig)
+    local t2 = debugprofilestop()
+    local k0 = collectgarbage("count")
+    for _ = 1, 5 do F.VerifyHex(pk, "GALLYWIX-SIGMEM", sig) end
+    local garbage = (collectgarbage("count") - k0) / 5
+    local after = mem()
+    ns.Print("Signing memory: addon %.0f KB kept after a full collect (was %.0f). Sign %.1f ms, verify %.1f ms (%s), %.0f KB garbage per verify.",
+      after, before, t1 - t0, t2 - t1, ok and "ok" or "FAILED", garbage)
+    return
+  end
+  if cmd == "play" or cmd == "join" then
+    local name = rest ~= "" and rest or (UnitIsPlayer("target") and ns.UnitFull("target"))
+    ns.Invite(name)
+  elseif cmd == "practice" or cmd == "test" then
+    ns.StartPractice(tonumber(rest))
+    ns.Fire("TOGGLE_UI", true)
+  elseif cmd == "leave" or cmd == "end" then
+    ns.EndSession()
+  elseif cmd == "house" or cmd == "host" then
+    if rest == "open" or rest == "on" then ns.SetHouseOpen(true)
+    elseif rest == "close" or rest == "off" then ns.SetHouseOpen(false)
+    elseif rest:match("^paid%s") then
+      -- /gallywix house paid <name> <copper>: a payout that already happened in a trade
+      -- the addon didn't count (before v0.18.4, between players hosting each other)
+      local name, amt = rest:match("^paid%s+(.-)%s+(%d+)$")
+      if name then ns.HouseRecordPaid(ns.FullName(name), tonumber(amt))
+      else ns.Print("Usage: /gallywix house paid <name> <amount in copper>  (10000 = 1g)") end
+    else ns.Fire("TOGGLE_MENU", "house") end
+  elseif cmd == "payout" then
+    -- names can be two words ("First Last"): the amount, if any, is the trailing number
+    local name, amt = rest:match("^(.-)%s+(%d+)$")
+    if not name then name, amt = rest:match("^(.-)%s*$"), "" end
+    if name == "" then name = nil end
+    if name then ns.HousePayout(ns.FullName(name), tonumber(amt)) else ns.Fire("TOGGLE_MENU", "house") end
+  elseif cmd == "voices" then
+    ns.db.noVoice = rest:lower() == "off"
+    ns.Print("Voice lines are %s.", ns.db.noVoice and "off" or "on")
+  elseif cmd == "version" or cmd == "ver" then
+    ns.Print("Gallywix's slots %s, protocol %d. Players and houses need the same build to sit together.", ns.BuildName(), ns.PROTOCOL)
+  elseif cmd == "bug" or cmd == "report" then
+    ns.ShowBugReport(rest)
+  elseif cmd == "stats" then
+    ns.Fire("TOGGLE_MENU", "stats", true)
+  elseif cmd == "safe" or cmd == "trust" then
+    ns.Fire("TOGGLE_MENU", "trust", true)
+  elseif cmd == "verify" or cmd == "check" then
+    ns.VerifyCommand(rest)
+  elseif cmd == "log" then
+    local h = ns.db.history
+    for i = math.max(1, #h - 15), #h do DEFAULT_CHAT_FRAME:AddMessage(h[i]) end
+  elseif cmd == "menu" or cmd == "games" then
+    ns.Fire("TOGGLE_MENU", cmd == "games" and "games" or nil)
+  elseif cmd == "" or cmd == "show" then
+    ns.Fire("TOGGLE_UI")
+  else
+    ns.Print("/gallywix - the machine  |  /gallywix menu - games, tables, your house, history and settings")
+    ns.Print("/gallywix play <name> - sit at someone's house  |  /gallywix practice [house gold] - pretend gold  |  /gallywix leave")
+    ns.Print("/gallywix house open|close - run your own house  |  /gallywix payout <name> [copper]  |  /gallywix voices on/off  |  /gallywix log  |  /gallywix verify [n] - re-check a spin  |  /gallywix stats  |  /gallywix safe")
+    ns.Print("/gallywix bug [what happened] - a report to copy for the house owner  |  /gallywix version")
+  end
+end

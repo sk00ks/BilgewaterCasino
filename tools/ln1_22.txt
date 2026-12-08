@@ -1,0 +1,6 @@
+=== Lunar Fortunes, 300000 spins
+RTP              95.74%  (+/- 3.70% at 95%)  sd 10.3
+  base ways      49.78%
+  jackpots       14.08%  (1 in 130; mini 1595 minor 583 major 126 grand 10)
+  free spins     32.62%  (1 in 295, avg 96.3x, avg 12.2 spins, retriggers 222)
+hit frequency    20.75%   max 1194.5x  capped 0

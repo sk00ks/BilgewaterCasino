@@ -1,0 +1,351 @@
+local ADDON, ns = ...
+
+ns.PREFIX = "GWKETTLE"
+ns.PROTOCOL = 7
+
+-- Games. Each engine calls ns.RegisterGame(engine, meta) when it loads; the
+-- game-select window lists them in this order.
+ns.GAME_ORDER, ns.GAMES = {}, {}
+function ns.RegisterGame(engine, meta)
+  meta.id, meta.engine = engine.ID, engine
+  if not ns.GAMES[engine.ID] then ns.GAME_ORDER[#ns.GAME_ORDER + 1] = engine.ID end
+  ns.GAMES[engine.ID] = meta
+end
+function ns.Game(id)
+  local g = ns.GAMES[id] or ns.GAMES[ns.GAME_ORDER[1]]
+  return g.engine
+end
+function ns.IsGame(id) return id ~= nil and ns.GAMES[id] ~= nil end
+-- A full copy of a table (game levels), so a spin can be undone or replayed later.
+function ns.DeepCopy(t)
+  if type(t) ~= "table" then return t end
+  local c = {}
+  for k, v in pairs(t) do c[k] = ns.DeepCopy(v) end
+  return c
+end
+-- The biggest win any game can pay, as a multiple of the bet. The house sizes
+-- max bets from this so it can always cover every seat hitting it at once.
+function ns.MaxWinX()
+  local m = 0
+  for _, g in pairs(ns.GAMES) do m = math.max(m, g.engine.MAX_WIN_X or 0) end
+  return m
+end
+ns.CHAIN_LENGTH = 200
+
+-- Build identity. Two clients only agree on a spin when every game's math is the
+-- same, so a seat needs the same build fingerprint, not just the same protocol.
+do
+  local meta = (C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata
+  ns.VERSION = meta and meta(ADDON, "Version") or "dev"
+end
+local COSMETIC = { Symbols = true, BonusSyms = true, JudgeSyms = true }
+-- 8 hex digits over every game's strips, pays and tuning (icons and names left out).
+-- Lobby.lua takes it once at load, before any spin can touch an engine.
+function ns.BuildPrint()
+  if ns.buildPrint then return ns.buildPrint end
+  local buf, seen = { "p", tostring(ns.PROTOCOL) }, {}
+  local function walk(v, depth)
+    local t = type(v)
+    if t == "number" then buf[#buf + 1] = ("%.12g"):format(v)
+    elseif t == "string" then buf[#buf + 1] = "'" .. v
+    elseif t == "boolean" then buf[#buf + 1] = v and "T" or "F"
+    elseif t == "table" then
+      if seen[v] or depth > 8 or v == ns then buf[#buf + 1] = "@" return end
+      seen[v] = true
+      local keys = {}
+      for k, x in pairs(v) do
+        local tk, tx = type(k), type(x)
+        if (tk == "string" or tk == "number") and not COSMETIC[k] and tx ~= "function" and tx ~= "userdata" then keys[#keys + 1] = k end
+      end
+      table.sort(keys, function(a, b)
+        local ta, tb = type(a), type(b)
+        if ta ~= tb then return ta < tb end
+        return a < b
+      end)
+      buf[#buf + 1] = "{"
+      for _, k in ipairs(keys) do
+        buf[#buf + 1] = tostring(k) .. "="
+        walk(v[k], depth + 1)
+      end
+      buf[#buf + 1] = "}"
+    end
+  end
+  for _, id in ipairs(ns.GAME_ORDER) do
+    buf[#buf + 1] = id
+    walk(ns.GAMES[id].engine, 0)
+  end
+  local s = table.concat(buf, ",")
+  local h1, h2 = 5381, 7
+  local byte = string.byte
+  for i = 1, #s, 64 do
+    local bytes = { byte(s, i, i + 63) }
+    for j = 1, #bytes do
+      local b = bytes[j]
+      h1 = (h1 * 33 + b) % 4294967296
+      h2 = (h2 * 31 + b + h1 % 251) % 4294967296
+    end
+  end
+  local x = (h1 + h2 * 2654435761) % 4294967296
+  ns.buildPrint = ("%04x%04x"):format(math.floor(x / 65536), x % 65536)
+  ns.buildBytes = #s
+  return ns.buildPrint
+end
+-- "v0.13.0 (1a2b3c4d)"
+function ns.BuildName(ver, fp) return ("v%s (%s)"):format(ver or ns.VERSION, fp or ns.BuildPrint()) end
+
+ns.BET_LADDER = {
+  1, 2, 5, 10, 20, 50,                       -- copper
+  100, 200, 500, 1000, 2000, 5000,           -- silver
+  10000, 20000, 50000, 100000, 200000, 500000, 1000000, -- gold
+}
+
+-- Every game takes every stake on the ladder; what a seat may actually bet is
+-- set by the house: its own max bet (if it set one) and what its bankroll covers.
+function ns.GameBets() return ns.BET_LADDER end
+function ns.IsBet(bet)
+  for i = 1, #ns.BET_LADDER do if ns.BET_LADDER[i] == bet then return true end end
+  return false
+end
+-- The house's max-bet setting: 0 = automatic (bankroll only), or a cap in copper.
+ns.MAXBET_STEPS = { 0, 100, 500, 1000, 5000, 10000, 50000, 100000, 500000, 1000000 }
+
+-- Houses report one "base" max bet per seat: the biggest bet whose REF_X win
+-- they could cover. A game with a bigger (or smaller) top win scales it.
+ns.REF_X = 5000
+function ns.GameMaxFromBase(game, base)
+  local X = ns.Game(game).MAX_WIN_X or ns.REF_X
+  return math.floor((base or 0) * (ns.REF_X - 1) / (X - 1))
+end
+-- Largest bet on a game: what the bankroll covers (base), never above the house's cap.
+function ns.GameMaxBet(game, base, cap)
+  local m = ns.GameMaxFromBase(game, base)
+  if cap and cap > 0 and cap < m then m = cap end
+  return m
+end
+
+-- The most one spin with this option can pay, x the bet. Only roulette's chips
+-- change it; every other game pays at most its MAX_WIN_X.
+function ns.SpinTopX(game, opt)
+  local G = ns.Game(game)
+  if G.MaxWinX then return G.MaxWinX(opt) end
+  return G.MAX_WIN_X or ns.REF_X
+end
+-- The biggest bet allowed with this option under a game max bet: no more than the
+-- max bet, and no more than the max bet's top win in total (several roulette chips).
+function ns.MaxBetFor(game, opt, gameMax)
+  local X, top = ns.Game(game).MAX_WIN_X or ns.REF_X, ns.SpinTopX(game, opt)
+  if top > X then return math.floor(gameMax * X / top) end
+  return gameMax
+end
+-- The most one spin can pay back (stake included): a game's top win at a bet.
+function ns.MaxPayout(game, bet)
+  return math.floor((bet or 0) * (ns.Game(game).MAX_WIN_X or 0))
+end
+-- The biggest single payout anywhere at a house (base max bet, cap): the game
+-- whose max bet times its top win is largest. Returns payout, game id, that bet.
+function ns.HouseTopPayout(base, cap)
+  local best, bestGame, bestBet = 0, nil, 0
+  for _, id in ipairs(ns.GAME_ORDER) do
+    local b = ns.GameMaxBet(id, base, cap)
+    local p = ns.MaxPayout(id, b)
+    if p > best then best, bestGame, bestBet = p, id, b end
+  end
+  return best, bestGame, bestBet
+end
+-- "12,500g" for big sums (silver and copper dropped), full coins below 1g.
+function ns.ShortGold(copper)
+  copper = math.floor(copper or 0)
+  if copper < 10000 then return ns.Money(copper, true) end
+  local s = tostring(math.floor(copper / 10000))
+  local out = s:reverse():gsub("(%d%d%d)", "%1,"):reverse():gsub("^,", "")
+  return out .. "g"
+end
+
+local floor = math.floor
+
+function ns.Print(msg, ...)
+  if select("#", ...) > 0 then msg = msg:format(...) end
+  DEFAULT_CHAT_FRAME:AddMessage("|cffffb000Emporium:|r " .. msg)
+end
+
+-- "1g 20s 5c" with WoW coin colours.
+function ns.Money(copper, plain)
+  copper = floor(copper or 0)
+  local neg = copper < 0
+  if neg then copper = -copper end
+  local g, s, c = floor(copper / 10000), floor(copper / 100) % 100, copper % 100
+  local parts = {}
+  if plain then
+    if g > 0 then parts[#parts + 1] = g .. "g" end
+    if s > 0 then parts[#parts + 1] = s .. "s" end
+    if c > 0 or #parts == 0 then parts[#parts + 1] = c .. "c" end
+  else
+    if g > 0 then parts[#parts + 1] = "|cffffd700" .. g .. "g|r" end
+    if s > 0 then parts[#parts + 1] = "|cffc7c7cf" .. s .. "s|r" end
+    if c > 0 or #parts == 0 then parts[#parts + 1] = "|cffeda55f" .. c .. "c|r" end
+  end
+  return (neg and "-" or "") .. table.concat(parts, " ")
+end
+
+-- Tidy a typed or pasted character name into { name, realm }.
+-- WoW: Forever names are a first and last name ("Grizzle Gearbolt"), so a single
+-- space inside the name is real and kept. Anything else that sneaks in is
+-- dropped: colour codes and player links (pasted from chat), [brackets],
+-- extra or edge whitespace, and a dangling "-" with no realm after it.
+-- Each word starts with a capital, as the client stores names; replies to an
+-- invite are matched without regard to case (ns.SameName). Returns nil when nothing usable is left.
+local function capWord(w)
+  return w:sub(1, 1):upper() .. w:sub(2)
+end
+
+-- the realm name the client gives us; WoW: Forever has none (""), and there a
+-- character is "First Surname" instead of "Name-Realm"
+local function myRealm()
+  return GetNormalizedRealmName and GetNormalizedRealmName() or (GetRealmName and GetRealmName() or ""):gsub("%s", "")
+end
+ns.MyRealm = myRealm
+
+function ns.CleanName(raw)
+  if type(raw) ~= "string" then return nil end
+  local s = raw:match("|Hplayer:([^|:]+)") or raw -- a pasted player link: its target
+  s = s:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|H.-|h", ""):gsub("|h", "")
+  s = s:gsub("[%[%]]", ""):gsub("%s+", " ")
+  local name, realm = s, nil
+  local dash = s:find("-", 1, true)
+  if dash then name, realm = s:sub(1, dash - 1), s:sub(dash + 1) end
+  name = name:match("^%s*(.-)%s*$")
+  realm = realm and realm:gsub("[%s%-]", "") or ""
+  local mine = myRealm()
+  if mine == "" then
+    -- no realms: what follows a "-" is a surname ("Grizzle-Gearbolt"), or nothing
+    if realm ~= "" and not name:find(" ", 1, true) and realm:find("^%a+$") then name = name .. " " .. realm end
+    realm = ""
+  end
+  name = name:gsub("%S+", capWord)
+  if name == "" then return nil end
+  if realm == "" or realm:lower() == mine:lower() then realm = mine end
+  return name, realm
+end
+
+-- Always "Name-Realm" so cross-realm comparisons are stable ("First Surname"
+-- on a client with no realm name).
+function ns.FullName(name)
+  local n, realm = ns.CleanName(name)
+  if not n then return nil end
+  return realm ~= "" and (n .. "-" .. realm) or n
+end
+
+-- Who to address a whisper or mail to: the bare name for someone on our own
+-- realm (every client takes that), Name-Realm only for another realm. Never
+-- a name with a dangling "-".
+function ns.WhisperTarget(full)
+  local n, realm = ns.CleanName(full)
+  if not n then return full end
+  if realm == myRealm() then return n end
+  return n .. "-" .. realm
+end
+
+-- Two names for the same character, whatever the case.
+function ns.SameName(a, b)
+  return a ~= nil and b ~= nil and a:lower() == b:lower()
+end
+
+function ns.ShortName(full)
+  if full and myRealm() == "" then return (full:gsub("%-$", "")) end
+  return Ambiguate and Ambiguate(full, "short") or (full and full:match("^[^-]+")) or full
+end
+
+-- Short name on our own realm, Name-Realm otherwise: what chat would show.
+function ns.DisplayName(full)
+  if not full then return full end
+  local n, realm = full:match("^(.-)%-([^-]*)$")
+  if n and realm ~= myRealm() and realm ~= "" then return full end
+  return ns.ShortName(full)
+end
+
+-- A unit's whole name. On WoW: Forever UnitName gives (first name, surname),
+-- where other clients give (name, realm).
+function ns.UnitFull(unit)
+  local n, second = UnitName(unit)
+  if n and second and second ~= "" then
+    return myRealm() == "" and (n .. " " .. second) or (n .. "-" .. second)
+  end
+  return (GetUnitName and GetUnitName(unit, true)) or n
+end
+
+function ns.Me()
+  return ns.FullName(ns.UnitFull("player"))
+end
+
+function ns.InitDB()
+  GallywixKettlesDB = GallywixKettlesDB or {}
+  local db = GallywixKettlesDB
+  db.history = db.history or {}
+  db.allowHosting = db.allowHosting ~= false
+  db.minimap = db.minimap or { angle = 200 }
+  -- The house: accounts of everyone who has played against your gold.
+  db.house = db.house or {}
+  local h = db.house
+  h.accounts = h.accounts or {}
+  h.seats = h.seats or 4               -- players at once
+  h.bankroll = h.bankroll or 0         -- most of your own gold at risk (0 = all spare gold)
+  h.autoSeat = h.autoSeat or false     -- seat players without asking
+  h.autoCollect = h.autoCollect ~= false -- collect mailed deposits when the mailbox opens
+  h.idleMinutes = h.idleMinutes or 15
+  h.maxBetCap = h.maxBetCap or 0       -- the house's own max bet (0 = automatic, from the bankroll)
+  h.betx = nil
+  h.feed = h.feed or {}
+  db.sessions = nil
+  -- the player's own protections (all amounts in copper; 0 = off)
+  db.protect = db.protect or {}
+  local p = db.protect
+  p.warnAt = p.warnAt or 500 * 10000     -- warn before leaving more than this with one host
+  p.newWarnAt = p.newWarnAt or 100 * 10000 -- ...or this, with a host that hasn't paid you out yet
+  p.autoCashout = p.autoCashout or 0     -- ask for a payout once your balance reaches this
+  db.hostStats = db.hostStats or {}      -- hosts you've played at: first seen, deposits, payouts
+  ns.db = db
+end
+
+---------------------------------------------------------------------------
+-- Addon messages
+---------------------------------------------------------------------------
+-- Whispers outside instances aren't throttled, but group/guild traffic and
+-- instanced whispers share a 10-message allowance per prefix that refills at
+-- one a second. Anything the server refuses for throttling is queued and
+-- retried in order, so a busy house never silently drops a message.
+local queue, pumping = {}, false
+local THROTTLED = 3 -- Enum.SendAddonMessageResult.AddonMessageThrottle
+
+local function rawSend(msg, channel, target)
+  if channel == "WHISPER" then target = ns.WhisperTarget(target) end
+  local r = select(-1, C_ChatInfo.SendAddonMessage(ns.PREFIX, msg, channel, target))
+  return r ~= THROTTLED and r ~= false
+end
+
+local function pump()
+  while queue[1] do
+    local m = queue[1]
+    if not rawSend(m[1], m[2], m[3]) then
+      C_Timer.After(1, pump)
+      return
+    end
+    table.remove(queue, 1)
+  end
+  pumping = false
+end
+
+function ns.SendRaw(msg, channel, target)
+  if pumping or not rawSend(msg, channel, target) then
+    queue[#queue + 1] = { msg, channel, target }
+    if not pumping then pumping = true C_Timer.After(1, pump) end
+  end
+end
+
+-- Appends a line to the permanent audit log (kept across sessions).
+function ns.Log(fmt, ...)
+  local line = date("%Y-%m-%d %H:%M:%S") .. "  " .. fmt:format(...)
+  local h = ns.db.history
+  h[#h + 1] = line
+  while #h > 2000 do table.remove(h, 1) end
+  if ns.Fire then ns.Fire("HISTORY") end
+end

@@ -1,0 +1,111 @@
+// Builds GallywixEmporium/Libs/ed25519.lua from tools/ed25519.template.lua.
+// Every constant (SHA-512 round constants, curve constants, the group order)
+// is computed here with exact integers rather than typed in, and the field
+// multiply/square are written out in full (no loops) because that is several
+// times faster in WoW's Lua 5.1.
+// node gen_ed25519.js
+const fs = require("fs");
+const path = require("path");
+
+// ---- exact integer helpers
+const p = (1n << 255n) - 19n;
+const mod = (a, m = p) => ((a % m) + m) % m;
+function pow(b, e, m = p) {
+  let r = 1n; b = mod(b, m);
+  while (e > 0n) { if (e & 1n) r = r * b % m; b = b * b % m; e >>= 1n; }
+  return r;
+}
+const inv = (a) => pow(a, p - 2n);
+function iroot(n, k) { // floor(n^(1/k))
+  let x = 1n << BigInt(Math.ceil(n.toString(2).length / k) + 1);
+  for (;;) {
+    const y = ((BigInt(k) - 1n) * x + n / x ** (BigInt(k) - 1n)) / BigInt(k);
+    if (y >= x) return x;
+    x = y;
+  }
+}
+
+// ---- SHA-512 constants: fractional parts of square / cube roots of primes
+const primes = [];
+for (let n = 2; primes.length < 80; n++) if (primes.every((q) => n % q)) primes.push(n);
+const M64 = (1n << 64n) - 1n;
+const H0 = primes.slice(0, 8).map((q) => iroot(BigInt(q) << 128n, 2) & M64);
+const K = primes.map((q) => iroot(BigInt(q) << 192n, 3) & M64);
+const hi = (x) => "0x" + (x >> 32n).toString(16).padStart(8, "0");
+const lo = (x) => "0x" + (x & 0xffffffffn).toString(16).padStart(8, "0");
+const list = (a, f, per) => a.map((x, i) => (i % per === 0 ? "\n  " : "") + f(x) + ",").join(" ");
+
+// ---- curve constants as 16 limbs of 16 bits
+const limbs = (x) => { const o = []; for (let i = 0; i < 16; i++) { o.push("0x" + ((x >> BigInt(16 * i)) & 0xffffn).toString(16)); } return "{ " + o.join(", ") + " }"; };
+const d = mod(-121665n * inv(121666n));
+const sqrtm1 = pow(2n, (p - 1n) / 4n);
+const by = mod(4n * inv(5n));
+// recover x for y: x^2 = (y^2 - 1) / (d y^2 + 1), pick the even root
+const xx = mod((by * by - 1n) * inv(d * by * by + 1n));
+let bx = pow(xx, (p + 3n) / 8n);
+if (mod(bx * bx - xx) !== 0n) bx = mod(bx * sqrtm1);
+if (bx & 1n) bx = p - bx;
+const L = (1n << 252n) + 27742317777372353535851937790883648493n;
+const Lbytes = []; for (let i = 0; i < 32; i++) Lbytes.push("0x" + ((L >> BigInt(8 * i)) & 0xffn).toString(16));
+
+// ---- unrolled field multiply and square (inputs: 16 limbs, outputs carried twice)
+function carries(r) {
+  let s = "";
+  for (let pass = 0; pass < 2; pass++) {
+    for (let i = 1; i <= 16; i++) {
+      s += `  x = ${r(i)} % 65536; `;
+      s += i < 16 ? `${r(i + 1)} = ${r(i + 1)} + (${r(i)} - x) / 65536; ` : `${r(1)} = ${r(1)} + 38 * (${r(i)} - x) / 65536; `;
+      s += `${r(i)} = x\n`;
+    }
+  }
+  return s;
+}
+function genMul(square) {
+  const r = (i) => "t" + i;
+  let s = square ? "local function S(o, a)\n" : "local function M(o, a, b)\n";
+  const A = Array.from({ length: 16 }, (_, i) => "a" + (i + 1));
+  const B = Array.from({ length: 16 }, (_, i) => "b" + (i + 1));
+  s += `  local ${A.join(", ")} = ${A.map((_, i) => `a[${i + 1}]`).join(", ")}\n`;
+  if (!square) s += `  local ${B.join(", ")} = ${B.map((_, i) => `b[${i + 1}]`).join(", ")}\n`;
+  const t = [];
+  for (let k = 2; k <= 32; k++) {
+    const terms = [];
+    for (let i = 1; i <= 16; i++) {
+      const j = k - i;
+      if (j < 1 || j > 16) continue;
+      if (square) {
+        if (i < j) terms.push(`2 * a${i} * a${j}`);
+        else if (i === j) terms.push(`a${i} * a${i}`);
+      } else terms.push(`a${i} * b${j}`);
+    }
+    t.push(terms.join(" + "));
+  }
+  // t[k-1] holds limb index k-1 (1-based); fold limbs 17..31 back with 2^256 = 38
+  for (let k = 1; k <= 31; k++) s += `  local ${r(k)} = ${t[k - 1]}\n`;
+  for (let k = 1; k <= 15; k++) s += `  ${r(k)} = ${r(k)} + 38 * ${r(k + 16)}\n`;
+  s += "  local x\n" + carries(r);
+  s += `  o[1], o[2], o[3], o[4], o[5], o[6], o[7], o[8] = ${[1, 2, 3, 4, 5, 6, 7, 8].map(r).join(", ")}\n`;
+  s += `  o[9], o[10], o[11], o[12], o[13], o[14], o[15], o[16] = ${[9, 10, 11, 12, 13, 14, 15, 16].map(r).join(", ")}\n`;
+  return s + "end\n";
+}
+
+const gen = {
+  SHA512_CONSTANTS:
+    `local H0H = {${list(H0, hi, 8)}\n}\nlocal H0L = {${list(H0, lo, 8)}\n}\n` +
+    `local KH = {${list(K, hi, 8)}\n}\nlocal KL = {${list(K, lo, 8)}\n}`,
+  CURVE_CONSTANTS:
+    `local D = gf(${limbs(d)})\nlocal D2 = gf(${limbs(mod(2n * d))})\nlocal SQRTM1 = gf(${limbs(sqrtm1)})\n` +
+    `local BX = gf(${limbs(bx)})\nlocal BY = gf(${limbs(by)})\n` +
+    `-- the group order L, little-endian bytes (index 0 to 31)\nlocal LB = { [0] = ${Lbytes.join(", ")} }`,
+  FIELD_MUL: genMul(false) + "\n" + genMul(true),
+};
+
+const dir = __dirname;
+let src = fs.readFileSync(path.join(dir, "ed25519.template.lua"), "utf8");
+for (const [k, v] of Object.entries(gen)) {
+  const tag = `--@@${k}@@`;
+  if (!src.includes(tag)) throw new Error("template is missing " + tag);
+  src = src.replace(tag, `-- (generated by tools/gen_ed25519.js)\n${v}`);
+}
+fs.writeFileSync(path.join(dir, "..", "GallywixEmporium", "Libs", "ed25519.lua"), src);
+console.log("wrote GallywixEmporium/Libs/ed25519.lua", src.length, "bytes");

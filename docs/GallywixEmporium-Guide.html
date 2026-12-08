@@ -1,0 +1,981 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Gallywix's Emporium: How It Works</title>
+<style>
+  @page { size: Letter; margin: 0.6in 0.65in 0.7in 0.65in;
+    @bottom-center { content: "Gallywix's Emporium  ·  page " counter(page); font: 8pt "Segoe UI", sans-serif; color: #8a7a5a; } }
+  @page :first { @bottom-center { content: none; } }
+  :root { --ink:#1d1a16; --muted:#5f574b; --gold:#b8860b; --gold2:#e0b14a; --dark:#16130f; --line:#e3dccd; --soft:#faf6ec; --red:#a8322a; --green:#2f7d3b; --blue:#2c5d8f; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", Arial, sans-serif; color: var(--ink); font-size: 9.6pt; line-height: 1.38; margin: 0; }
+  h1 { font-size: 21pt; margin: 0 0 4pt; color: var(--dark); letter-spacing: .3pt; }
+  h1 .num { color: var(--gold); margin-right: 6pt; }
+  h2 { font-size: 13pt; margin: 14pt 0 4pt; color: var(--dark); border-bottom: 1.5pt solid var(--gold2); padding-bottom: 2pt; }
+  h3 { font-size: 10.5pt; margin: 10pt 0 3pt; color: var(--gold); text-transform: uppercase; letter-spacing: .6pt; }
+  p { margin: 0 0 6pt; }
+  ul, ol { margin: 0 0 6pt; padding-left: 16pt; }
+  li { margin-bottom: 2pt; }
+  code, .mono { font-family: Consolas, "Courier New", monospace; font-size: 8.6pt; background: #f2ede1; padding: 0 2pt; border-radius: 2pt; }
+  .chapter { page-break-before: always; }
+  .lead { font-size: 11pt; color: var(--muted); margin-bottom: 10pt; }
+  table { border-collapse: collapse; width: 100%; margin: 4pt 0 10pt; font-size: 8.8pt; }
+  tr, svg { break-inside: avoid; }
+  thead { display: table-header-group; }
+  h1, h2, h3 { break-after: avoid; page-break-after: avoid; }
+  th { background: var(--dark); color: #f3d98b; text-align: left; padding: 4pt 6pt; font-weight: 600; }
+  td { padding: 3.5pt 6pt; border-bottom: .6pt solid var(--line); vertical-align: top; }
+  tr:nth-child(even) td { background: #fbf8f1; }
+  td.r, th.r { text-align: right; }
+  .note { background: var(--soft); border-left: 3pt solid var(--gold2); padding: 6pt 9pt; margin: 6pt 0 10pt; font-size: 9.3pt; page-break-inside: avoid; }
+  .warn { background: #fbefec; border-left: 3pt solid var(--red); padding: 6pt 9pt; margin: 6pt 0 10pt; font-size: 9.3pt; page-break-inside: avoid; }
+  .ok { color: var(--green); font-weight: 600; }
+  .bad { color: var(--red); font-weight: 600; }
+  figure { margin: 6pt 0 10pt; page-break-inside: avoid; text-align: center; }
+  figure img { max-width: 100%; border-radius: 4pt; box-shadow: 0 1pt 4pt rgba(0,0,0,.35); }
+  figcaption { font-size: 8.5pt; color: var(--muted); margin-top: 4pt; text-align: left; }
+  .two { display: flex; gap: 14pt; align-items: flex-start; }
+  .two > * { flex: 1; }
+  .shot-side { display: flex; gap: 14pt; align-items: flex-start; page-break-inside: avoid; margin-bottom: 10pt; }
+  .shot-side img { width: 205pt; border-radius: 4pt; box-shadow: 0 1pt 4pt rgba(0,0,0,.35); }
+  .shot-side .txt { flex: 1; }
+  .shot-side h3 { margin-top: 0; }
+  .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8pt; margin: 6pt 0; }
+  .grid4 figure { margin: 0; }
+  .grid4 figcaption { text-align: center; font-weight: 600; color: var(--ink); font-size: 8pt; }
+  .tag { display: inline-block; font-size: 7.5pt; padding: 0 4pt; border-radius: 6pt; background: #efe6cf; color: #6b5420; margin-right: 2pt; }
+  svg text { font-family: "Segoe UI", Arial, sans-serif; }
+  .cover { display: block; }
+  .cover figure img { max-height: 3.7in; width: auto !important; }
+  .cover-top { background: linear-gradient(135deg, #16130f 0%, #2b2014 60%, #4a3413 100%); color: #f3d98b; border-radius: 8pt; padding: 26pt 28pt 22pt; }
+  .cover-top .kicker { font-size: 9pt; letter-spacing: 2pt; text-transform: uppercase; color: #cfa94e; }
+  .cover-top .title { font-size: 34pt; font-weight: 800; color: #ffe39a; line-height: 1.05; margin: 6pt 0 6pt; }
+  .cover-top .sub { font-size: 12.5pt; color: #e8dcc0; max-width: 430pt; }
+  .cover-meta { display: flex; gap: 22pt; margin-top: 14pt; font-size: 9pt; color: #cbbd9c; }
+  .cover-meta b { color: #ffe39a; display: block; font-size: 11pt; }
+  .toc { display: grid; grid-template-columns: 1fr 1fr; grid-auto-flow: column; grid-template-rows: repeat(8, auto); column-gap: 24pt; font-size: 9.6pt; }
+  .toc div { break-inside: avoid; margin-bottom: 3pt; }
+  .toc span { color: var(--gold); font-weight: 700; display: inline-block; width: 18pt; }
+  .kpi { display: flex; gap: 8pt; margin: 6pt 0 10pt; }
+  .kpi div { flex: 1; background: var(--soft); border: .6pt solid var(--line); border-radius: 4pt; padding: 6pt 8pt; }
+  .kpi b { display: block; font-size: 15pt; color: var(--gold); }
+  .kpi span { font-size: 8pt; color: var(--muted); }
+  .avoid { page-break-inside: avoid; }
+  .tight table { font-size: 8.3pt; margin-bottom: 7pt; }
+  .tight td { padding: 2.5pt 5pt; }
+  .tight h2 { margin-top: 10pt; }
+</style>
+</head>
+<body>
+
+<!-- ===================== COVER ===================== -->
+<section class="cover">
+  <div class="cover-top">
+    <div class="kicker">WoW: Forever addon · design and operations guide</div>
+    <div class="title">Gallywix's Emporium</div>
+    <div class="sub">Provably fair slots and table games you play against a friend's gold. How to get started, the 27 machines and their maths, the simulations behind every payout percentage, signed ledgers, the Gallywix Net player network, the debt board and the security model.</div>
+    <div class="cover-meta">
+      <div><b>0.18.4</b>addon version</div>
+      <div><b>7</b>wire protocol</div>
+      <div><b>22 + 5</b>slots + table games</div>
+      <div><b>8 Dec 2026</b>document date</div>
+    </div>
+  </div>
+  <figure style="margin:14pt 0 0">
+    <img src="img/l_games.jpg">
+    <figcaption>The Emporium lobby in game on WoW: Forever (pictured with the first 13 machines; there are 26 now).</figcaption>
+  </figure>
+  <div>
+    <h2 style="margin-top:6pt">Contents</h2>
+    <div class="toc">
+      <div><span>0</span>Start here</div>
+      <div><span>1</span>What the addon is</div>
+      <div><span>2</span>A tour of the interface</div>
+      <div><span>3</span>Playing and hosting</div>
+      <div><span>4</span>The machines</div>
+      <div><span>5</span>RTP and the simulations</div>
+      <div><span>6</span>Provably fair spins</div>
+      <div><span>7</span>The ledger chain</div>
+      <div><span>8</span>Signatures (Ed25519)</div>
+      <div><span>9</span>Protections for players</div>
+      <div><span>10</span>Gallywix Net</div>
+      <div><span>11</span>The debt board</div>
+      <div><span>12</span>Security review</div>
+      <div><span>13</span>Testing</div>
+      <div><span>14</span>Limits, policy and roadmap</div>
+      <div><span>A</span>Wire protocol and commands</div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== 0 ===================== -->
+<section class="chapter">
+<h1><span class="num">0</span>Start here</h1>
+<p class="lead">Everything you need for your first evening. The rest of this guide explains how it all works.</p>
+
+<h2>Install (2 minutes)</h2>
+<ol>
+  <li>Unzip. Copy the <code>GallywixEmporium</code> folder into <code>World of Warcraft\_forever_\Interface\AddOns\</code>. Had an older test build? Delete the old <code>GallywixKettles</code> folder first.</li>
+  <li><b>Fully restart WoW</b>, not just <code>/reload</code>: the art and sounds only load at startup.</li>
+  <li>On the character screen, open <b>AddOns</b> and make sure <b>Gallywix's Emporium</b> is ticked. If it says "out of date", tick <b>Load out of date AddOns</b>.</li>
+</ol>
+<div class="note">Everyone at a table needs <b>the same build</b>. <code>/gallywix version</code> should show <b>v0.18.4</b> for everyone (older builds can't reach other players on WoW: Forever). A house turns away a different build, so grab the latest zip if that happens.</div>
+
+<div class="two">
+<div>
+<h2>Try it with pretend gold</h2>
+<ul>
+  <li><code>/gallywix practice</code> opens a table with a pretend 5,000g bank. No real gold moves.</li>
+  <li><b>GAME</b> on the machine (or <code>/gallywix menu</code> › Games) picks one of 27 machines: 22 slots and five table games.</li>
+  <li><b>&lt; &gt;</b> set the bet, <b>SPIN</b> spins, <b>PAYTABLE</b> shows the rules. <b>AUTO</b> and <b>TURBO</b> are there too.</li>
+</ul>
+<h2>Play for real at a friend's house</h2>
+<ol>
+  <li>Stand near the host. <code>/gallywix play HostName</code> (or Menu › My table).</li>
+  <li>They click <b>Host</b> on their popup. You're seated.</li>
+  <li><b>Deposit:</b> type an amount, click <b>Deposit</b>; a trade opens with the gold filled in and you both accept.</li>
+  <li>Spin. Your balance lives on the house's books, and both clients check every spin.</li>
+  <li><b>Cash out</b> when you're done, by trade (instant) or mail.</li>
+</ol>
+</div>
+<div>
+<h2>Run a house</h2>
+<p><code>/gallywix house open</code>. Players' deposits are kept apart from your bankroll, and max bets are sized so you can always pay every seat's top win. The <b>My house</b> page shows what you owe and has the pay-out buttons.</p>
+<h2>Find other players</h2>
+<p>Menu › <b>Gallywix Net</b> (<code>/gallywix net</code>) shows everyone online with the addon, a net chat and your communities. The first time you log in you'll be offered a Gallywix community to join: join it, that's how other players find you. A <b>Join Gallywix Net</b> popup means a member's addon invited you.</p>
+<h2>Something broke?</h2>
+<p><code>/gallywix bug what you saw</code> opens a report that's already selected: <b>Ctrl+C</b> and paste it to the host. Nothing is sent automatically.</p>
+</div>
+</div>
+
+<div class="warn"><b>Good to know.</b> Every spin is provably fair, but no addon can force anyone to pay out, so only play at houses you trust. Gold only moves when someone clicks Accept or Send. Don't take our word for it: <b>History › SPIN CHECKER</b> re-runs any spin on your own PC, and <b>Is it safe?</b> in the menu (<code>/gallywix safe</code>) says what the addon can and can't do. Moving gold for games of chance is at your own risk under Blizzard's rules: keep it among friends. The addon never advertises.</div>
+
+<h2>Commands</h2>
+<p><code>/gallywix</code> and <code>/casino</code> are the same command (the old <code>/kettle</code> still works). Every command is listed in appendix A.</p>
+</section>
+
+<!-- ===================== 1 ===================== -->
+<section class="chapter">
+<h1><span class="num">1</span>What the addon is</h1>
+<p class="lead">Gallywix's Emporium is a World of Warcraft addon for the WoW: Forever client. It runs slot machines and table games that players play against <b>another player's gold</b>, with every spin provably fair and every balance signed by both sides.</p>
+
+<h2>The idea in one paragraph</h2>
+<p>A player who wants to bank the games opens a <b>house</b>. Other players with the addon <b>sit down</b> at that house, deposit gold by trade or mail, and play any of the 27 machines (22 slots and five table games). The house's gold pays the wins. Both clients compute every spin themselves from secrets both sides committed to in advance, so neither side can steer a result. Every change to a balance is chained and signed, so either side can later prove what the other agreed to. A player-to-player network spreads open houses and unpaid debts, so cheating becomes public instead of invisible.</p>
+
+<h2>Roles</h2>
+<table>
+  <tr><th style="width:18%">Role</th><th>What they do</th></tr>
+  <tr><td><b>House</b> (host)</td><td>Banks the games with their own gold. Seats up to several players at once. Accepts deposits, answers spins automatically, pays out by trade or mail. Players' deposits are never counted as the house's bankroll.</td></tr>
+  <tr><td><b>Player</b></td><td>Sits at one house at a time, deposits, spins, cashes out. Their client checks every seed, every ledger entry and every signature the house sends.</td></tr>
+  <tr><td><b>Practice table</b></td><td>A pretend house inside your own client with 5,000g of pretend gold. The full protocol runs (seeds, ledgers, checks), but nothing is whispered and no real gold moves. Practice play is never signed.</td></tr>
+  <tr><td><b>Peers</b></td><td>Every addon user is a node of Gallywix Net. They pass on signed records (open houses, debt claims, answers) to a few other users.</td></tr>
+</table>
+
+<h2>What it can and can't do</h2>
+<div class="two">
+<div>
+<h3>Enforced</h3>
+<ul>
+  <li>Neither side can choose or change a spin's outcome.</li>
+  <li>Max bets always leave the house able to pay every seat's top win at once.</li>
+  <li>Any edited ledger entry is caught on the next message.</li>
+  <li>Balances are signed by the house and countersigned by the player.</li>
+  <li>Forged or altered network records are rejected.</li>
+</ul>
+</div>
+<div>
+<h3>Not enforceable by any addon</h3>
+<ul>
+  <li>Gold only moves when someone clicks Accept or Send, so no addon can force a payout.</li>
+  <li>An addon can't read another player's real gold; it only sees what their client reports.</li>
+  <li>A player can edit their own saved files; the design makes such edits <i>detectable</i>, not impossible.</li>
+</ul>
+<p>The answer to these is evidence and visibility: signed statements, receipts and a public debt board.</p>
+</div>
+</div>
+
+<h2>Under the hood</h2>
+<div class="kpi">
+  <div><b>~41,400</b><span>lines of Lua across 66 files</span></div>
+  <div><b>26</b><span>game engines, each with its own UI</span></div>
+  <div><b>62</b><span>test and simulation scripts</span></div>
+  <div><b>3</b><span>crypto primitives: SHA-256, Ed25519, hash chains</span></div>
+</div>
+
+</section>
+
+<!-- ===================== 2 ===================== -->
+<section class="chapter">
+<h1><span class="num">2</span>A tour of the interface</h1>
+<p class="lead">Everything lives in two windows: the <b>machine</b> you spin, and the <b>Emporium</b> lobby (the MENU button on the machine, the gold-coin minimap button, or <code>/gallywix menu</code>).</p>
+
+<div class="shot-side">
+  <img src="img/l_games.jpg">
+  <div class="txt">
+    <h3>Games</h3>
+    <p>Every machine as a card with its RTP, volatility and top win. A rotating banner features one game. The sidebar filters by kind (hold and win, grid games, line slots, bonus buys), and the search box matches names, features or themes. Clicking a card puts that game on the machine.</p>
+    <p>The top bar shows at a glance whether your own house is open (and how many seats are taken), which table you're sitting at, and your balance there.</p>
+  </div>
+</div>
+
+<div class="shot-side">
+  <img src="img/l_table.jpg">
+  <div class="txt">
+    <h3>My table</h3>
+    <p>Before sitting down: find a house (open houses heard on Gallywix Net, plus a search of your guild and group), sit down by name, or open the practice table.</p>
+    <p>Once seated: your status, balance, max bet and verified spin count; deposit or cash out by trade or by mail; leave the table. Leaving never closes your account: your balance stays on the house's books until it's paid.</p>
+  </div>
+</div>
+
+<div class="shot-side">
+  <img src="img/l_house.jpg">
+  <div class="txt">
+    <h3>My house</h3>
+    <p>Open or close your house. The header shows your gold, what you owe players (set aside and never risked), your bankroll at risk, seats taken and the max bet per seat.</p>
+    <p>Each player account is listed with its status, balance, spins and the house's net, with buttons to pay by trade or mail or to stand a player up. A live feed shows deposits, spins and payouts as they happen.</p>
+  </div>
+</div>
+
+<div class="shot-side">
+  <img src="img/l_history.jpg">
+  <div class="txt">
+    <h3>History</h3>
+    <p>Every deposit, spin, seed commitment and payout, newest first (2,000 entries kept). Each spin line has the game, bet, win, multiplier, balance and the seed that produced it, so any result can be recomputed by hand.</p>
+    <p><code>/gallywix log</code> holds the security log: key changes, ledger faults, bad signatures, unsigned entries and debt board activity.</p>
+  </div>
+</div>
+
+<div class="shot-side">
+  <img src="img/l_settings.jpg">
+  <div class="txt">
+    <h3>Settings</h3>
+    <p><b>Left:</b> house open, auto-seat, auto-collect of mailed deposits, voices, sound, turbo and the minimap button.</p>
+    <p><b>When you play at someone's house:</b> the deposit warning thresholds (500g overall, 100g with a new host) and an optional auto cash-out balance. 0 turns any of them off.</p>
+    <p><b>House limits:</b> seats, idle timeout, bankroll limit and max bet (auto, or a fixed cap that can only lower it).</p>
+  </div>
+</div>
+<h2>Pages added since these pictures</h2>
+<table>
+  <tr><th style="width:18%">Page</th><th>What's on it</th></tr>
+  <tr><td><b>Gallywix Net</b></td><td>Everyone online with the addon (level, class, open house, communities), net chat (one line every 10 seconds per player), a <b>Communities</b> list of every Gallywix community on the net with its member count, health and <b>join code</b> (JOIN, or LINK for your own), <b>Say hello</b> for players standing near you, <b>Link my characters</b>, and an <b>INVITE</b> button when WoW asks for invites by click. Right-click a name to mute it.</td></tr>
+  <tr><td><b>Debt board</b></td><td>Your own gold with each host (and when an unpaid cash-out goes public), then every debt claim heard on the net, worst first, with its status explained on hover.</td></tr>
+  <tr><td><b>Host lists</b></td><td>Each open house shows its reputation: "known 12d, paid you 3x", any unpaid debts, the host's level, and a tooltip with the first-met date, deposits and payouts.</td></tr>
+</table>
+
+<h2>The machine</h2>
+<div class="shot-side">
+  <img src="img/m_faire.jpg" style="width:250pt">
+  <div class="txt">
+    <h3>Every machine shares one frame</h3>
+    <ul>
+      <li><b>Marquee:</b> the game's name and themed cabinet art. Under it, the table you're at (here the practice table).</li>
+      <li><b>Mode bar:</b> the game's own options: ante, bonus buys, spin modes. The chosen mode is part of the spin's commitment, so it can't be changed after the result exists.</li>
+      <li><b>Reels or grid:</b> drawn from built-in WoW icons, with per-game particles, sounds and voice lines from the client's own files.</li>
+      <li><b>Credit / Bet / Win:</b> the balance at this house, the bet (− and +), and the last win. A line under the grid names what paid.</li>
+      <li><b>Buttons:</b> MAX BET, AUTO (10/25/50/100 spins, stops on a feature), TURBO, SOUND, PAYTABLE, GAME (pick any machine; same table, same balance), SPIN. Table games swap the reels for their own layout: a roulette wheel, keno board, dice, peg board or card table.</li>
+      <li><b>Deposit / Cash out / Leave</b> right on the machine.</li>
+      <li><b>Footer:</b> "Provably fair: N spins verified against the host's seed commitment". If a seed ever fails its check, the machine stops and tells you to cash out.</li>
+    </ul>
+    <p>Ctrl + mouse wheel resizes the machine. Clicking a big-win banner skips it.</p>
+  </div>
+</div>
+</section>
+
+<!-- ===================== 3 ===================== -->
+<section class="chapter">
+<h1><span class="num">3</span>Playing and hosting</h1>
+
+<h2>A session, step by step</h2>
+<table>
+  <tr><th style="width:14%">Step</th><th style="width:43%">Player</th><th>House</th></tr>
+  <tr><td><b>Sit down</b></td><td>My table: pick a house or type its name (<code>/gallywix play Name</code>). The client sends its signing key.</td><td>Click <b>Host</b> on the popup, or turn on auto-seat. The house sends its seed-chain commitment, its key and the ledger head.</td></tr>
+  <tr><td><b>Deposit</b></td><td>Type an amount, <b>Deposit</b> (trade) or <b>Deposit by mail</b>. A warning pops up first if it would leave too much gold with one host.</td><td>Accept the trade. Mailed deposits are collected when a mailbox is opened. Credit comes from the actual trade amount or the coins in the bags.</td></tr>
+  <tr><td><b>Spin</b></td><td>Pick a bet and click <b>SPIN</b> (on a table game, place your pick first). The client commits to a fresh secret. Blackjack is dealt card by card as you hit, stand, double or split.</td><td>Nothing to do: the house reveals its next seed, both compute the result, the house signs the new balance.</td></tr>
+  <tr><td><b>Cash out</b></td><td><b>Cash out</b>, by trade or by mail. The request date is kept for the debt board.</td><td><b>Pay out</b> on the popup and accept, or the <b>MAIL</b> button by the player's name at a mailbox.</td></tr>
+</table>
+
+<h2>Running a house safely</h2>
+<ul>
+  <li><b>Players' gold is never bankroll.</b> Everything owed to players is set aside first; only the rest of the house's gold (or less, with a bankroll limit) is at risk.</li>
+  <li><b>Max bets are sized so the house can always pay.</b> Each seat gets an equal share of the bankroll, and each spin in flight reserves its game's full top win. A bet is accepted only if the house could pay that top win on top of every other reservation, so even if every seat hit the top win at once, the gold is there.</li>
+  <li><b>The house checks every bet itself.</b> A modified player client can't bet more than its max (house test 5b in <code>tools/test_house.lua</code>).</li>
+  <li><b>Accounts outlive seats.</b> Leaving, going offline or idling out (15 minutes by default) loses the seat, not the gold. An interrupted spin is finished on reconnect, or refunded if its seed never went out. A spin whose seed went out but whose reveal never comes back counts as lost after ten minutes (a reveal that turns up later is still paid), and a blackjack hand left waiting stands.</li>  <li><b>Gold-drop warning.</b> If the house's gold falls below what it owes, max bets drop to zero, every seated player is warned at once (SHORT), and it goes on record.</li>
+</ul>
+
+<div class="note"><b>Worked example.</b> With one seat and 1,000g spare, the max bet on a 5,000x game is 1,000g ÷ 5,000 = <b>20s</b>. With four seats, each gets a quarter of that. On a 15,000x game the same bankroll allows about 6s. A fixed max bet set in Settings can only ever lower these numbers.</div>
+
+<h2>Money movement</h2>
+<table>
+  <tr><th style="width:20%">Path</th><th>How it works</th><th style="width:28%">Notes</th></tr>
+  <tr><td>Deposit by trade</td><td>The addon opens the trade and fills in the amount; both click Accept. The house credits what actually changed hands.</td><td>Instant.</td></tr>
+  <tr><td>Deposit by mail</td><td>The player mails the gold and sends MAIL; the house credits it once the coins land in its bags.</td><td>Up to an hour between accounts.</td></tr>
+  <tr><td>Payout by trade / mail</td><td>The house fills in the trade or mail; sending is a protected action, so a person clicks the button.</td><td>The player countersigns the new balance.</td></tr>
+</table>
+</section>
+
+<!-- ===================== 4 ===================== -->
+<section class="chapter">
+<h1><span class="num">4</span>The machines</h1>
+<p class="lead">22 slots and five table games. Each slot copies the rules and odds of a real slot, re-dressed in Warcraft names and art. Only the hidden maths (symbol weights, scaling) is tuned, to hit the original's published RTP and top win. The first 13 are pictured; the nine slots and five table games added since are described in the tables that follow.</p>
+
+<div class="grid4">
+  <figure><img src="img/m_kettles.jpg"><figcaption>Goblin Gumbo Kettles</figcaption></figure>
+  <figure><img src="img/m_wolves.jpg"><figcaption>Spirit Wolves</figcaption></figure>
+  <figure><img src="img/m_worgen.jpg"><figcaption>Gilneas Moonrage</figcaption></figure>
+  <figure><img src="img/m_faire.jpg"><figcaption>Faire Sweets</figcaption></figure>
+  <figure><img src="img/m_bass.jpg"><figcaption>Big Splash</figcaption></figure>
+  <figure><img src="img/m_heist.jpg"><figcaption>Golden Heist</figcaption></figure>
+  <figure><img src="img/m_crew.jpg"><figcaption>Plague Crew</figcaption></figure>
+  <figure><img src="img/m_anubis.jpg"><figcaption>Hand of the Anubisath</figcaption></figure>
+</div>
+</section>
+
+<section class="chapter">
+<div class="grid4">
+  <figure><img src="img/m_boar.jpg"><figcaption>Blood Hoard</figcaption></figure>
+  <figure><img src="img/m_fish.jpg"><figcaption>Rainbow Catch</figcaption></figure>
+  <figure><img src="img/m_winds.jpg"><figcaption>Four Winds</figcaption></figure>
+  <figure><img src="img/m_treats.jpg"><figcaption>Hallow's Treats</figcaption></figure>
+  <figure><img src="img/m_wanted.jpg"><figcaption>Most Wanted</figcaption></figure>
+</div>
+
+<h2>At a glance</h2>
+<table>
+  <tr><th>Machine</th><th>Based on</th><th>Layout</th><th class="r">Top win</th><th>Volatility</th><th>Feature buys</th></tr>
+  <tr><td>Goblin Gumbo Kettles</td><td>a hold-and-win kettle game (rules v9)</td><td>5×3, 243 ways</td><td class="r">5,000x</td><td>High</td><td>—</td></tr>
+  <tr><td>Spirit Wolves</td><td>Wolf Run Eclipse</td><td>5×4, 40 lines</td><td class="r">5,000x</td><td>High</td><td>Wheel 58x</td></tr>
+  <tr><td>Gilneas Moonrage</td><td>house design</td><td>5×4, 50 lines</td><td class="r">5,000x</td><td>High</td><td>Bonus 285x</td></tr>
+  <tr><td>Faire Sweets</td><td>Sweet Bonanza 1000</td><td>6×5, pay anywhere</td><td class="r">25,000x</td><td>Very high</td><td>100x, Super 500x, Ante</td></tr>
+  <tr><td>Big Splash</td><td>Big Bass Splash</td><td>5×3, 10 lines</td><td class="r">5,000x</td><td>High</td><td>100x</td></tr>
+  <tr><td>Golden Heist</td><td>Le Bandit</td><td>6×5, clusters</td><td class="r">10,000x</td><td>Medium</td><td>Hunt 3x, Prism 50x, 100x, 250x</td></tr>
+  <tr><td>Plague Crew</td><td>Chaos Crew 2</td><td>5×5, 19 lines</td><td class="r">20,000x</td><td>High</td><td>Hunt 5x, Epic 200x, 100x–500x</td></tr>
+  <tr><td>Hand of the Anubisath</td><td>Hand of Anubis</td><td>5×6, clusters</td><td class="r">10,000x</td><td>High</td><td>129x, 200x</td></tr>
+  <tr><td>Blood Hoard</td><td>Piggy Bankin' Super Lock</td><td>5×3, 20 lines</td><td class="r">10,000x</td><td>Medium</td><td>Lock 55x, Free 51x</td></tr>
+  <tr><td>Rainbow Catch</td><td>Le Fisherman</td><td>6×5, clusters</td><td class="r">15,000x</td><td>Medium</td><td>Lure 3x, Pearl 50x, Epic 500x, 60x, 250x</td></tr>
+  <tr><td>Four Winds</td><td>Gates of Olympus</td><td>6×5, pay anywhere</td><td class="r">5,000x</td><td>High</td><td>Double 1.25x, 100x</td></tr>
+  <tr><td>Hallow's Treats</td><td>Sugar Rush</td><td>7×7, clusters</td><td class="r">5,000x</td><td>High</td><td>100x</td></tr>
+  <tr><td>Most Wanted</td><td>Wanted Dead or a Wild</td><td>5×5, 15 lines</td><td class="r">12,500x</td><td>High</td><td>80x, 200x, 400x</td></tr>
+  <tr><td>Booty Bay Boys: Fully Loaded</td><td>Seamen</td><td>3-5-5-3, 225 ways</td><td class="r">20,000x</td><td>High</td><td>Pump It Up 2.5x, Big Load 9x, Bigger Load 80x, 100x, Lucky Dip 220x, 500x, Coconut Cream 2,000x</td></tr>
+  <tr><td>Onyxia's Hoard</td><td>Dragon Link</td><td>5×3, 25 lines</td><td class="r">5,000x</td><td>High</td><td>—</td></tr>
+  <tr><td>Mulgore Gold</td><td>Buffalo Gold</td><td>5×4, 1,024 ways</td><td class="r">5,000x</td><td>Medium</td><td>—</td></tr>
+  <tr><td>Queen Azshara</td><td>Cleopatra</td><td>5×3, 20 lines</td><td class="r">10,000x</td><td>Medium</td><td>—</td></tr>
+  <tr><td>Ironforge Vault</td><td>Double Diamond</td><td>3 reels, 1 line</td><td class="r">1,000x</td><td>Medium</td><td>—</td></tr>
+  <tr><td>Firelands 1000</td><td>Gates of Olympus 1000</td><td>6×5, pay anywhere</td><td class="r">15,000x</td><td>Very high</td><td>Double 1.25x, 100x</td></tr>
+  <tr><td>Smokywood Sweets 1000</td><td>Sugar Rush 1000</td><td>7×7, clusters</td><td class="r">25,000x</td><td>Very high</td><td>100x, Super 500x</td></tr>
+  <tr><td>Lunar Fortunes</td><td>88 Fortunes</td><td>5×3, 243 ways</td><td class="r">2,500x</td><td>Medium</td><td>—</td></tr>
+  <tr><td>Gurubashi Brawl</td><td>Fist of Destruction (Megamultiplier)</td><td>5×4, 14 lines</td><td class="r">15,000x</td><td>High</td><td>Hunt 3x, Haymaker 50x, Charge 250x, 110x, 275x</td></tr>
+</table>
+
+<h2>Table games</h2>
+<p>Your pick (a roulette spot, keno marks, a dice call, the Plinko rows and risk) goes out with your seed commitment, so it's locked in before the house reveals its seed. Every bet's return is worked out exactly.</p>
+<table>
+  <tr><th style="width:22%">Game</th><th>How it plays</th><th class="r" style="width:13%">Returns</th><th class="r" style="width:9%">Top win</th></tr>
+  <tr><td>Steamwheedle Roulette</td><td>European roulette, one zero. Up to 10 chips a spin, one per spot, each its own bet: a number (35 to 1), a dozen or column (2 to 1), or red/black, odd/even, 1-18/19-36 (1 to 1).</td><td class="r">97.3%</td><td class="r">36x</td></tr>
+  <tr><td>Tinker Town Keno</td><td>Mark 1 to 10 of 80 numbers (or QUICK PICK); 20 balls drop. Pays by marks and catches.</td><td class="r">95.0–96.4%</td><td class="r">5,000x</td></tr>
+  <tr><td>Grim Guzzler Dice</td><td><b>Hi-Lo:</b> call over or under a line on a roll of 1-100 (over 50 pays 1.92x, over 97 pays 32x). <b>Deathroll:</b> take turns rolling down from 100, 1,000 or 10,000; whoever rolls a 1 loses (a win pays 1.92x). <b>ROLL: BY HAND</b> waits for your click on each of your rolls.</td><td class="r">96%</td><td class="r">32x</td></tr>
+  <tr><td>Darkmoon Drop</td><td>Plinko on Stake's 27 tables: 8 to 16 rows of pegs, Low, Medium or High risk. The edges pay the most: High risk on 16 rows pays 1,000x, 1 drop in 32,768.</td><td class="r">98.9–99.2%</td><td class="r">1,000x</td></tr>
+  <tr><td>Undermine Blackjack</td><td>6 decks, a fresh shoe every hand, blackjack pays 6 to 5, dealer hits soft 17 and peeks. Double on any two cards; split one pair once. Dealt card by card; the seed is revealed when the hand ends and your addon replays every card.</td><td class="r">~98% with basic strategy</td><td class="r">8x</td></tr>
+</table>
+
+<h2>Headline features</h2>
+<table>
+  <tr><th style="width:22%">Machine</th><th>What makes it play</th></tr>
+  <tr><td>Goblin Gumbo Kettles</td><td>Gallywix wilds nudge to fill reels; Pots trigger Stack 'N' Heat (3 colours, 7 combinations); full columns pay and light G-R-A-N-D; the Trade Prince Wheel; fixed MINI/MINOR/MAJOR/GRAND jackpots.</td></tr>
+  <tr><td>Spirit Wolves</td><td>Four moon meters grow with every moon that lands (and stay with your bet size); totem + totem + moon plays that meter as free spins with 1–3 wild reels; the Spirit Wheel and a 5,000x Grand.</td></tr>
+  <tr><td>Gilneas Moonrage</td><td>Moonrage Howl wild reels; 3 sigils start 10 free spins, each sigil bringing a pack blessing (Bloodfang, Greymane, Elune, Goldrinn).</td></tr>
+  <tr><td>Faire Sweets</td><td>8+ anywhere, tumbles; balloons start free spins where fireworks worth 2x–1,000x add up and multiply.</td></tr>
+  <tr><td>Big Splash</td><td>Fish carry cash values; in free spins every Nat Pagle collects them; every 4th Nat retriggers with x2, x3, x10.</td></tr>
+  <tr><td>Golden Heist</td><td>Super cascades leave golden squares; a Prismatic Shard turns them into coins, rabbit's feet and strongboxes; three heist bonuses.</td></tr>
+  <tr><td>Plague Crew</td><td>Multiplier wild cats; Epic Drops; bonus reels where skulls add and cats multiply each reel's multiplier; Best Of plays the bonus three times.</td></tr>
+  <tr><td>Hand of the Anubisath</td><td>Red and Blue Soul Orbs grow through cascades; The Underworld column multipliers; Judgment respins with ice and crushers.</td></tr>
+  <tr><td>Blood Hoard</td><td>Pick Lock or Free in advance (part of the commitment); 6+ gems start a Hoard Lock where touching gems fuse; the Thornwheel jackpots.</td></tr>
+  <tr><td>Rainbow Catch</td><td>Golden shoals open into coins, kelp charms, nets and diamonds; the Mrrgl Meter levels; four spin modes.</td></tr>
+  <tr><td>Four Winds</td><td>Storm Orbs x2–x500 multiply tumble wins; a total multiplier that only grows in free spins.</td></tr>
+  <tr><td>Hallow's Treats</td><td>Candle spots double on every win, up to x128, and stay for the whole free-spin round.</td></tr>
+  <tr><td>Most Wanted</td><td>Duel reels turn wild with x2–x100; three bonuses including the Dead Man's Hand showdown.</td></tr>
+  <tr><td>Booty Bay Boys</td><td>Every position carries a multiplier that swells with each win; winning spots go again; coconuts, dynamite and naval mines on dry spins; Shore Leave and Shipwrecked &amp; Loaded free spins; Sloppy Seconds, one more spin priced from the board; Riding the Kraken at 20,000x.</td></tr>
+  <tr><td>Onyxia's Hoard</td><td>Fireballs carry prizes or jackpots; 6+ start Deep Breath, 3 respins that reset with every new fireball; MINI, MINOR, MAJOR and a 3,000x GRAND for all 15 spots; More Whelps! free games.</td></tr>
+  <tr><td>Mulgore Gold</td><td>Gold coins start the Stampede: wilds carry x2 or x3 and multiply together, and Golden Kodo heads turn the herd to gold.</td></tr>
+  <tr><td>Queen Azshara</td><td>Azshara is wild and doubles every win she's in; 3+ Wells start Eternal Night, 15 free spins with every win x3.</td></tr>
+  <tr><td>Ironforge Vault</td><td>The old three-reel classic: Diamond wilds double, two make x4, three pay 1,000x; Tirisfal Apples pay anywhere on the line.</td></tr>
+  <tr><td>Firelands 1000</td><td>Four Winds' grid with Molten Orbs up to x1,000 and a total multiplier that grows through free spins.</td></tr>
+  <tr><td>Smokywood Sweets 1000</td><td>Hallow's Treats' grid with ornaments that double up to x1,024; the Super buy starts with every spot lit.</td></tr>
+  <tr><td>Lunar Fortunes</td><td>Any Lucky Moonkin can start the jackpot pick (Mini to a 1,000x Grand); three gongs start free spins on all-gold reels.</td></tr>
+  <tr><td>Gurubashi Brawl</td><td>Gauntlets rise into wild reels and punch the other side for x2–x200; Glory wins Champion's Charges in the free spins; the chest edition's roar multiplies every spin; three chests pay 15,000x.</td></tr>
+</table>
+</section>
+
+<!-- ===================== 5 ===================== -->
+<section class="chapter">
+<h1><span class="num">5</span>RTP and the simulations</h1>
+<p class="lead">RTP (return to player) is the share of all money bet that a machine pays back over the long run. Every machine here is tuned to its original's published RTP, and every one has a simulator that plays millions of spins through the exact engine code the addon runs.</p>
+
+<h2>How the simulations work</h2>
+<ul>
+  <li><b>Same code as the game.</b> Each <code>tools/sim_*.lua</code> loads the real engine file (for example <code>HeistEngine.lua</code>) and calls its spin function, so what's measured is what ships.</li>
+  <li><b>Runner.</b> Lua runs under fengari (Lua 5.3 in JavaScript) with a stand-in for WoW's <code>bit</code> library: <code>node run.js sim_heist.lua [spins] [seed] [buys] [options]</code>.</li>
+  <li><b>Random numbers.</b> A combined multiple-recursive generator (MRG32k3a family). An early quick check that used a simple LCG gave misleading results and was replaced.</li>
+  <li><b>Every mode.</b> Base spins, ante/double chance, spin modes and each bonus buy are measured separately, because each must return about the same RTP on its own.</li>
+  <li><b>Error bars.</b> Each run reports RTP ± about two standard errors, computed from the spread of individual spin results. Breakdowns show where the money comes from (lines vs features vs jackpots), plus hit frequency and how often each feature triggers.</li>
+  <li><b>Tuning.</b> Only hidden numbers move: symbol weights, line-pay scaling, feature trigger rates. Rules, paytable shapes, top wins and feature behaviour stay as in the original.</li>
+</ul>
+
+<h2>Measured results</h2>
+<p>On 5 December every machine was run again from scratch: 14 fresh seeds each, about 1 to 3 million base spins per machine, plus every bonus buy. The table shows the base game; ± is about two standard errors.</p>
+<table>
+  <tr><th>Machine</th><th class="r">Tuned to</th><th class="r">Measured (base game)</th><th class="r">Original's RTP</th><th>Main feature</th></tr>
+  <tr><td>Goblin Gumbo Kettles</td><td class="r">95.6%</td><td class="r">95.9% ± 1.3</td><td class="r">95.96%</td><td>Stack 'N' Heat 1 in 82</td></tr>
+  <tr><td>Spirit Wolves</td><td class="r">96.5%</td><td class="r">95.2% ± 2.5</td><td class="r">96.46%</td><td>Mini meter 1 in ~300</td></tr>
+  <tr><td>Gilneas Moonrage</td><td class="r">96.0%</td><td class="r">98.3% ± 3.5</td><td class="r">(own design)</td><td>Moonrage 1 in ~940</td></tr>
+  <tr><td>Faire Sweets</td><td class="r">96.5%</td><td class="r">97.3% ± 1.7</td><td class="r">96.53%</td><td>Free spins 1 in ~457</td></tr>
+  <tr><td>Big Splash</td><td class="r">96.7%</td><td class="r">95.3% ± 4.2</td><td class="r">96.71%</td><td>Free spins 1 in ~255</td></tr>
+  <tr><td>Golden Heist</td><td class="r">96.3%</td><td class="r"><b>98.0% ± 3.8</b></td><td class="r">96.34%</td><td>Heist 1 in 380</td></tr>
+  <tr><td>Plague Crew</td><td class="r">96.3%</td><td class="r"><b>96.0% ± 5.6</b></td><td class="r">96.3%</td><td>Bonus 1 in 515</td></tr>
+  <tr><td>Hand of the Anubisath</td><td class="r">96.2%</td><td class="r"><b>97.4% ± 4.4</b></td><td class="r">96.24%</td><td>Underworld 1 in 359</td></tr>
+  <tr><td>Blood Hoard</td><td class="r">96.0%</td><td class="r">98.3% ± 2.7 (Free pick)</td><td class="r">96.02%</td><td>Some bonus 1 in ~113</td></tr>
+  <tr><td>Rainbow Catch</td><td class="r">96.3%</td><td class="r">98.4% ± 7.4</td><td class="r">Le Fisherman</td><td>Shallows 1 in ~380</td></tr>
+  <tr><td>Four Winds</td><td class="r">96.5%</td><td class="r">96.8% ± 2.4</td><td class="r">96.50%</td><td>Free spins 1 in ~430</td></tr>
+  <tr><td>Hallow's Treats</td><td class="r">96.5%</td><td class="r">99.3% ± 4.4</td><td class="r">96.50%</td><td>Free spins 1 in ~420</td></tr>
+  <tr><td>Most Wanted</td><td class="r">96.4%</td><td class="r">97.5% ± 5.7</td><td class="r">96.38%</td><td>Heist 1 in ~520</td></tr>
+  <tr><td>Booty Bay Boys</td><td class="r">96.0%</td><td class="r">90.7% ± 6.6</td><td class="r">96.04%</td><td>Bonus 1 in ~253</td></tr>
+  <tr><td>Onyxia's Hoard</td><td class="r">~96%</td><td class="r">96.7% ± 1.3</td><td class="r">95–96%</td><td>Deep Breath 1 in ~131</td></tr>
+  <tr><td>Mulgore Gold</td><td class="r">~96%</td><td class="r">96.2% (fresh seeds)</td><td class="r">~96%</td><td>Stampede 1 in ~200</td></tr>
+  <tr><td>Queen Azshara</td><td class="r">~96%</td><td class="r">96.4% ± 0.7</td><td class="r">95.02%</td><td>Eternal Night 1 in ~190</td></tr>
+  <tr><td>Ironforge Vault</td><td class="r">96.13%</td><td class="r">96.13% exact</td><td class="r">~95%</td><td>Three Diamonds 1 in ~62,000</td></tr>
+  <tr><td>Firelands 1000</td><td class="r">96.5%</td><td class="r">98.0% ± 2.9</td><td class="r">96.50%</td><td>Free spins 1 in ~410</td></tr>
+  <tr><td>Smokywood Sweets 1000</td><td class="r">96.5%</td><td class="r">95.5% ± 5.3</td><td class="r">96.50%</td><td>Free spins 1 in ~400</td></tr>
+  <tr><td>Lunar Fortunes</td><td class="r">~96%</td><td class="r">96.1% ± 1.2</td><td class="r">~96%</td><td>Jackpot pick 1 in ~133</td></tr>
+  <tr><td>Gurubashi Brawl</td><td class="r">96.2%</td><td class="r">96.0% (lines 46.2 + bonus 48.1, 400k spins)</td><td class="r">96.23%</td><td>Arena Brawl 1 in ~270</td></tr>
+</table>
+<p style="font-size:8.5pt;color:var(--muted)">Bold rows are the 4-million-spin long runs of 3 December, the tightest measurement of those three games. Ironforge Vault is small enough to count every possible stop, so its figure is exact. The table games' returns are exact too (chapter 4). Every result is within its error bars of its target except where noted below.</p>
+
+<h2>What the sweep changed</h2>
+<ul>
+  <li><b>Ante / Double Chance</b> on Faire Sweets and Four Winds paid about 92%, four points under the base game, while the originals pay the same either way. Their hidden scatter weights were raised so ante now lands around 96.5% (free spins with ante: Faire 1 in ~210, Four Winds 1 in ~200). Firelands' ante was already right.</li>
+  <li><b>Mulgore Gold</b> first read 98.1%; fresh seeds gave 96.2%, so it was left alone.</li>
+  <li><b>Worth a longer run some day:</b> Firelands 1000's base game models at about 97–99%. Its x1,000 orbs make even 2 million spins too noisy to settle it.</li>
+</ul>
+
+<div class="avoid">
+<h2>Why the error bars stay wide</h2>
+<svg viewBox="0 0 620 170" width="100%" height="170">
+  <line x1="60" y1="20" x2="60" y2="140" stroke="#999"/>
+  <line x1="60" y1="140" x2="600" y2="140" stroke="#999"/>
+  <text x="10" y="84" font-size="11" fill="#555">RTP %</text>
+  <!-- y scale: 92% at 140, 102% at 20 => 12px per % -->
+  <line x1="60" y1="64.4" x2="600" y2="64.4" stroke="#b8860b" stroke-dasharray="5 4"/>
+  <text x="604" y="68" font-size="10" fill="#b8860b">96.3</text>
+  <g font-size="10" fill="#333">
+    <!-- Heist 97.99 ±3.8 -->
+    <line x1="160" y1="98.1" x2="160" y2="7" stroke="#2c5d8f" stroke-width="2"/><circle cx="160" cy="44.1" r="5" fill="#2c5d8f"/>
+    <text x="160" y="157" text-anchor="middle">Golden Heist</text>
+    <!-- Crew 95.97 ±5.6 (clipped) -->
+    <line x1="330" y1="140" x2="330" y2="0" stroke="#2c5d8f" stroke-width="2"/><circle cx="330" cy="68.4" r="5" fill="#2c5d8f"/>
+    <text x="330" y="157" text-anchor="middle">Plague Crew</text>
+    <!-- Anubis 97.41 ±4.4 -->
+    <line x1="500" y1="104.1" x2="500" y2="0" stroke="#2c5d8f" stroke-width="2"/><circle cx="500" cy="51.1" r="5" fill="#2c5d8f"/>
+    <text x="500" y="157" text-anchor="middle">Hand of the Anubisath</text>
+  </g>
+  <g font-size="9" fill="#888"><text x="54" y="144" text-anchor="end">92</text><text x="54" y="24" text-anchor="end">102</text></g>
+</svg>
+<p>All three long runs land within their error bars of the 96.3% target, which is the result we wanted: the tuning is consistent with the original. They can't confirm it more tightly, because these games pay rare wins of 10,000x–20,000x. Plague Crew capped 30 spins at its 20,000x top win in 4 million spins; those few spins alone swing the measured RTP by several points. Halving the error bar takes four times the spins, so a tighter answer needs a variance-reduced simulation (measuring feature value separately from how often features trigger) rather than brute force.</p>
+</div>
+</section>
+
+<!-- ===================== 6 ===================== -->
+<section class="chapter">
+<h1><span class="num">6</span>Provably fair spins</h1>
+<p class="lead">Nobody, host or player, can pick or change a spin's outcome, and neither side can back out of a losing spin. This is done with commitments: each side locks in a secret before seeing the other's.</p>
+
+<svg viewBox="0 0 640 330" width="100%" height="330">
+  <defs><marker id="ar" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#555"/></marker></defs>
+  <rect x="40" y="10" width="130" height="30" rx="5" fill="#2c5d8f"/><text x="105" y="30" text-anchor="middle" fill="#fff" font-size="12" font-weight="600">Player</text>
+  <rect x="470" y="10" width="130" height="30" rx="5" fill="#16130f"/><text x="535" y="30" text-anchor="middle" fill="#f3d98b" font-size="12" font-weight="600">House</text>
+  <line x1="105" y1="40" x2="105" y2="320" stroke="#bbb" stroke-dasharray="3 3"/>
+  <line x1="535" y1="40" x2="535" y2="320" stroke="#bbb" stroke-dasharray="3 3"/>
+  <g font-size="10.5" fill="#222">
+    <rect x="390" y="50" width="240" height="40" rx="4" fill="#faf6ec" stroke="#e0b14a"/>
+    <text x="400" y="66">builds 200 seeds: s₂₀₀ random,</text><text x="400" y="81">sᵢ = SHA-256(sᵢ₊₁); publishes s₀</text>
+    <line x1="530" y1="100" x2="110" y2="100" stroke="#555" marker-end="url(#ar)"/><text x="320" y="95" text-anchor="middle">ACC: commitment s₀ (the end of the chain)</text>
+    <rect x="10" y="112" width="200" height="40" rx="4" fill="#eef3f9" stroke="#2c5d8f"/>
+    <text x="20" y="128">new secret e for spin n;</text><text x="20" y="143">sends only SHA-256(e)</text>
+    <line x1="110" y1="162" x2="530" y2="162" stroke="#555" marker-end="url(#ar)"/><text x="320" y="157" text-anchor="middle">SPIN | n | bet | SHA-256(e) | game | mode</text>
+    <line x1="530" y1="192" x2="110" y2="192" stroke="#555" marker-end="url(#ar)"/><text x="320" y="187" text-anchor="middle">SEED | n | sₙ   (player checks SHA-256(sₙ) = sₙ₋₁)</text>
+    <line x1="110" y1="222" x2="530" y2="222" stroke="#555" marker-end="url(#ar)"/><text x="320" y="217" text-anchor="middle">REV | n | e   (house checks it matches the hash)</text>
+    <rect x="150" y="236" width="340" height="40" rx="4" fill="#eaf5ec" stroke="#2f7d3b"/>
+    <text x="320" y="252" text-anchor="middle" font-weight="600">both compute: stream = SHA-256(sₙ : e : n : k), k = 1, 2, …</text>
+    <text x="320" y="267" text-anchor="middle">→ the same reels, the same win, on both clients</text>
+    <line x1="530" y1="298" x2="110" y2="298" stroke="#555" marker-end="url(#ar)"/><text x="320" y="293" text-anchor="middle">SYNC (balance, ledger head) then SIG (signed statement)</text>
+  </g>
+</svg>
+
+<h2>Why each side is locked in</h2>
+<table>
+  <tr><th style="width:28%">Threat</th><th>Why it fails</th></tr>
+  <tr><td>House swaps in a lucky seed</td><td>The seed for spin n must hash to the seed before it, all the way back to the commitment sent at sit-down. A swapped seed fails that check on the spot; the machine stops and tells the player to cash out.</td></tr>
+  <tr><td>House picks a seed after seeing the player's choice</td><td>The seeds were fixed (by the chain) before any spin. The player's secret is only revealed after the house has revealed its seed.</td></tr>
+  <tr><td>Player retries until they win</td><td>The player commits to SHA-256(e) before seeing the house's seed, and must reveal that exact e. A player who won't reveal has walked away from a spin they already paid for; a disconnected spin is settled on reconnect.</td></tr>
+  <tr><td>Player hides a losing spin by rejoining</td><td>A spin whose seed went out can't be taken back or refunded. The house asks for the reveal again after a minute and counts the bet as lost after ten; a reveal that turns up later is still paid what it won, once.</td></tr>
+  <tr><td>House swaps the seed chain mid-hand</td><td>Every spin and blackjack hand is pinned to the commitment held when it started. A new chain sent mid-spin is refused and logged.</td></tr>
+  <tr><td>Either side changes the mode or bonus pick</td><td>Game, bet, buy and the advance bonus pick (Blood Hoard) travel in the SPIN message, before the result exists.</td></tr>
+  <tr><td>Clients disagree about a result</td><td>Both compute every spin from the same stream and compare balances after each one. Any difference is flagged on screen and logged.</td></tr>
+</table>
+
+<h2>From hashes to reels</h2>
+<p><code>F.Stream</code> turns each SHA-256 output into eight 32-bit words, each divided by 2<super>32</super> to give a number in [0, 1). The engine draws as many as the spin needs (symbol picks, feature rolls, multipliers), asking for another hash block every eight numbers. The arithmetic is written to give identical results on WoW's Lua 5.1 (where all numbers are doubles) and in the test runner.</p>
+<p>When a chain of 200 seeds runs out, the house sends a new commitment (CHAIN) and play continues.</p>
+<p><b>Blackjack</b> works the same way over a whole hand: the house deals each card from the committed seed as you act, and reveals the seed when the hand ends. Your addon then replays every card and every dealer draw against it, so a forged deal is caught.</p>
+</section>
+
+<!-- ===================== 7 ===================== -->
+<section class="chapter">
+<h1><span class="num">7</span>The ledger chain</h1>
+<p class="lead">Every change to a balance at a house is an entry in a hash chain that both sides keep. Edit any past entry on either side and the chain stops matching on the very next message.</p>
+
+<svg viewBox="0 0 640 120" width="100%" height="120">
+  <defs><marker id="ar2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#b8860b"/></marker></defs>
+  <g font-size="10">
+    <rect x="5" y="30" width="120" height="56" rx="5" fill="#16130f"/><text x="65" y="52" text-anchor="middle" fill="#f3d98b" font-weight="600">Genesis</text><text x="65" y="70" text-anchor="middle" fill="#ddd" font-size="8.5">SHA-256(host | player)</text>
+    <line x1="125" y1="58" x2="160" y2="58" stroke="#b8860b" stroke-width="2" marker-end="url(#ar2)"/>
+    <rect x="162" y="30" width="140" height="56" rx="5" fill="#faf6ec" stroke="#e0b14a"/><text x="232" y="50" text-anchor="middle" font-weight="600">#1 dep 100g</text><text x="232" y="68" text-anchor="middle" font-size="8.5">h₁ = H(h₀|1|dep|…|100g)</text>
+    <line x1="302" y1="58" x2="337" y2="58" stroke="#b8860b" stroke-width="2" marker-end="url(#ar2)"/>
+    <rect x="339" y="30" width="140" height="56" rx="5" fill="#faf6ec" stroke="#e0b14a"/><text x="409" y="50" text-anchor="middle" font-weight="600">#2 spin 7</text><text x="409" y="68" text-anchor="middle" font-size="8.5">h₂ = H(h₁|2|spin|7|cost|win)</text>
+    <line x1="479" y1="58" x2="514" y2="58" stroke="#b8860b" stroke-width="2" marker-end="url(#ar2)"/>
+    <rect x="516" y="30" width="118" height="56" rx="5" fill="#faf6ec" stroke="#e0b14a"/><text x="575" y="50" text-anchor="middle" font-weight="600">#3 pay 80g</text><text x="575" y="68" text-anchor="middle" font-size="8.5">h₃ = H(h₂|3|pay|…)</text>
+    <text x="320" y="110" text-anchor="middle" fill="#555">Each head covers every entry before it, so one 64-character head stands for the whole history.</text>
+  </g>
+</svg>
+
+<ul>
+  <li><b>Entry format:</b> <code>count | kind | ref | a | b</code>. For a spin, ref is the spin number, a the cost and b the win. For deposits and payouts (dep, pay, mdep, mpay), a is the amount.</li>
+  <li><b>Genesis</b> is derived from both names, so a chain can't be reused between different pairs of players.</li>
+  <li>The house announces each entry with its head (<code>lh</code>) and count (<code>lc</code>) in SYNC or BAL. The player appends the same entry and compares heads. A mismatch is a <b>ledger fault</b>: shown on screen, counted and logged.</li>
+  <li>The last 300 entries are kept with their heads, so a dispute can point at the exact entry where the two sides parted.</li>
+  <li><b>Balance mismatch</b> is checked separately: if the house's announced balance differs from the one the player computed, the player sees both numbers.</li>
+</ul>
+<div class="note">The ledger chain makes tampering <i>detectable</i>. Signatures (next chapter) make it <i>provable to a third party</i>: the head is what gets signed.</div>
+</section>
+
+<!-- ===================== 8 ===================== -->
+<section class="chapter">
+<h1><span class="num">8</span>Signatures (Ed25519)</h1>
+<p class="lead">Since protocol 5 (now 7), the house signs the account after every ledger entry, and the player countersigns it when its own ledger agrees. Each side ends up holding the other's signature on every balance.</p>
+
+<h2>Keys</h2>
+<ul>
+  <li>Each character makes its own <b>Ed25519</b> key the first time it's needed. The 32-byte seed is SHA-256 over random numbers, timers and two fresh secrets, and is kept in saved data.</li>
+  <li><code>Libs/ed25519.lua</code> is a pure-Lua port (field arithmetic in 16 limbs of 16 bits, SHA-512 on 32-bit word pairs, a precomputed table for fast signing). It is generated by <code>tools/gen_ed25519.js</code> and checked against OpenSSL on SHA-512 vectors, 12 keys and RFC 8032 test 1.</li>
+  <li>Measured in game on WoW: Forever: <b>sign ≈ 6 ms</b>, <b>verify ≈ 20 ms</b>, plus a one-time 51 ms table build. Signatures made in game matched OpenSSL byte for byte. That is fast enough to sign every spin.</li>
+  <li>Verification is strict: signatures with S ≥ L are rejected, and a malformed key or signature returns false instead of raising a Lua error.</li>
+</ul>
+
+<h2>Key exchange and pinning</h2>
+<ul>
+  <li>The player's key travels in INV (sitting down); the house's key in KEY right after ACC.</li>
+  <li>Keys are <b>pinned on first sight</b> (trust on first use). A different key under the same name later is flagged in chat ("is signing with a different key"), and the old key is kept on record, so older signatures still check out.</li>
+  <li>A key learned from a third player over Gallywix Net is marked <b>relayed</b>. It never replaces a key we hold; the owner's own key always replaces it; and it never confirms a debt or a payment.</li>
+</ul>
+
+<h2>What gets signed</h2>
+<p>The <b>statement</b> is a short text both sides can rebuild:</p>
+<p style="text-align:center"><code>GALLYWIX-LEDGER-SIG | host | player | entry count | chain head | balance</code></p>
+<table>
+  <tr><th style="width:15%">Message</th><th>When</th><th>What the receiver does</th></tr>
+  <tr><td><b>SIG</b> (house→player)</td><td>After every SYNC and BAL</td><td>Verifies against the pinned host key; keeps it as the latest signed balance; keeps money moves as receipts (last 100); sends PSIG if its own ledger has the same count, head and balance.</td></tr>
+  <tr><td><b>PSIG</b> (player→house)</td><td>When the player agrees</td><td>Verifies against the pinned player key; keeps the latest countersignature and a receipt for every deposit and payout.</td></tr>
+</table>
+<h2>Faults that get counted</h2>
+<table>
+  <tr><th>Fault</th><th>Who sees it</th></tr>
+  <tr><td>A host signature that doesn't verify</td><td>Player: chat warning, kept with the bad signature in the log.</td></tr>
+  <tr><td>An entry the host never signed</td><td>Player: warned once, then counted (shown in the deposit warning).</td></tr>
+  <tr><td>A countersignature that doesn't verify, or never arrives</td><td>House: counted per player account and logged.</td></tr>
+</table>
+<div class="note"><b>Why it matters:</b> the head covers the whole chain, so one signed statement proves the entire agreed history up to that point. A player holding the host's signature on "balance 340g after entry 57" can prove that debt to anyone. A host holding the player's countersignature on "balance 0 after entry 60" can prove the payout.</div>
+</section>
+
+<!-- ===================== 9 ===================== -->
+<section class="chapter">
+<h1><span class="num">9</span>Protections for players</h1>
+<p class="lead">A host can modify their own copy of the addon, so protections that matter run on the <b>player's</b> client. By decision, they warn rather than block.</p>
+
+<h2>Deposit warning</h2>
+<p>Before any deposit, a popup appears if the deposit would:</p>
+<ul>
+  <li>leave more than <b>500g</b> with one host, or</li>
+  <li>leave more than <b>100g</b> with a host who hasn't paid you out yet, or that you first met in the last 3 days.</li>
+</ul>
+<p>The popup also lists anything worrying on record for that host: it reported being short of gold, ledger or signature faults, unsigned entries, or a remade character. Both thresholds are in Settings; 0 turns them off. The deposit still goes ahead if you confirm.</p>
+
+<h2>Auto cash-out</h2>
+<p>Pick a balance in Settings. When your balance at a host reaches it, autospin stops and a mail payout is requested automatically.</p>
+
+<h2>Character binding (GUID)</h2>
+<ul>
+  <li>Every character has a permanent server ID. The player's client reads it straight from the game when the host is your target or mouseover, in your group, or trading with you, and only for characters you've dealt with.</li>
+  <li>A new ID under a known name means the old character was deleted and remade. It's flagged in chat ("is a different character") and the old character's history is set aside, so a remade character starts with no reputation.</li>
+  <li>IDs are never taken from addon messages, so they can't be faked over the wire.</li>
+</ul>
+
+<h2>Host record</h2>
+<p>For every host you've played with, the addon keeps the first-seen date, gold deposited, gold paid out and number of payouts. This feeds the deposit warning and the host list ("known 12d, paid you 3x", or "new to you").</p>
+
+<h2>More warnings on your side</h2>
+<ul>
+  <li><b>A host that goes quiet mid-hand</b> for 2 minutes is noted in your log and on its record in host lists. It can't be forced to deal; the last signed balance still covers your stake.</li>
+  <li><b>A balance change you didn't ask for</b> when you're re-seated is shown in red with the difference, and goes on the host's record.</li>
+  <li><b>Trades with items in them</b> are purchases, never deposits or payouts, on both sides.</li>
+  <li><b>Linked characters</b> (<code>/gallywix alts on</code>): an honest player can tie their characters together so reputation earned on one counts for all. Each character's own key signs the link, so nobody can claim someone else's character.</li>
+</ul>
+</section>
+
+<!-- ===================== 10 ===================== -->
+<section class="chapter">
+<h1><span class="num">10</span>Gallywix Net</h1>
+<p class="lead">A player-to-player network over addon whispers, with no guild, channel or server needed. It carries who's online, net chat, open houses, community invites and the debt board. Everything on it is a record signed by the character it's about, so nobody can forge or alter one.</p>
+
+<h2>Why whispers</h2>
+<p>Classic clients block addon messages on custom chat channels, and ordinary channel messages need a key press behind them. Addon messages over whisper need neither, and the server stamps the real sender's name on every one, so a sender can't be faked. Gallywix Net is built on that.</p>
+
+<svg viewBox="0 0 640 210" width="100%" height="210">
+  <g stroke="#cdbf9e" stroke-width="1.2">
+    <line x1="320" y1="105" x2="210" y2="50"/><line x1="320" y1="105" x2="430" y2="50"/><line x1="320" y1="105" x2="200" y2="160"/>
+    <line x1="320" y1="105" x2="440" y2="165"/><line x1="210" y1="50" x2="90" y2="40"/><line x1="210" y1="50" x2="100" y2="110"/>
+    <line x1="430" y1="50" x2="550" y2="35"/><line x1="430" y1="50" x2="560" y2="100"/><line x1="200" y1="160" x2="80" y2="180"/>
+    <line x1="440" y1="165" x2="570" y2="175"/><line x1="100" y1="110" x2="80" y2="180"/><line x1="560" y1="100" x2="570" y2="175"/>
+  </g>
+  <g stroke="#b8860b" stroke-width="2.4">
+    <line x1="320" y1="105" x2="210" y2="50"/><line x1="320" y1="105" x2="440" y2="165"/><line x1="210" y1="50" x2="90" y2="40"/>
+    <line x1="210" y1="50" x2="100" y2="110"/><line x1="440" y1="165" x2="570" y2="175"/><line x1="440" y1="165" x2="320" y2="105"/>
+  </g>
+  <g font-size="9.5" text-anchor="middle">
+    <circle cx="320" cy="105" r="20" fill="#16130f"/><text x="320" y="108" fill="#f3d98b" font-weight="600">Host</text>
+    <circle cx="210" cy="50" r="14" fill="#2c5d8f"/><circle cx="430" cy="50" r="14" fill="#2c5d8f"/><circle cx="200" cy="160" r="14" fill="#2c5d8f"/>
+    <circle cx="440" cy="165" r="14" fill="#2c5d8f"/><circle cx="90" cy="40" r="14" fill="#2c5d8f"/><circle cx="100" cy="110" r="14" fill="#2c5d8f"/>
+    <circle cx="550" cy="35" r="14" fill="#2c5d8f"/><circle cx="560" cy="100" r="14" fill="#2c5d8f"/><circle cx="80" cy="180" r="14" fill="#2c5d8f"/>
+    <circle cx="570" cy="175" r="14" fill="#2c5d8f"/>
+  </g>
+  <text x="320" y="205" text-anchor="middle" font-size="10" fill="#555">A signed record spreads hop by hop (gold): each user checks it, keeps it, and passes it to a few of the users they know.</text>
+</svg>
+
+<h2>How a record travels</h2>
+<ol>
+  <li>The origin signs the record with its own key: <code>origin | kind | seq | expiry | body</code>.</li>
+  <li>It goes to <b>6 peers</b> (FANOUT). Peers are people you've played with or hosted, plus anyone who sends you net traffic. Half the picks are the most recently seen (likely online), half are random, so a few chatty characters can't become your only links.</li>
+  <li>Each receiver checks the signature against the origin's key, drops duplicates by ID, keeps the newest record per origin and kind, and passes it on, up to <b>6 hops</b>.</li>
+  <li>On login, a client asks 4 peers for anything it missed while away (NS).</li>
+</ol>
+
+<h2>Messages</h2>
+<table>
+  <tr><th style="width:30%">Wire</th><th>Meaning</th></tr>
+  <tr><td><code>NR|hops|origin|kind|seq|exp|body|sig</code></td><td>A signed record.</td></tr>
+  <tr><td><code>NX|id|i|n|piece</code></td><td>Piece i of n of a message over 255 bytes (220-byte pieces, at most 8).</td></tr>
+  <tr><td><code>NK?|origin</code> / <code>NK|origin|pk</code></td><td>"Send me this character's key", and the answer. Asked of the owner and of whoever passed the record on; accepted only from someone asked, within 2 minutes.</td></tr>
+  <tr><td><code>NS|since</code></td><td>"Send me records newer than this."</td></tr>
+</table>
+
+<h2>Record kinds</h2>
+<table>
+  <tr><th style="width:18%">Kind</th><th>Body</th><th style="width:30%">Life</th></tr>
+  <tr><td><code>here</code></td><td>Presence: level ~ class ~ open house ~ your Gallywix communities, each with its member count and whether you can invite.</td><td>20 minutes, renewed every 10; a logout says goodbye.</td></tr>
+  <tr><td><code>chat</code></td><td>One line of net chat.</td><td>Handed to latecomers for 30 minutes; the last 200 lines are kept.</td></tr>
+  <tr><td><code>club</code></td><td>The name, join code and member count of every Gallywix community the sender may invite to (up to 6), sent at once when a new invite link appears.</td><td>2 days, renewed every 6 hours.</td></tr>
+  <tr><td><code>alts</code></td><td>Linked characters, each signing the link with its own key.</td><td>7 days.</td></tr>
+  <tr><td><code>host</code></td><td>free seats ~ max bet ~ games ~ max-bet cap, or "closed"</td><td>15 minutes, renewed every 5 while open; announced on opening and closing.</td></tr>
+  <tr><td><code>owed:&lt;host&gt;</code></td><td>A debt claim (chapter 11).</td><td>7 days, renewed daily while unpaid.</td></tr>
+  <tr><td><code>paid:&lt;player&gt;</code></td><td>The host's answer to a claim (chapter 11).</td><td>7 days.</td></tr>
+</table>
+
+<h2>Limits that keep it healthy</h2>
+<div class="two">
+<ul>
+  <li>60 messages a minute from one sender; 240 pieces a minute; at most 4 half-delivered long messages per sender.</li>
+  <li>Our own sending is paced at 4 whispers a second, with a 300-message queue.</li>
+  <li>Catch-up requests answered once per 2 minutes per sender, 40 records at most.</li>
+</ul>
+<ul>
+  <li>At most 200 signature checks a minute (each costs 20 ms).</li>
+  <li>500 records kept, at most 20 per character; only kinds the addon understands travel.</li>
+  <li>Nothing dated more than an hour ahead; nothing living longer than 30 days.</li>
+  <li>"Not online" errors for our own net whispers are hidden and mark that peer offline for 10 minutes.</li>
+</ul>
+</div>
+<p>Tested in <code>tools/test_net.lua</code>: 12 players on a sparse web of contacts all heard a house open within seconds, with 31 forwards in total, and forged, stale, flooded and fake-key messages were all rejected.</p>
+
+<h2>Net chat</h2>
+<p>Slow mode: one line every 10 seconds per character, enforced by every client, so a modified client's extra lines are dropped, not passed on. <code>/gallywix chat &lt;text&gt;</code> talks; <code>/gallywix mute Name</code> (or right-click) hides someone.</p>
+
+<h2>Communities: how players find each other</h2>
+<p>A whisper needs a name. WoW communities whose names start with <b>Gallywix</b> act as the directory: their online members become your contacts. Blizzard doesn't let addons create communities or post in them, so the addon does everything around that:</p>
+<ul>
+  <li><b>Welcome.</b> On first load, a player in no Gallywix community gets a <b>Join / Not now</b> popup offering the biggest community with room (Not now: asked again in a week).</li>
+  <li><b>Auto-invite.</b> Anyone allowed to invite (a community's leaders, or every member if the community allows it) invites addon users online who are in none, one every 20 seconds. The invited player gets a <b>Join / No thanks</b> popup; no thanks means not asked again for a week. If WoW only allows invites from a click, the addon stops after the first refusal and the page shows an <b>INVITE (n)</b> button instead (up to 5 a click). <code>/gallywix autoinvite on|off</code>.</li>
+  <li><b>Growing.</b> Leaders are asked to make the next community (<i>Gallywix Net 2</i>, …) when theirs is 90% full, and share its invite once with <code>/gallywix invite &lt;code&gt;</code>.</li>
+  <li><b>Directory and health.</b> <code>/gallywix communities</code> (or hover COMMUNITIES on the page) lists every Gallywix community: members, addon users on the net in it, how many can invite, and how many also sit in another community and so link them into one net, with a health note.</li>
+  <li><b>Relays.</b> Gaps get nudges: a player is asked to join a community nobody online links to theirs, and a leader who is the only one online able to invite is asked to let members invite. Nothing can keep players online around the clock (a relay character left running would be a bot), so the more players overlap, the better the net holds.</li>
+  <li><b>Without communities:</b> guild, group and friends-list pings, everyone you've played with, and <b>Say hello</b> (one line in /say for addon users nearby).</li>
+</ul>
+<div class="note">The invite and welcome popups are tested in the harness (<code>tools/test_community.lua</code>) but haven't been tried between two real accounts yet. If an invite doesn't arrive, a leader can always hand out the community's invite link by hand.</div>
+</section>
+
+<!-- ===================== 11 ===================== -->
+<section class="chapter">
+<h1><span class="num">11</span>The debt board</h1>
+<p class="lead">No addon can force a payout. What it can do is make an unpaid cash-out public, backed by the host's own signature so nobody can invent a debt, and answerable with the player's own countersignature so nobody can keep a paid one open.</p>
+
+<svg viewBox="0 0 640 230" width="100%" height="200">
+  <defs><marker id="ar3" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#555"/></marker></defs>
+  <g font-size="10">
+    <rect x="10" y="20" width="170" height="64" rx="6" fill="#eef3f9" stroke="#2c5d8f"/>
+    <text x="95" y="40" text-anchor="middle" font-weight="600">Player asks to be paid</text>
+    <text x="95" y="56" text-anchor="middle">keeps the host's latest</text><text x="95" y="70" text-anchor="middle">signed balance</text>
+    <line x1="180" y1="52" x2="235" y2="52" stroke="#555" marker-end="url(#ar3)"/><text x="207" y="44" text-anchor="middle" font-size="9">3 days</text>
+    <rect x="237" y="20" width="170" height="64" rx="6" fill="#fbefec" stroke="#a8322a"/>
+    <text x="322" y="40" text-anchor="middle" font-weight="600">CLAIM  owed:&lt;host&gt;</text>
+    <text x="322" y="56" text-anchor="middle">host's own signature</text><text x="322" y="70" text-anchor="middle">over the balance</text>
+    <line x1="407" y1="52" x2="462" y2="52" stroke="#555" marker-end="url(#ar3)"/><text x="434" y="44" text-anchor="middle" font-size="9">Net</text>
+    <rect x="464" y="20" width="166" height="64" rx="6" fill="#faf6ec" stroke="#e0b14a"/>
+    <text x="547" y="40" text-anchor="middle" font-weight="600">Everyone checks it</text>
+    <text x="547" y="56" text-anchor="middle">against the host's key;</text><text x="547" y="70" text-anchor="middle">host list shows the debt</text>
+    <rect x="237" y="130" width="170" height="64" rx="6" fill="#eaf5ec" stroke="#2f7d3b"/>
+    <text x="322" y="150" text-anchor="middle" font-weight="600">ANSWER  paid:&lt;player&gt;</text>
+    <text x="322" y="166" text-anchor="middle">a later balance the player</text><text x="322" y="180" text-anchor="middle">countersigned (lower)</text>
+    <line x1="322" y1="84" x2="322" y2="127" stroke="#555" marker-end="url(#ar3)"/><text x="330" y="110" font-size="9">host's client answers automatically</text>
+    <line x1="407" y1="162" x2="545" y2="88" stroke="#555" marker-end="url(#ar3)"/>
+    <rect x="10" y="130" width="170" height="64" rx="6" fill="#eaf5ec" stroke="#2f7d3b"/>
+    <text x="95" y="150" text-anchor="middle" font-weight="600">Host pays</text>
+    <text x="95" y="166" text-anchor="middle">player's claim republished</text><text x="95" y="180" text-anchor="middle">with balance 0 (settled)</text>
+    <line x1="95" y1="84" x2="95" y2="127" stroke="#555" marker-end="url(#ar3)"/>
+  </g>
+</svg>
+
+<h2>Claims</h2>
+<ul>
+  <li>The player's client keeps the host's latest signed statement for every host, and when they asked to be paid.</li>
+  <li>A cash-out still unpaid <b>3 days</b> after asking is published as <code>owed:&lt;host&gt;</code>: <code>entry count ~ head ~ balance ~ host signature ~ host key ~ date asked</code>. It is renewed daily and republished with balance 0 once paid.</li>
+  <li>The host is told in chat: "<i>Name</i> says you owe them …".</li>
+</ul>
+
+<h2>Answers</h2>
+<p>When a claim reaches the host's client, even an old one replayed, it answers automatically if it holds a <b>later</b> statement the player countersigned with a <b>lower</b> balance. A paid player therefore can't keep a debt up.</p>
+
+<h2>How each observer reads a claim</h2>
+<table>
+  <tr><th style="width:15%">Status</th><th>Meaning</th><th style="width:20%">Counts against host?</th></tr>
+  <tr><td>settled</td><td>The claim itself now shows a balance of 0.</td><td>No</td></tr>
+  <tr><td>answered</td><td>The host showed the player's own countersignature on a later balance of 0.</td><td>No</td></tr>
+  <tr><td>part paid</td><td>A countersigned later balance, lower but not zero. That amount is still owed.</td><td>Yes, the remainder</td></tr>
+  <tr><td>invalid</td><td>The host's own key doesn't match the key the claim was signed with.</td><td>No</td></tr>
+  <tr><td>unconfirmed</td><td>We don't hold the host's key from the host directly yet (we ask for it).</td><td>Shown separately</td></tr>
+  <tr><td>pending</td><td>Confirmed, but first seen less than a day ago. Gives the host a day's notice.</td><td>Not yet</td></tr>
+  <tr><td>unpaid</td><td>Confirmed under the host's own key, a day old, no answer.</td><td><b>Yes</b></td></tr>
+</table>
+<p>The host list shows "<span class="bad">owes 340g to 2 players (5d)</span>", "unconfirmed debt claim" or "new to you". <code>/gallywix debts</code> prints the board. Each player can hold at most 10 claims on any board, and unconfirmed claims nobody renews expire.</p>
+<p>Tested in <code>tools/test_board.lua</code>: unpaid cash-out goes public after 3 days; doctored amounts and made-up host keys are rejected; payment clears it everywhere; a paid player replaying an old claim is answered with their own signature.</p>
+</section>
+
+<!-- ===================== 12 ===================== -->
+<section class="chapter tight">
+<h1><span class="num">12</span>Security review</h1>
+<p class="lead">The trust code was reviewed twice for ways to cheat, forge, replay, spam or crash it: the network on 3 December 2026, and the table protocol on 4 December. Everything found was fixed, and <code>tools/test_cheats.lua</code> plays each attack against the real code.</p>
+
+<h2>4 December: the table protocol</h2>
+<table>
+  <tr><th style="width:24%">Finding</th><th>Risk</th><th>Fix</th></tr>
+  <tr><td><b>Taking back a losing spin</b><br><span class="tag">serious</span></td><td>A modified player client could see the seed (so know the result), then rejoin without revealing and get the bet refunded.</td><td>A spin whose seed went out can't be taken back: the house asks again after a minute and counts the bet as lost after ten. A late reveal is still paid, once.</td></tr>
+  <tr><td><b>Swapping the blackjack seed</b><br><span class="tag">serious</span></td><td>A host could send a new seed chain after seeing the player's secret and deal from a seed it picked.</td><td>Every spin and hand is pinned to the commitment held when it started; a new chain mid-spin is refused and logged.</td></tr>
+  <tr><td>Re-seat wipes a spin</td><td>A re-seat message could clear a spin in flight or quietly change a balance.</td><td>Spins in flight survive; a balance change the player didn't ask for is shown in red and goes on the host's record.</td></tr>
+  <tr><td>Hanging spins</td><td>A spin that never finished held the house's max-win reserve forever.</td><td>Ten-minute limit; a waiting blackjack hand stands, one that never started is handed back.</td></tr>
+</table>
+<p>Also: a host that goes quiet mid-hand goes on its record, and trades with items are never deposits or payouts (chapter 9).</p>
+
+<h2>3 December: the network</h2>
+
+<table>
+  <tr><th style="width:24%">Finding</th><th>Risk</th><th>Fix</th></tr>
+  <tr><td><b>Fake keys passed on</b><br><span class="tag">serious</span></td><td>Asked for a character's key, a cheater could answer with their own. Then they could invent "confirmed" debts against an innocent host, forge answers that clear real debts, or get real claims rejected.</td><td>Keys are asked of their owner too. The owner's answer replaces a passed-on key with no "changed key" alarm. Answers accepted only from those asked, within 2 minutes. Second-hand keys are never repeated. Debts confirm only under the host's own key; answers count only under the player's own key. Staged in <code>test_net.lua</code> §7.</td></tr>
+  <tr><td>Forged copy blocks the real record</td><td>Records were marked "seen" before their signature was checked, so a forged copy sent first got the real one dropped.</td><td>Marked seen only after the signature checks out.</td></tr>
+  <tr><td>Records from the future</td><td>A record dated far ahead could never be replaced.</td><td>Refused more than 1 hour ahead.</td></tr>
+  <tr><td>Floods</td><td>Long-message pieces weren't rate-limited; catch-up requests could fill our send queue; signature checks cost 20 ms each.</td><td>Per-sender limits on pieces, buffers and catch-ups; 200 checks a minute; caps on parked records, records per character and record kinds.</td></tr>
+  <tr><td>Board spam</td><td>Unlimited unconfirmed claims, kept forever.</td><td>10 claims per player; unconfirmed claims expire; names checked.</td></tr>
+  <tr><td>Unsigned "asked" date</td><td>The date a player asked to be paid isn't signed by the host, so a claim could be backdated.</td><td>A claim is "pending" for a day after it's first seen.</td></tr>
+  <tr><td>Crash on bad input</td><td>A malformed key could raise a Lua error inside a message handler.</td><td>Verification can't raise errors.</td></tr>
+  <tr><td>Empty realm names<br><span class="tag">found in game</span></td><td>WoW: Forever reports no realm, so names are "Name-". The new name check would have rejected every record on this server.</td><td>Empty realms allowed; <code>tools/test_names.lua</code>.</td></tr>
+</table>
+
+<h2>Known limits</h2>
+<div class="warn">
+<ul style="margin:0">
+  <li><b>A player can refuse to countersign the payout itself.</b> The host then has no signed proof of paying, and the claim stands. Refusals are logged on the host's side. A possible next step: a signed "host says paid, player won't confirm" answer that shows such claims as <i>disputed</i>.</li>
+  <li><b>A host who never answers key requests</b> keeps claims against them unconfirmed forever. The host list still shows "unconfirmed debt claim".</li>
+  <li><b>Trust on first use.</b> The first key seen for a name is believed. A later key change is always flagged.</li>
+  <li><b>A host can take a trade deposit and never credit it.</b> The player's own trade record and the signed balances are the evidence.</li>
+  <li><b>Gold can't be forced to move.</b> All of this produces evidence and visibility, not enforcement.</li>
+</ul>
+</div>
+
+<h2>Threats and answers, end to end</h2>
+<table>
+  <tr><th style="width:30%">Someone tries to…</th><th>What stops or exposes it</th></tr>
+  <tr><td>Rig a spin (either side)</td><td>Seed hash chain + player commitment (chapter 6).</td></tr>
+  <tr><td>Rewrite past balances</td><td>Ledger chain on both sides (chapter 7).</td></tr>
+  <tr><td>Deny an agreed balance</td><td>The other side holds a signature on it (chapter 8).</td></tr>
+  <tr><td>Take bets they can't pay</td><td>Max bets reserve every seat's top win; the house checks every bet.</td></tr>
+  <tr><td>Keep a player's gold</td><td>Can't be prevented. Deposit warnings beforehand, the debt board afterwards.</td></tr>
+  <tr><td>Invent a debt against a host</td><td>Claims need the host's own signature, checked under the host's own key.</td></tr>
+  <tr><td>Keep a paid debt open</td><td>The host answers with the player's own countersignature.</td></tr>
+  <tr><td>Start fresh on a remade character</td><td>Character ID binding sets the old history aside and flags it.</td></tr>
+  <tr><td>Swap keys to dodge history</td><td>Key changes are flagged; old keys kept on record.</td></tr>
+</table>
+</section>
+
+<!-- ===================== 13 ===================== -->
+<section class="chapter tight">
+<h1><span class="num">13</span>Testing</h1>
+<p class="lead">Every protocol and trust feature has a scripted test that runs several fake WoW clients against each other in one process, passing whispers, trades and mail between them.</p>
+
+<h2>The harness</h2>
+<p><code>tools/harness.lua</code> builds complete clients from the real addon files: WoW API stand-ins (trades, mail, money, timers, GUIDs, chat errors for offline players), message queues between clients, and simulated time. A fast fake signer is used by default; <code>test_signatures.lua</code> switches to the real Ed25519.</p>
+
+<h2>Suites (all 37 passing, 6 Dec 2026)</h2>
+<table>
+  <tr><th style="width:24%">Test</th><th>What it proves</th></tr>
+  <tr><td><code>test_verify.lua</code></td><td>Every spin is kept and re-runs to the same result; a changed seed, payout or balance is caught; the spin checker, replay, <code>/gallywix verify</code> and the Is it safe? page.</td></tr>
+  <tr><td><code>test_fair.lua</code></td><td>SHA-256 vectors, hash-chain checks, the spin stream is deterministic.</td></tr>
+  <tr><td><code>test_session.lua</code></td><td>A full session: seat, trade deposit, spins, max bets the house can cover, cash-out, a cheating house caught, the practice table, and every machine's features played through the real machine frame.</td></tr>
+  <tr><td><code>test_house.lua</code></td><td>Several seats at once; bankroll limits; interleaved spins stay solvent and in sync; a spoofed client can't exceed its max bet.</td></tr>
+  <tr><td><code>test_ledger.lua</code></td><td>Identical chains on both sides; tampering caught; gold-drop warning; practice tables.</td></tr>
+  <tr><td><code>test_signatures.lua</code></td><td>Real Ed25519: keys swapped, every entry signed and countersigned, forgeries caught, unsigned entries counted, key changes flagged.</td></tr>
+  <tr><td><code>test_protect.lua</code></td><td>Character IDs, deposit warnings (never a block), auto cash-out, remade characters, strangers' IDs not collected.</td></tr>
+  <tr><td><code>test_net.lua</code></td><td>Spread through a sparse web, forgeries, catch-up, closing around an offline player, floods, junk, the fake-key attack.</td></tr>
+  <tr><td><code>test_board.lua</code></td><td>Claims, grace day, doctored claims, payment clearing, replayed claims answered.</td></tr>
+  <tr><td><code>test_names.lua</code></td><td>Names with and without a realm.</td></tr>
+  <tr><td><code>test_cheats.lua</code></td><td>Each attack from the 4 December audit, played against the real code.</td></tr>
+  <tr><td><code>test_community.lua</code></td><td>Presence, chat, communities, auto-invite, the welcome popup, the directory and relay nudges.</td></tr>
+  <tr><td><code>test_version_quick.lua</code></td><td>Different builds refuse to play together; <code>/gallywix bug</code> reports.</td></tr>
+  <tr><td><code>test_blackjack_speed.lua</code></td><td>Blackjack deals land in under half a second.</td></tr>
+  <tr><td><code>test_ed25519.js</code></td><td>The Lua Ed25519 against OpenSSL.</td></tr>
+  <tr><td><code>test_*_quick.lua</code></td><td>Per-game smoke tests of every engine and feature.</td></tr>
+</table>
+
+<h2>Checked in game (WoW: Forever)</h2>
+<ul>
+  <li class="ok">No errors at login or reload after a full client restart.</li>
+  <li class="ok">Signing key created; the open-house record goes out signed.</li>
+  <li class="ok">Settings rows fit; practice spins play and verify on the first 13 machines; practice play signs nothing.</li>
+  <li>Still to see: the 13 machines added since in game, and everything that needs a second player: a real two-account session (deposit, spins, a blackjack hand, cash out), host-list notes and debt flags, the deposit warning popup, community invites and the welcome popup. This first weekend with friends is that test.</li>
+</ul>
+</section>
+
+<!-- ===================== 14 ===================== -->
+<section class="chapter">
+<h1><span class="num">14</span>Limits, policy and roadmap</h1>
+
+<h2>Worth knowing</h2>
+<ul>
+  <li><b>Blizzard's rules.</b> Casinos have a long history of enforcement, and advertising one is reportable. WoW: Forever watches unusual gold movement between players. The addon never advertises in public chat; moving gold for games of chance is at your own risk. A friends-only table is low-risk.</li>
+  <li><b>Trial and veteran accounts</b> can't send addon messages, so they can't play or host.</li>
+  <li><b>Same or connected realms only, same faction:</b> whispers don't cross.</li>
+  <li><b>Mail between different accounts</b> takes up to an hour; trade is instant.</li>
+  <li><b>Every mail and trade needs a click:</b> they're protected actions.</li>
+  <li><b>Updates</b> that add files need a full client restart; <code>/reload</code> isn't enough.</li>
+</ul>
+
+<h2>Roadmap</h2>
+<table>
+  <tr><th style="width:24%">Phase</th><th>Status</th></tr>
+  <tr><td>1 · Tamper-evident ledgers</td><td class="ok">Built: ledger chain, gold-drop warning.</td></tr>
+  <tr><td>2 · Signatures</td><td class="ok">Built: Ed25519 on every spin, key pinning, character ID binding.</td></tr>
+  <tr><td>3 · Gallywix Net</td><td class="ok">Built: signed records, open houses, catch-up, presence, net chat with slow mode, the communities directory, auto-invite and the welcome popup.</td></tr>
+  <tr><td>4 · Debt board and reputation</td><td class="ok">Built: deposit warnings, auto cash-out, host records, the debt board page, reputation on host lists, linked characters.</td></tr>
+  <tr><td>5 · Public website</td><td><span class="ok">Built, not published:</span> the owner's client archives every signed record (<code>/gallywix archive on</code>); a script on the owner's PC exports them; a static site checks every signature itself and shows who owes what. Published only by the owner.</td></tr>
+  <tr><td>Still to do</td><td>Two-account checks in game, the first community (<i>Gallywix Net 1</i>), and choosing where the website lives.</td></tr>
+</table>
+
+<h2>Ruled out, and why</h2>
+<table>
+  <tr><th style="width:30%">Idea</th><th>Why not</th></tr>
+  <tr><td>Guild-only network</td><td>Players won't join guilds for gambling.</td></tr>
+  <tr><td>Hidden custom channel</td><td>Classic clients block addon messages there.</td></tr>
+  <tr><td>Always-online relay characters</td><td>That's botting, against the rules.</td></tr>
+  <tr><td>Encrypting saved data</td><td>The key would sit on the same machine.</td></tr>
+  <tr><td>Vouching, bonds, hardware IDs</td><td>Easy to fake with alts; addons can't read hardware.</td></tr>
+</table>
+</section>
+
+<!-- ===================== A ===================== -->
+<section class="chapter">
+<h1><span class="num">A</span>Wire protocol and commands</h1>
+<p class="lead">Table messages are addon whispers, fields joined by "|". Commands are unique per direction, so one client can play at someone's table and run its own house at the same time. Protocol version 7. Clients also compare a build fingerprint over every game's maths, so two different builds never play together.</p>
+<table>
+  <tr><th style="width:8%">Dir</th><th style="width:36%">Message</th><th>Meaning</th></tr>
+  <tr><td>P→H</td><td><code>INV|proto|nonce|n|e|pk</code></td><td>Sit down or come back (n/e: last reveal, for recovery); pk = player's key.</td></tr>
+  <tr><td>H→P</td><td><code>ACC|head|max|bal|nonce|cap|lh|lc</code></td><td>Seated: seed-chain commitment, max bet, balance, ledger head and count.</td></tr>
+  <tr><td>H→P</td><td><code>DEC|reason</code></td><td>Not seated.</td></tr>
+  <tr><td>H→P</td><td><code>KEY|pk</code></td><td>The host's signing key.</td></tr>
+  <tr><td>P→H</td><td><code>SPIN|n|bet|hashE|game|buy|opt</code></td><td>Spin n, committing to SHA-256(e); feature buy; bonus picked in advance.</td></tr>
+  <tr><td>H→P</td><td><code>SEED|n|seed|max</code> / <code>REJ|n|reason</code></td><td>The house reveals its next seed, or refuses the bet.</td></tr>
+  <tr><td>P→H</td><td><code>REV|n|e</code></td><td>Player reveals e; both compute spin n.</td></tr>
+  <tr><td>H→P</td><td><code>SYNC|n|bal|max|lh|lc</code></td><td>Ledger after spin n.</td></tr>
+  <tr><td>H→P</td><td><code>BAL|bal|kind|amount|lh|lc</code></td><td>Ledger after money moved (dep, pay, mdep, mpay).</td></tr>
+  <tr><td>H→P</td><td><code>SIG|lc|sig</code></td><td>Host's signature on the statement after entry lc.</td></tr>
+  <tr><td>P→H</td><td><code>PSIG|lc|sig</code></td><td>Player's countersignature.</td></tr>
+  <tr><td>H→P</td><td><code>CHAIN|head</code></td><td>A new seed chain.</td></tr>
+  <tr><td>H→P</td><td><code>LIM|max</code></td><td>Max bet changed.</td></tr>
+  <tr><td>H→P</td><td><code>SHORT|1/0|owed</code></td><td>The house holds less gold than it owes (1), or covers it again (0).</td></tr>
+  <tr><td>P→H</td><td><code>CASH|amount|mode</code></td><td>Pay me out (trade or mail).</td></tr>
+  <tr><td>P→H</td><td><code>MAIL|amount</code></td><td>I mailed a deposit.</td></tr>
+  <tr><td>P→H</td><td><code>LEAVE</code> · H→P <code>KICK|reason</code></td><td>Standing up / seat closed (the account stays open).</td></tr>
+  <tr><td>P→*</td><td><code>PING</code> · H→P <code>HOST|free|max|games</code></td><td>Any houses open in my guild or group?</td></tr>
+</table>
+
+<h2>Slash commands</h2>
+<p><code>/gallywix</code> and <code>/casino</code> are the same command; the old <code>/kettle</code> still works.</p>
+<table>
+  <tr><th style="width:36%">Command</th><th>Does</th></tr>
+  <tr><td><code>/gallywix</code></td><td>Opens the machine.</td></tr>
+  <tr><td><code>/gallywix version</code></td><td>Your build and its maths fingerprint (everyone at a table needs the same).</td></tr>
+  <tr><td><code>/gallywix bug [what happened]</code></td><td>A report to copy and paste to the host.</td></tr>
+  <tr><td><code>/gallywix net</code> · <code>/gallywix communities</code></td><td>The Gallywix Net page / the communities directory.</td></tr>
+  <tr><td><code>/gallywix chat &lt;text&gt;</code> · <code>/gallywix mute|unmute Name</code></td><td>Net chat.</td></tr>
+  <tr><td><code>/gallywix autoinvite on|off</code> · <code>/gallywix invite &lt;code&gt;</code></td><td>Community invites (for leaders).</td></tr>
+  <tr><td><code>/gallywix alts on|off</code></td><td>Link your characters' reputation.</td></tr>
+  <tr><td><code>/gallywix menu</code></td><td>Opens the Emporium.</td></tr>
+  <tr><td><code>/gallywix play Name</code> · <code>/gallywix leave</code></td><td>Sit down at a house / stand up.</td></tr>
+  <tr><td><code>/gallywix practice [gold]</code></td><td>Practice table with pretend gold.</td></tr>
+  <tr><td><code>/gallywix house open|close</code></td><td>Open or close your house.</td></tr>
+  <tr><td><code>/gallywix payout Name [copper]</code></td><td>Pay a player out.</td></tr>
+  <tr><td><code>/gallywix debts</code></td><td>Print the debt board.</td></tr>
+  <tr><td><code>/gallywix voices on|off</code></td><td>Voice lines.</td></tr>
+  <tr><td><code>/gallywix log</code></td><td>The security log.</td></tr>
+</table>
+
+<h2>File map</h2>
+<table>
+  <tr><th style="width:26%">Part</th><th>Files</th></tr>
+  <tr><td>Crypto libraries</td><td><code>Libs/sha256.lua</code>, <code>Libs/ed25519.lua</code> (generated by <code>tools/gen_ed25519.js</code>)</td></tr>
+  <tr><td>Core and fairness</td><td><code>Core.lua</code> (saved data, settings, money), <code>Fair.lua</code> (hash chains, spin stream, ledger chain, signing, key and character pinning)</td></tr>
+  <tr><td>Game engines</td><td><code>Engine.lua</code> (Kettles), <code>WolfEngine</code>, <code>WorgenEngine</code>, <code>FaireEngine</code>, <code>BassEngine</code>, <code>HeistEngine</code>, <code>CrewEngine</code>, <code>AnubisEngine</code>, <code>BoarEngine</code>, <code>FishEngine</code>, <code>WindsEngine</code>, <code>TreatsEngine</code>, <code>WantedEngine</code>, <code>BootyEngine</code>, <code>OnyxiaEngine</code>, <code>KodoEngine</code>, <code>AzsharaEngine</code>, <code>VaultEngine</code>, <code>FirelandsEngine</code>, <code>SmokywoodEngine</code>, <code>LunarEngine</code>, <code>ArenaEngine</code>; table games <code>RouletteEngine</code>, <code>KenoEngine</code>, <code>DiceEngine</code>, <code>PlinkoEngine</code>, <code>BlackjackEngine</code></td></tr>
+  <tr><td>Table protocol</td><td><code>Session.lua</code> (player side and wire protocol), <code>House.lua</code> (house side), <code>Mail.lua</code> (mailed deposits and payouts)</td></tr>
+  <tr><td>Network</td><td><code>Net.lua</code> (Gallywix Net), <code>Community.lua</code> (presence, chat, communities, invites), <code>Board.lua</code> (debt board), <code>Report.lua</code> (bug reports)</td></tr>
+  <tr><td>Interface</td><td><code>UI.lua</code> (machine frame), one <code>*UI.lua</code> per game, <code>Lobby.lua</code> (the Emporium), <code>FX.lua</code>, <code>Voices.lua</code></td></tr>
+</table>
+
+<h2>Glossary</h2>
+<table>
+  <tr><th style="width:24%">Term</th><th>Meaning</th></tr>
+  <tr><td>RTP</td><td>Return to player: the long-run share of stakes paid back as wins.</td></tr>
+  <tr><td>Volatility</td><td>How swingy the results are: rare big wins (high) or frequent small ones (low).</td></tr>
+  <tr><td>Hash chain</td><td>A list where each value is the SHA-256 of the next, so revealing values one by one proves they were fixed in advance.</td></tr>
+  <tr><td>Commitment</td><td>Publishing a hash of a secret now, and the secret later, so it can't be changed in between.</td></tr>
+  <tr><td>Ledger head</td><td>The latest hash of the ledger chain; it covers every entry before it.</td></tr>
+  <tr><td>Statement</td><td>The signed text: both names, entry count, ledger head and balance.</td></tr>
+  <tr><td>Pinning</td><td>Remembering the first key (or character ID) seen for a name, and flagging changes.</td></tr>
+  <tr><td>Relayed key</td><td>A key learned from a third player rather than its owner; never trusted for debts.</td></tr>
+</table>
+</section>
+
+</body>
+</html>

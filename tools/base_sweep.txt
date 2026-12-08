@@ -1,0 +1,4 @@
+tune: shore.hot=0.065 shore.stack=0.82
+base   2100000 spins  RTP 97.02% +/- 5.20  hit 20.11%  base 67.63%  bonus 39.26%  1 in 253  avg bonus 99.2x  wreck 1 in 9589
+tune: shore.hot=0.08 shore.stack=0.8
+base   2100000 spins  RTP 98.72% +/- 4.91  hit 20.12%  base 67.51%  bonus 32.20%  1 in 250  avg bonus 80.6x  wreck 1 in 9859

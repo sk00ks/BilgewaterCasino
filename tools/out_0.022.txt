@@ -1,0 +1,28 @@
+spins            150000
+RTP              104.95%  (+/- 4.04% at 95%)
+  base ways      53.45%
+  stack n heat   48.83%
+  wheel jackpots 2.67%
+hit frequency    31.17%
+feature          1 in 56   (super via wheel 1 in 1327)
+lantern wheel    1 in 1200
+wild nudges      1 in 7   mystery stacks 1 in 11
+grand jackpots   1 in 150000
+  Fuel          1 in 209     avg 17.2x
+  Sauce         1 in 213     avg 23.2x
+  Double        1 in 208     avg 29.7x
+  Fuel+Sauce    1 in 714     avg 29.3x
+  Fuel+Double   1 in 898     avg 32.9x
+  Sauce+Double  1 in 754     avg 45.3x
+  All 3         1 in 3061    avg 51.4x
+avg feature win  26.5x
+capped at 5000x  0
+max win          1088.5x
+volatility (SD)  8.0
+  win >=     1x   1 in 10
+  win >=    10x   1 in 40
+  win >=    50x   1 in 361
+  win >=   100x   1 in 1579
+  win >=   500x   1 in 37500
+  win >=  1000x   1 in 50000
+  win >=  5000x   never

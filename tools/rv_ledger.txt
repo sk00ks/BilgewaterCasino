@@ -1,0 +1,30 @@
+1. a new seat starts both sides on the same chain
+  ok  same genesis head, no entries yet
+  ok  genesis is derived from both names
+2. deposits and spins keep the chains identical
+  ok  deposit is entry 1 on both sides
+  ok  40 spins later: 41 entries, same head
+  ok  no faults flagged
+  ok  balances agree too
+3. replayed announcements are ignored
+  ok  a repeated SYNC adds nothing
+4. the host rewrites a past spin: caught on the next spin
+  ok  the doctored chain has a different head
+  ok  player flags a ledger history mismatch
+  ok  both heads are on record
+  ok  and is told in chat
+5. after a fault both sides carry on in step
+  ok  next 5 spins agree again
+6. the player edits their own history: caught on the next spin
+  ok  the player's own client flags it
+7. cash-out by trade is chained
+  ok  payout is one more entry, heads equal, balance 0
+  ok  no faults
+8. the host drops below what it owes: seated players are warned
+  ok  player flagged: the house is short
+  ok  player told in chat
+  ok  host knows too
+  ok  covered again: cleared, both events on record
+9. practice tables chain too
+  ok  deposit + 20 spins: same 21-entry chain
+ALL LEDGER TESTS PASSED

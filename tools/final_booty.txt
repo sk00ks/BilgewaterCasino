@@ -1,0 +1,9 @@
+tune: (engine values)
+base   2100000 spins  RTP 89.16% +/- 4.24  hit 20.14%  base 67.46%  bonus 21.73%  1 in 252  avg bonus 54.8x  wreck 1 in 8108
+booster  42000 buys  avg 1.82x  RTP 72.67% +/- 20.35
+load     42000 buys  avg 8.99x  RTP 99.89% +/- 9.26
+loaded   42000 buys  avg 72.71x  RTP 90.88% +/- 8.04
+shore    42000 buys  avg 93.84x  RTP 93.84% +/- 6.31
+lucky    42000 buys  avg 206.04x  RTP 93.65% +/- 4.96
+wreck    42000 buys  avg 478.17x  RTP 95.63% +/- 3.58
+coconut  42000 buys  avg 1966.66x  RTP 98.33% +/- 2.18

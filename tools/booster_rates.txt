@@ -1,0 +1,4 @@
+tune: pass=0.1872
+base   560000 spins  RTP 224.56% +/- 22.95  hit 20.43%  base 61.31%  bonus 169.10%  1 in 46  avg bonus 77.3x  wreck 1 in 846
+tune: buyHot.shore=7
+shore    42000 buys  avg 95.90x  RTP 95.90% +/- 6.17

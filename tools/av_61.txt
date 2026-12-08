@@ -1,0 +1,14 @@
+=== Queen Azshara, 1000000 spins
+RTP              96.11%  (+/- 1.00% at 95%)
+  base lines      61.44%
+  well pays      14.39%
+  Eternal Night  20.29%   1 in 183, avg 37.3x, avg 16.3 spins, 0.0 -, 0.08 retriggers
+hit frequency    38.33%
+capped           0   max win 1897.1x
+  win >=     1x   1 in 5
+  win >=     5x   1 in 26
+  win >=    20x   1 in 157
+  win >=   100x   1 in 2785
+  win >=   500x   1 in 333333
+  win >=  1000x   1 in 1000000
+  win >=  3000x   1 in -

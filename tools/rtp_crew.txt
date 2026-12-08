@@ -1,0 +1,22 @@
+=== base (cost 1x), 4000000 spins
+RTP              95.97%  (+/- 5.57%)  sd 56.8
+  lines 61.91%   epic drops 9.92% (1 in 250, avg 24.8x)   bonus 24.14%
+hit frequency    30.49%   max 20000.0x  capped 30   best-of 688
+  Bonus        1 in 515      avg 104.8x
+  Super Bonus  1 in 8791     avg 335.7x
+=== hunt (cost 5x), 800000 spins
+RTP              80.21%  (+/- 8.34%)  sd 190.4
+  lines 11.40%   epic drops 2.05% (1 in 243, avg 25.0x)   bonus 66.76%
+hit frequency    31.46%   max 20000.0x  capped 63   best-of 1892
+  Bonus        1 in 38       avg 81.6x
+  Super Bonus  1 in 223      avg 276.3x
+=== epic (cost 200x), 80000 spins
+RTP              95.40%  (+/- 0.00%)  sd 0.0
+  lines 0.00%   epic drops 95.40% (1 in 1, avg 190.8x)   bonus 0.00%
+hit frequency    100.00%   max 20000.0x  capped 6   best-of 0
+  Bonus        1 in -        avg 0.0x
+  Super Bonus  1 in -        avg 0.0x
+buy   buy       avg 123.7x (+/- 56.8) -> RTP at 100x: 123.66%   max 20000.0x  capped 8
+buy2  buy       avg 213.7x (+/- 60.6) -> RTP at 250x: 85.50%   max 20000.0x  capped 8
+best  buy       avg 223.3x (+/- 77.5) -> RTP at 200x: 111.63%   max 20000.0x  capped 15
+best2 buy       avg 588.8x (+/- 123.0) -> RTP at 500x: 117.76%   max 20000.0x  capped 38

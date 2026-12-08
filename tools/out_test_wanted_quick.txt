@@ -1,0 +1,37 @@
+1. ask for a seat
+  ok  host is asked to seat a new player
+  ok  player is seated, house has an account
+  ok  player holds the house's seed commitment
+2. deposit 50g through the trade window
+  ok  trade opened with 50g filled in
+  ok  both ledgers show 50g
+  ok  gold actually moved
+      max bet = 20s
+  ok  max bet covers a 5000x win from the house's own gold
+15. Most Wanted plays through the machine
+  ok  cabinet switched to Most Wanted
+  ok  Most Wanted is deterministic
+  ok  buying the heist starts it
+  ok  buying the duel starts it
+  ok  buying the dead starts it
+  ok  the buys cost 80x / 200x / 400x
+  ok  3 blunderbusses (one of them wild) pay on the top line
+  ok  a duel in a win turns its reel wild and multiplies the line (x2)
+  ok  two duel reels on one line add their multipliers
+  ok  line win played to the end (0.2x, base)
+  ok  duel reel played to the end (1.4x, base)
+  ok    the duels were called out (1)
+  ok  two duel reels played to the end (24.8x, base)
+  ok    the duels were called out (2)
+  ok  a bonus from 3 symbols played to the end (0.5x, base, duel)
+  ok    the bonus cleaned up
+  ok  bought heist played to the end (20.9x, heist, heist)
+  ok    the bonus cleaned up
+  ok  bought duel played to the end (2.2x, duel, duel)
+  ok    the bonus cleaned up
+  ok  bought dead played to the end (221.8x, dead, dead)
+  ok    the Dead Man's Hand dealt its cards (9 respins)
+  ok    the bonus cleaned up
+  ok  paytable opens
+  ok  switched back to the kettles
+QUICK WANTED TESTS PASSED

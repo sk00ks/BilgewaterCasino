@@ -1,0 +1,4 @@
+tune: loadStack=0.8
+load     84000 buys  avg 8.97x  RTP 99.65% +/- 5.98
+tune: shore.hot=0.04 shore.stack=0.85
+natural  42000 buys  avg 61.55x  RTP 6154.62% +/- 914.16

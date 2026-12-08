@@ -1,0 +1,78 @@
+1. ask for a seat
+  ok  host is asked to seat a new player
+  ok  player is seated, house has an account
+  ok  player holds the house's seed commitment
+2. deposit 50g through the trade window
+  ok  trade opened with 50g filled in
+  ok  both ledgers show 50g
+  ok  gold actually moved
+      max bet = 20s
+  ok  max bet covers a 5000x win from the house's own gold
+3. spins
+  ok  160 spins (26 kettles, 27 Spirit Wolves, 27 Blood Hoard, 27 Rainbow Catch, 27 Four Winds, 26 Hallow's Treats, 30 bought features), ledgers identical, final balance 49g 75s 58c
+  ok  Four Winds played plain, with Double Chance and bought (17 / 5 / 5)
+  ok  Blood Hoard bought with both picks (7 lock, 7 free)
+  ok  Rainbow Catch played in every mode, each charged its own price (base 11, lure 5, pearl 3, epic 2, shallows 3, tide 3)
+  ok  bonus buys went through both ledgers
+  ok  Gumbo Kettles has no bonus buy
+  ok  a stake that isn't on the ladder is refused
+  ok  nothing was sent for them
+  ok  every game takes every stake on the ladder
+  ok  spin options are cleaned per game
+  ok  every house seed verified
+  ok  house counted the spins
+4. house can't take a bet it can't cover
+  ok  house rejected a 50s bet over its limit
+  ok  and told the player the real limit
+5. cash out by trade
+  ok  house sees the cash-out popup
+  ok  house's trade filled with the payout
+  ok  ledgers zeroed
+  ok  player received 49g 75s 58c
+  ok  player left, seat freed
+6. a cheating house is caught
+  ok  player detected the swapped seed
+  ok  player can't keep spinning after a failed check
+7. solo practice table
+  ok  practice table opened and seated
+  ok  pretend deposit credited
+  ok  max bet from the 5000g pretend bank
+  ok  100 practice spins, seeds verified, ledgers match: 96g 77s 36c
+  ok  nothing was whispered to anyone
+  ok  pretend cash-out
+  ok  practice table closed
+  ok  real gold untouched
+8. machine animations ran
+      sounds: anticipation=12 bubble=33 candle=17 cascade=87 chomp=30 coin=248 collect=23 crack=8 drum=33 feature=7 fileid=93 freespins=52 gem_lock=138 gust=58 kettle=18 nudge=33 orb_land=25 reel_loop=258 reel_stop=2152 scatter1=108 scatter2=23 scatter3=1 shoal_open=49 slam=17 spin_start=258 splash=68 thunder=10 tumble=24 whoosh=85 win_big=18 win_small=131
+  ok  reels spun and stopped with sound
+  ok  playback finished
+9. every feature plays through the machine
+  ok  Double Batch (2 grids) played to the end (31.5x)
+  ok    bonus spins run the reel sound (6 spins)
+  ok    bonus columns stop with a thunk
+  ok    no cell left spinning
+  ok  Hot Sauce poured played to the end (9.4x)
+  ok    bonus spins run the reel sound (8 spins)
+  ok    bonus columns stop with a thunk
+  ok    no cell left spinning
+  ok  full column collected played to the end (10.8x)
+  ok    bonus spins run the reel sound (19 spins)
+  ok    bonus columns stop with a thunk
+  ok    no cell left spinning
+  ok  spins came round again played to the end (23.2x)
+  ok    bonus spins run the reel sound (15 spins)
+  ok    bonus columns stop with a thunk
+  ok    no cell left spinning
+  ok  Trade Prince Wheel jackpot played to the end (1000.0x)
+  ok  Trade Prince Wheel SUPER played to the end (23.4x)
+  ok    bonus spins run the reel sound (15 spins)
+  ok    bonus columns stop with a thunk
+  ok    no cell left spinning
+  ok  Gallywix wild nudge played to the end (1.3x)
+  ok  GRAND from G-R-A-N-D played to the end (1021.2x)
+  ok    bonus spins run the reel sound (31 spins)
+  ok    bonus columns stop with a thunk
+  ok    no cell left spinning
+10. Spirit Wolves plays through the machine
+  ok  cabinet switched to Spirit Wolves
+  ok  line win played to the end (0.9x)

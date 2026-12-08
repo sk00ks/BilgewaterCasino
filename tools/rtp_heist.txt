@@ -1,0 +1,23 @@
+=== base (cost 1x), 4000000 spins
+RTP              97.99%  (+/- 3.81%)  sd 38.9
+  clusters 45.58%   shards 19.40% (1 in 1760)   heists 33.17%
+hit frequency    25.49%   heists 1 in 380   max 10000.0x  capped 24
+  Luck of the Rogue    1 in 416      avg 93.9x
+  All That Glitters    1 in 4878     avg 242.6x
+  The Prismatic Vault  1 in 48780    avg 2762.6x
+=== hunt (cost 3x), 1000000 spins
+RTP              114.85%  (+/- 6.88%)  sd 105.3
+  clusters 12.94%   shards 4.54% (1 in 1945)   heists 98.73%
+hit frequency    25.41%   heists 1 in 62   max 10000.0x  capped 38
+  Luck of the Rogue    1 in 73       avg 99.3x
+  All That Glitters    1 in 504      avg 253.6x
+  The Prismatic Vault  1 in 2688     avg 2994.0x
+=== prism (cost 50x), 800000 spins
+RTP              97.57%  (+/- 1.26%)  sd 287.9
+  clusters 0.62%   shards 96.53% (1 in 4)   heists 0.47%
+hit frequency    23.13%   heists 1 in 461   max 10000.0x  capped 231
+  Luck of the Rogue    1 in 493      avg 96.0x
+  All That Glitters    1 in 7339     avg 142.8x
+  The Prismatic Vault  1 in 200000   avg 3871.1x
+buy   buy       avg 96.6x (+/- 4.8) -> RTP at 100x: 96.58%   max 10000.0x  capped 33  avg 8.1 spins
+buy2  buy       avg 256.8x (+/- 12.4) -> RTP at 250x: 102.71%   max 10000.0x  capped 79  avg 12.2 spins

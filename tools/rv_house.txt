@@ -1,0 +1,69 @@
+1. two players seated, a third turned away
+  ok  both seated without a popup (auto-seat on)
+  ok  no popups needed
+  ok  third player refused: table full
+  ok  and told why
+2. deposits are the players' gold, not the house's
+  ok  house owes 200g
+  ok  bankroll is still the house's own 2000g
+  ok  each seat gets an equal share: max bet 20s
+3. bankroll limit
+  ok  limit of 100g shrinks max bets to 1s
+4. interleaved spins stay solvent and in sync
+  ok  240 interleaved spins, worst case always covered, ledgers identical
+  ok  every seed verified
+5. a big bettor can't lock the others out
+  ok  house refused a bet above the seat's share
+5b. the house's own max bet
+  ok  automatic to start: Spirit Wolves max 20s 12c from the bankroll
+  ok  a 10s max bet reaches the seated players
+  ok  their client won't send 20s
+  ok  a spoofed client sends 20s anyway
+  ok  house refuses it and repeats its max bet
+  ok  10s is fine
+  ok  and the house takes it
+  ok  back to automatic
+6. leaving keeps the account; the other seat's limit grows
+  ok  Sassy stood up with 99g 18s 54c still on the books
+  ok  Rook's max bet grew with one seat free
+  ok  Pip got the free seat
+  ok  Sassy came back to the same balance and spin count
+7. deposit and cash out by mail
+  ok  deposit mailed; house knows it's coming
+  ok  not credited until the house collects it
+  ok  house collected it automatically; both ledgers +25g
+  ok  the birthday gold was left alone
+  ok  house sees a mail cash-out request
+  ok  with a popup
+  ok  house mailed 124g 18s 54c (+30c postage)
+  ok  both ledgers zeroed
+  ok  the gold is in Sassy's mailbox
+8. reconnects: reload mid-session, and a lost reveal
+  ok  rejoined after a reload with the same ledger
+  ok  house is stuck waiting for the reveal
+  ok  spin finished on reconnect, ledgers match
+  ok  spin the player never saw was refunded
+  ok  seed chain still verifies afterwards
+9. a player who goes offline loses the seat, not the gold
+  ok  Rook's seat freed, balance kept
+10. finding houses in guild and group
+  ok  Pip found Hobart's house with a free seat
+  ok  closing the house stands everyone up
+  ok  balances stay on the books
+  ok  a closed house seats nobody
+11. the Emporium menu
+  ok  search 'wolf' finds Spirit Wolves and Gilneas Moonrage
+  ok  search 'jackpot' finds the Kettles and Blood Hoard
+  ok  search 'quilboar' / 'piggy' finds Blood Hoard
+  ok  empty search lists every game
+  ok  multi-word search (games with a bonus buy)
+  ok  search 'lightning' finds Four Winds
+  ok  search 'pumpkin' finds Hallow's Treats
+  ok  search 'defias' finds Most Wanted
+  ok  search 'murloc' finds Rainbow Catch
+  ok  search 'fishing' finds Rainbow Catch and the bass game
+  ok  no match, no cards
+  ok  every menu page draws for a house, a seated player and a stranger
+  ok  clicking a game card puts it on the cabinet
+  ok  mailbox panel draws
+ALL HOUSE TESTS PASSED

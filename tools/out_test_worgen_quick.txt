@@ -1,0 +1,48 @@
+1. ask for a seat
+  ok  host is asked to seat a new player
+  ok  player is seated, house has an account
+  ok  player holds the house's seed commitment
+2. deposit 50g through the trade window
+  ok  trade opened with 50g filled in
+  ok  both ledgers show 50g
+  ok  gold actually moved
+      max bet = 20s
+  ok  max bet covers a 5000x win from the house's own gold
+  ok  16 real Gilneas Moonrage spins kept both ledgers equal
+11. Gilneas Moonrage plays through the machine
+  ok  cabinet switched to Gilneas Moonrage
+  ok  Gilneas Moonrage is deterministic
+  ok  50 lines
+  ok  paytable opens
+  ok  paytable closes
+  ok  line win played to the end (16.6x)
+  ok  a Moonrage Howl played to the end (0.0x)
+  ok  a full wild reel played to the end (0.0x)
+  ok  big line win played to the end (16.6x)
+  ok  free spins with Bloodfang played to the end (657.1x)
+  ok    the free spins rolled the reels (10)
+  ok    free spins cleaned up
+  ok  free spins with Greymane played to the end (479.0x)
+  ok    the free spins rolled the reels (10)
+  ok    free spins cleaned up
+  ok  a Greymane sticky reel played to the end (479.0x)
+  ok    the free spins rolled the reels (10)
+  ok    free spins cleaned up
+  ok  free spins with Elune played to the end (26.8x)
+  ok    the free spins rolled the reels (10)
+  ok    free spins cleaned up
+  ok  free spins with Goldrinn played to the end (479.0x)
+  ok    the free spins rolled the reels (10)
+  ok    free spins cleaned up
+  ok  a retrigger played to the end (87.3x)
+  ok    the free spins rolled the reels (15)
+  ok    free spins cleaned up
+  ok  a new blessing mid-round played to the end (479.0x)
+  ok    the free spins rolled the reels (10)
+  ok    free spins cleaned up
+  ok  bought Moonrage played to the end (304.4x)
+  ok    the free spins rolled the reels (10)
+  ok    free spins cleaned up
+  ok  howl / worgen voice sounds played
+  ok  switched back to the kettles
+QUICK WORGEN TESTS PASSED

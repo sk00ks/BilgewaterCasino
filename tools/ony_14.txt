@@ -1,0 +1,15 @@
+=== Onyxia's Hoard, 500000 spins
+RTP              99.24%  (+/- 3.32% at 95%)
+  base lines     54.34%
+  Deep Breath    31.08%   1 in 131, avg 41.0x, avg 8.2 fireballs
+  More Whelps!   13.82%   1 in 482, avg 66.6x (lines 52.8x), avg 6.3 games, Deep Breaths inside 379
+hit frequency    13.62%
+jackpots         MINI 1 in 681  MINOR 1 in 2487  MAJOR 1 in 500000  GRAND 1 in 100000 spins
+capped           0   max win 3108.4x
+  win >=     1x   1 in 9
+  win >=     5x   1 in 27
+  win >=    20x   1 in 82
+  win >=   100x   1 in 1587
+  win >=   500x   1 in 41666
+  win >=  1000x   1 in 100000
+  win >=  3000x   1 in 100000

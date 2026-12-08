@@ -1,0 +1,19 @@
+spins 250000
+RTP              93.61%  (+/- 4.03% at 95%)
+  base lines     60.83%
+  free spins     32.78%
+hit frequency    25.41%
+spirit howl      1 in 39
+free spins       1 in 178, avg 58.4x, avg 10.2 spins, 2.33 elements
+capped           0   max win 929.3x
+  win >=     1x   1 in 8
+  win >=     5x   1 in 31
+  win >=    20x   1 in 168
+  win >=   100x   1 in 1016
+  win >=   500x   1 in 9615
+  win >=  1000x   1 in -
+  win >=  5000x   1 in -
+bonus buy        avg 63.1x (+/- 1.6)  -> RTP at 66x: 95.62%   max 1265.9x
+  1 element(s)   6.1% of buys, avg 14.4x
+  2 element(s)   56.1% of buys, avg 44.8x
+  3 element(s)   37.8% of buys, avg 98.2x

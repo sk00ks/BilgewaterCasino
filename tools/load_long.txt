@@ -1,0 +1,4 @@
+tune: (engine values)
+load     308000 buys  avg 8.36x  RTP 92.86% +/- 3.48
+tune: (engine values)
+loaded   140000 buys  avg 76.19x  RTP 95.24% +/- 4.55

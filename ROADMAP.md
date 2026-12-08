@@ -1,0 +1,643 @@
+# Gallywix's Emporium: anti-cheat and network roadmap
+
+Decided 2026-12-02. Goal: nobody can lie about what they owe, and unpaid debts are public.
+No addon can force payment or stop someone editing their own files; we make cheating
+provable and visible instead.
+
+## Facts this rests on (checked)
+
+- The server stamps the real sender name on every addon message, so it can't be spoofed.
+- Classic clients (WoW: Forever included) block addon messages on custom channels, and
+  ordinary channel messages need a key press or click behind them. Addon messages over
+  WHISPER, GUILD and PARTY/RAID need neither.
+- WoW: Forever has the Communities API, enabled and unrestricted. Player-made (character)
+  and Battle.net communities are allowed, and an addon can read a club's full member list
+  with no clicks (probe, 2026-12-02: 37 of 37 guild members read).
+- Creating a community is restricted to Blizzard's own interface. Posting messages into a
+  community is protected, so addons can't do it.
+- Addons can only write their saved data, and only on /reload or logout. No web requests.
+
+## Phase 1: tamper-evident ledgers
+
+- Each ledger entry includes the hash of the one before it (SHA-256, already in the addon).
+- Every spin, deposit and cash-out message carries the running ledger hash; both sides
+  store it. Editing any past entry breaks the chain on the next message.
+- Spins themselves are already protected by the seed commit-reveal.
+
+## Phase 1 addition: host gold-drop warning
+
+- If an honest host's gold falls below what they owe their players, every seated player is
+  warned at once and it goes on record. (A modified host client could hide this; the
+  player can't see anyone else's gold, so it's a courtesy check plus evidence, not a guarantee.)
+
+## Phase 2: signatures
+
+- A signing key per character, tied to the name the first time it's seen; later key
+  changes are flagged.
+- Ed25519 is ported and measured (2026-12-03): `Libs/ed25519.lua`, built by
+  `tools/gen_ed25519.js`, checked by `tools/test_ed25519.js` against OpenSSL. In game on
+  WoW: Forever it signs in about 6 ms and verifies in about 20 ms; a one-time 51 ms table
+  is built on first use. Signatures made in game matched OpenSSL byte for byte.
+  - **Decision: sign every spin.** The host signs each spin result (6 ms), and the player
+    verifies it (20 ms). The player signs deposits and cash-outs. Refusing to sign is flagged.
+  - **Built (protocol 5):**
+    - Each character makes its own key on first use, kept in saved data.
+    - Keys are swapped when a player sits down (the player's in INV, the host's in KEY) and
+      pinned the first time they're seen. A different key under the same name is flagged
+      and the old one is kept on record.
+    - After every ledger entry the host signs a statement (both names, entry count, chain
+      head, balance) and sends it as SIG. The player checks it, keeps it, and countersigns
+      (PSIG) only if its own ledger agrees.
+    - Deposits and payouts are kept as receipts on both sides (last 100).
+    - Forged signatures, entries left unsigned and missing countersignatures are counted
+      and logged. Practice tables don't sign.
+    - Tested in `tools/test_signatures.lua` with the real Ed25519.
+    - WoW only loads the new library after a full client restart; until then the
+      addon carries on without signing.
+  - Verifies now wait until the reels are under way: the UI marks the moment a spin is
+    sent and lands as busy (0.3 s), and the player's check of the host's signature waits
+    for it to pass (Fair.lua F.WhenQuiet).
+  - `/gallywix sigmem` measures what signing keeps in memory after a full collect, and
+    the cost of one sign and verify. To run in game.
+  - Signatures are 64 bytes, which is 128 hex characters; addon messages cap at 255, so
+    they may need their own message or a denser encoding.
+- Keys are tied to the character's permanent server ID (GUID), read by the player's client when
+  the host is targeted, grouped or traded. A deleted character's replacement starts with no
+  history, even under the same name.
+  - **Built:** IDs are read from target, mouseover, group and trade, only for people you've
+    dealt with. A new ID under a known name is flagged in chat and the log, and the old
+    character's history is set aside. Tested in `tools/test_protect.lua`.
+- A signature covers the whole chain before it, so either side can prove the other's
+  agreed balance to anyone.
+
+## Phase 3: Gallywix Net (in game, no guilds needed)
+
+- **Data:** addon whispers. Each user forwards to about 6 to 8 peers, every message has an
+  ID, duplicates are dropped and sends are rate-limited. There are no dedicated relays.
+- **Directory:** Gallywix communities, read only for "who's online".
+  - Every user joins a home community plus one bridge community, so anyone in two links them.
+  - When a community fills up, the addon prompts a leader to create the next one (one click).
+  - Joining is by invite link, one click.
+  - Where two communities have no online link, the addon asks an online member to join.
+- **Fallback with no communities:** players you've played with, friends, your group, addon
+  users in your existing guild, and short /say beacons in capital cities.
+- **Only signed facts spread.** A debt appears only if the host's own signature backs it,
+  and a payment clears it only with the player's signature. Relays can't forge records and
+  fake characters can't accuse anyone.
+- Peers bring each other up to date on login by comparing which records they hold.
+- One network per realm and faction (whispers don't cross factions).
+- Carries: presence, open houses, the debt and reputation board, in-addon chat with a
+  slow-mode, and the member list.
+- **Core built (`Net.lua`, tested in `tools/test_net.lua`):**
+  - Signed records (NR) with IDs and hop limits, forwarded to 6 peers each.
+  - Duplicates dropped; each sender gets 60 messages a minute; our own sends are paced at 4 a second.
+  - Long messages are split into pieces (NX).
+  - A key we don't hold yet is asked for from its owner and from whoever passed the
+    record on (NK). A key from anyone but the owner is marked "relayed": it never
+    replaces one we hold, the owner's own answer always replaces it, and it never
+    confirms a debt or a payment.
+  - Peers come from everyone you've played with or hosted, plus anyone who sends us net
+    traffic. "Not online" errors for our own net whispers are hidden and mark that peer
+    offline for 10 minutes.
+  - On login a player asks 4 peers for what they missed (NS).
+  - First record type: open houses. They are announced on opening and closing and renewed
+    every 5 minutes, and they show up in the host list.
+  - Test: 12 players on a sparse web of contacts all heard an opening within seconds;
+    forged, stale and flooded messages were rejected.
+- **Built 2026-12-04 (`Community.lua`, tested in `tools/test_community.lua`):** presence and the
+  member list, net chat with a slow mode every client enforces, the communities directory
+  (scan, invites, the full-community prompt, bridge suggestions), guild/group/friends pings
+  and the /say hello, all on the new Gallywix Net page in the lobby.
+- **Still to check in game (owner):** whether community invites need a click, the most communities one
+  character can join, and whether member lists include the other faction.
+
+## Security review (2026-12-03)
+
+A pass over the signatures, Gallywix Net, the debt board and key pinning. Fixed:
+
+- **Fake keys passed on (serious).** A player answering "what's this character's key?"
+  could hand out their own key. Then they could invent debts against an innocent host,
+  forge "paid" answers that clear real debts, or block a real player's claims.
+  - Now the key is always asked from its owner too. The owner's own answer replaces a
+    passed-on key without a "changed key" alarm.
+  - Key answers are accepted only from someone we asked, within 2 minutes.
+  - A passed-on key is never repeated to others.
+  - Debts are confirmed only under the host's own key. "Paid" answers count only under
+    the player's own key.
+  - Tested in `tools/test_net.lua` section 7.
+- **Forged copies blocking real records.** A record was marked "seen" before its signature
+  was checked, so a forged copy sent first got the real one dropped. Now it's marked only
+  once it checks out.
+- **Records dated in the future** could never be replaced; refused past 1 hour ahead.
+- **Floods:**
+  - Long-message pieces now have their own per-sender limit, and at most 4 half-sent
+    messages per sender.
+  - Catch-up requests are answered once per 2 minutes per sender.
+  - Signature checks are capped at 200 a minute.
+  - Parked records (waiting for a key) are capped.
+  - Each character can keep at most 20 records, and only record kinds the addon knows travel.
+- **Board:**
+  - Each player can have at most 10 claims on our board.
+  - Unconfirmed claims go away when nobody renews them.
+  - Names are checked.
+  - A malformed key or signature can't raise a Lua error.
+- **Unsigned "asked to be paid" date.** The player sets this date and the host never signs
+  it. Now a claim is "pending" for a day after we first see it, and doesn't flag the host
+  until then. The host is told in chat and can pay in that time.
+
+Known limits (not fixable in an addon):
+
+- A player can refuse to countersign the payout itself, or be offline when a mail payout
+  is sent. **Built (2026-12-03):** the host's client answers such a claim with its own
+  signed later balance. It proves nothing alone, so the claim shows as **disputed**, never
+  cleared, and host lists show "N disputed payouts". The player is told and can accept
+  it with `/gallywix paid <host>`, which republishes the claim with the host's own
+  statement. Settled house accounts keep their last proof when cleared, so old claims
+  can still be answered. Tested in `tools/test_board.lua` sections 6 and 7.
+- A host who never answers key requests keeps claims against them unconfirmed. The host
+  list still shows "unconfirmed debt claim".
+
+## Phase 4: debt board, reputation, host search, chat
+
+- Hosts with signed debts unpaid past a few days are flagged in every host list.
+- New hosts are shown as having no history.
+- **Built (`Board.lua`, tested in `tools/test_board.lua`):**
+  - The player's client keeps the host's latest signed balance for every host, and when
+    they asked to be paid.
+  - **Claim:** a cash-out still unpaid after 3 days is published as record "owed:<host>". It
+    carries the host's own signature over the balance, is renewed daily, and is republished
+    with balance 0 once paid.
+  - **Checking a claim:** anyone checks it against the host's key. Doctored amounts and
+    made-up host keys are rejected. A claim whose host key we haven't learned anywhere else
+    shows as unconfirmed.
+  - **Answer:** the host's client answers any claim it can, even an old one replayed, with
+    record "paid:<player>": a later balance the player countersigned. A paid player can't
+    keep a debt up.
+  - The host is told in chat when a claim against them appears.
+  - Host list: "owes Xg to N players (Nd)", "unconfirmed debt claim", or "new to you".
+    `/gallywix debts` prints the board.
+- **Built (2026-12-03):** a **Debt board** page in the lobby: your own gold with each host
+  (and when an unpaid cash-out goes public), then every claim heard, worst first, with
+  its status explained on hover.
+- **Built:** reputation on the host list: "known 12d, paid you 3x" for hosts you've played
+  with, and a tooltip with the first-met date, deposits, payouts and debts.
+
+## Phase 4 additions: deterrents the player's own client enforces
+
+- Hosts can bypass rules in their own copy, so protections run on the player's side.
+- **Built (a warning, not a limit, by decision):** a popup before any deposit that would
+  leave more than 500g with one host, or more than 100g with a host who hasn't paid you
+  out yet or that you met in the last 3 days. It also warns about a host that reported
+  being short, ledger or signature faults, unsigned entries, or a remade character. Both
+  amounts can be changed in Settings; 0 turns them off.
+- **Built:** optional auto cash-out. At a balance you choose, autospin stops and a mail payout
+  is requested.
+- **Built:** a per-host record of first-seen date, deposits, payouts and payout count, which
+  will feed the host list.
+- Host list shows signed sessions, payouts, unpaid debts, level and first-seen date.
+- Opt-in: honest hosts can sign their alts with the same key to share reputation.
+  **Built 2026-12-04:** `/gallywix alts on` (or the box on the Gallywix Net page). Each alt's own
+  key signs the link, so nobody can claim someone else's character. Host lists use your
+  history with any linked character, show levels, and count signed balances.
+- Not used: vouching (easy to fake with alts), third-party bonds, hardware IDs (addons
+  can't read them; a modified client would lie anyway), required BattleTags.
+
+## Phase 5: public website, run by the owner alone
+
+- **Archive mode:** the owner's own client keeps every signed record it sees, and catches
+  up from peers on login.
+- **Upload script:** runs on the owner's PC only. When the addon's saved-data file changes,
+  it converts the records to a data file and pushes it to the site.
+- **Website:** static (GitHub Pages or Cloudflare Pages), with no server or database. It
+  checks every signature itself and shows who owes what, payment history and host
+  reputation.
+- Players install nothing. The site updates when the owner reloads or logs out.
+- Settled debts can be pruned from the in-game archive once they're on the site.
+- Publishing the site is the owner's step, or needs the owner's explicit go-ahead.
+- **Built 2026-12-04:** archive mode (`/gallywix archive on|off|prune`; asks 12 peers for
+  everything on login), `tools/upload_site.js` (export once or `--watch`; runs the owner's own
+  deploy command if one is set; never prints the saved-data path), and a History section on
+  the site that checks every archived record's signature in the browser. Not published.
+
+## Ruled out
+
+- **Guild-only network:** players won't join guilds for gambling.
+- **Hidden custom channel:** addon messages are blocked there.
+- **Always-online relay characters:** botting, against the rules.
+- **Battle.net addon messages:** they only reach Battle.net friends.
+- **Encrypting saved data:** the key would sit on the same machine.
+- **Companion app for every player:** unnecessary with the owner-run archive.
+
+## Other to-dos (not part of the phases)
+
+- Fixed 2026-12-03: the Anubisath strip text crossed the gold border, and long win lists
+  wrapped into the credit panel on several machines (now one line, biggest win first, "+N more").
+- Icon audit across all 14 machines (and the lobby tiles/banner) - check every symbol,
+  emblem and button icon still resolves on the WoW: Forever client.
+- See the new big-win banner in game (needs a 10x+ win on the practice table).
+- Done 2026-12-03: house test 5b (the spoofed client now ignores the told max bet too);
+  README RTPs show the tuned targets.
+- Long runs, 4 million spins each (2026-12-03):
+  - Golden Heist 97.99% ±3.8
+  - Plague Crew 95.97% ±5.6
+  - Hand of the Anubisath 97.41% ±4.4
+
+  All three fit the ~96.3% targets. The rare 10,000x-20,000x wins make even 4 million
+  spins too noisy to confirm them more closely; a variance-reduced simulation would be
+  needed for that.
+- Checked in game 2026-12-03 after a full restart:
+  - no errors at login
+  - the signing key is made
+  - the open-house record is signed
+  - the Settings rows fit
+- Found in game: WoW: Forever reports no realm name, so names are "Name-". The network's
+  name check now allows an empty realm (`tools/test_names.lua`).
+- Practice spins checked in game: they play and verify, and nothing on the practice table
+  is signed or counted as unsigned.
+- Still to see in game: host-list notes and debt flags (needs a second player), and the
+  deposit warning popup.
+
+## New machine: Booty Bay Boys: Fully Loaded (2026-12-03)
+
+Seamen's rules (Nolimit City) with a Booty Bay theme: Bloodsail sailors on shore leave.
+4 reels of 3-5-5-3 (225 ways), a multiplier on every position, win respins, Hot Spots,
+Message in a Bottle (xWays), Flaming Grog (molotov), coconuts / powder kegs / naval mines,
+Shore Leave (5 spins) and Shipwrecked & Loaded (7 spins), the Extra Spin after a round,
+Riding the Kraken at 20,000x, Bonus Booster / Big Load / Bigger Load and four buys.
+
+- Choices where Seamen's public rules are silent: a way pays its positions' multipliers
+  **multiplied** (adding them can't make Big Load pay back), and the Extra Spin price is a
+  fitted function of how loaded the board is.
+- Built: `BootyEngine.lua`, `BootyUI.lua`, its own skin, voices (Bloodsail pirates,
+  parrots, gulls, cannon), `tools/sim_booty.lua` + `tools/par_booty.js` (parallel runs),
+  `tools/test_booty_quick.lua`.
+- Needs a full client restart (new files and textures).
+- 2026-12-03, later: heavier innuendo throughout, at the owner's request (Tramp Stamp Anchor,
+  Well-Hung Hammerhead, Pearl Necklace, Sailor's Sausage, Hairy Coconuts, Big Stick of
+  Dynamite; Pump It Up, Lucky Dip, Coconut Cream; the Extra Spin is "Sloppy Seconds"; big
+  wins climb Big Finish to The Motherlode). Icons now match the names, and the buys sit on
+  the header plaque like every other machine. Tuned: base ~97% (+/- 5), buys 94-98%.
+  Big Load first measured ~100% (no house edge), so its stacking went 0.80 -> 0.81: now
+  95.7% (+/- 3.4) over 308,000 spins; Bigger Load 95.2% (+/- 4.6) over 140,000.
+- Icon audit of every game (`tools/dump_icons.lua`, and `/gallywix icons` in game reports any
+  symbol whose first-choice icon the client lacks): fixed about 15 mismatches (Faire grapes
+  were a pumpkin, the Big Splash lure a spyglass, the silver bullet a rock...). In WoW
+  Forever only Ivory Scarab falls back (to a near-identical one).
+- Buy-confirm popups no longer leave the buy button's tooltip stuck over them (all games).
+
+## Plan to the soft launch (decided 2026-12-03)
+
+Order chosen by the owner:
+1. **The 4 remaining Vegas slots:** Dragon Link, Buffalo Gold, Cleopatra, Double Diamond /
+   Blazing 7s (each to the slot minimum standard).
+2. **Launch prep:** host/player version check (refuse to play across builds), `/gallywix bug`
+   (copyable report), a one-page friends' guide and a zip, a real two-account test.
+3. **Table games:** Blackjack, Roulette, Keno, Deathroll + Hi-Lo dice.
+4. Website prototype (Phase 5, local only).
+After this list, stop and wait for the owner to pick more slots.
+
+## 2026-12-04: tables polished, Blackjack, wave 2 slots (v0.14.0)
+- Roulette, Keno and Dice: sounds, voices and visual polish to the slot standard.
+- **Undermine Blackjack** (6 decks, 6:5, dealer hits soft 17): dealt card by card (protocol 7),
+  the seed revealed at the end of the hand. A reload mid-hand settles the hand on rejoin; a
+  refused action rolls back. `tools/test_blackjack_quick.lua`.
+- **Firelands 1000** (Gates of Olympus 1000), **Smokywood Sweets 1000** (Sugar Rush 1000, plus
+  the 500x Super Free Spins) and **Lunar Fortunes** (88 Fortunes; Lightning Link skipped as a
+  duplicate of Dragon Link). Each has its skin, icons, voices, anticipation, overlays,
+  paytable, sim and quick test.
+- Still needs the owner: an in-game look at all four new machines and a two-account test of a
+  blackjack hand.
+
+## 2026-12-04, later: blackjack deal fix, Darkmoon Drop (Plinko)
+- **Blackjack deals were often 8 seconds late**: the player's reveal could reach the house before
+  its SPIN, the house dropped it, and the hand only started on the 8-second retry. The house now
+  keeps an early reveal for the SPIN it belongs to, and the practice table's pretend wire delivers
+  in send order. Deals now land in 0.3s (`tools/test_blackjack_speed.lua`).
+- **Darkmoon Drop** (Plinko, table game): Stake's 27 tables, 8-16 rows x Low/Medium/High, ~99%,
+  up to 1,000x. Board, pegs, pockets, history, skin, sounds, voices, test.
+- Next, owner-approved: **Japanese pachinko** (start pocket lottery, kakuhen, attacker rounds;
+  a common modern spec: 1 in 319, 65% kakuhen, 10-round jackpots). Built below.
+
+## 2026-12-04, last: Darkmoon Drop readability, Blood God Pachinko
+- **Darkmoon Drop**: the Darkmoon Island loading screen behind it, a darker board, round pegs,
+  pocket numbers bright and outlined on dark pockets with coloured rims.
+- **Jin'do's Blood God Pachinko** ("pachinko"): a classic max-type machine. 250-ball tray a bet,
+  3-ball start pocket, 1 in 319.7, 10 rounds x 10 x 15, 65% loop kakuhen (Blood Rush, 1 in 39.9),
+  100 spins of jitan (Hex Time) otherwise. Hidden math: start-pocket rate 4.8% a shot, attacker 92%.
+  ~96%, 500x cap. Zul'Gurub skin, troll and Zul'Gurub boss voices, its own sounds, sim and test.
+  Not seen in the live client yet.
+- **Pachinko screen** (presentation only, results unchanged): pre-notices, saved-spin icons,
+  restarts, super reach, rush upgrade, rush screen. Hint rates are honest and printed on the paytable.
+
+## 2026-12-04, end: pachinko shelved
+- The owner shelved Blood God Pachinko ("I have no clue what is going on and how to judge if it's any
+  good"). It is out of the addon; everything (engine, UI, test, sim, media, the UI/Voices snippets and
+  restore steps) is in `archive/pachinko/` (RESTORE.md). Its media only builds with GK_PACHINKO=1.
+
+## 2026-12-04: security audit fixes
+An audit found two ways to cheat and five smaller holes. All are fixed; `tools/test_cheats.lua`
+plays each attack against the real code.
+- **Taking back a losing spin (fixed).** A modified player client could see the seed (so know the
+  result), then rejoin without revealing and get the bet refunded. Now a spin whose seed went out
+  can't be taken back: the house sends the seed again after a minute, and after ten minutes it
+  counts the bet as lost. A reveal that turns up later is still paid what it won, once ("late").
+  An honest player's client re-sends its reveal on its own, so a dropped message costs nothing.
+- **Swapping the blackjack seed mid-hand (fixed).** A host could send a new seed chain after
+  seeing the player's secret and deal from a seed it picked. Every spin and hand is now pinned
+  to the commitment held when it started; a new chain mid-spin is refused and logged.
+- **Re-seat messages** no longer wipe a spin in flight. A balance change on a re-seat the player
+  didn't ask for is shown in red with the difference and goes on the host's record.
+- **Hanging spins** no longer hold the house's max-win reserve forever (ten-minute limit above;
+  a blackjack hand left waiting on the player stands, one that never started is handed back).
+- **A host that goes quiet mid-hand** (2 minutes) is noted in the log and on its record in
+  host lists. It can't be forced to deal; the last signed balance still covers the stake.
+- **Trades with items** in them count as purchases, not deposits or payouts, on both sides.
+- A spin the player gave up on ("host didn't answer") is kept: if it did reach the house, the
+  next click or the late seed finishes it.
+- Still a known limit: a host can take a trade deposit and never credit it. The player's own
+  trade record and the signed balances are the evidence.
+
+## 2026-12-04: the network finished (v0.15.0)
+Everything on the phase lists is built and tested; what's left needs the owner in game:
+- Check with two accounts: community invites (does the Join button work, or only the link?),
+  how many communities one character can join, whether member lists show the other faction.
+- Make the first community ("Gallywix Net 1") and share its invite with `/gallywix invite`.
+- A real two-account session: deposit, spin, blackjack hand, cash out, and a net chat line.
+- Look at the new Gallywix Net page and the sidebar (one more entry, rows slightly tighter).
+- Publishing the website: pick a host and set the deploy command in
+  `tools/upload_site.config.json` (made on the first run of `tools/upload_site.js`).
+
+## 2026-12-05: auto-invite, ante retune (v0.15.1)
+- **Auto-invite:** a client that may invite to a Gallywix community (leaders, or every member
+  if the community allows it) invites addon users online who are in none, one every 20 s;
+  the player gets a Join / No thanks popup (No thanks: not asked again for a week). If WoW
+  refuses invites not made by a click, it stops after one try and the Gallywix Net page shows
+  an INVITE (n) button. `/gallywix autoinvite on|off`. Tested in `tools/test_community.lua` (8).
+- **To check in game (two accounts):** does the welcome popup show on a fresh character, and
+  does its Join work? Does the automatic invite go through, or does WoW show
+  "Interface action failed" once and switch to the button? Does the Join popup's Join work, or
+  does the player have to accept in the Communities window?
+- **Welcome popup** on first load for a player in no Gallywix community (Join / Not now, a week
+  between asks).
+- **Community directory** (`/gallywix communities`, COMMUNITIES tooltip): member counts (carried
+  on presence records as name:members:canInvite), addon users on the net, inviters, and
+  linking players per community, with a health note. Relay nudges: bridge prompts, and a
+  leader who is the only inviter online is asked to let members invite. No always-online
+  relays (that would be botting); coverage comes from overlapping players. Tested in
+  `tools/test_community.lua` (9).
+- The Join button now always prints the clickable invite too (a blocked call raises no error),
+  and community re-reads are held to one every 20 s in big communities.
+- **Payout sweep of every machine** (2026-12-05, ~1-3 million spins each, 14 seeds): all base
+  games, buys, Blackjack (97.9%) and the table games (exact odds) match their targets within
+  noise, except the **ante / Double Chance modes**: Faire Sweets and Four Winds paid ~92%
+  with ante on, about 4 points under the base game (the originals keep the same RTP). Their
+  ante scatter weights went 1.55 -> 1.59 and 1.60 -> 1.65, solved from pooled trigger rates
+  (low noise) for ~96.5% (free spins with ante: Faire 1 in ~210, Four Winds 1 in ~200).
+  Firelands' ante was already right. Mulgore Gold's first high reading (98.1%) didn't hold
+  up on fresh seeds (96.2%).
+- Worth a long base run some day: Firelands 1000's base game models at ~97-99% (target ~96%);
+  free-spin wins are too heavy-tailed to tell from 2 million spins.
+
+## 2026-12-05, later: the addon is Gallywix's Emporium (v0.15.2-0.15.4)
+- Commands: `/gallywix` is the main one, `/casino` is the same, and the old `/kettle` and
+  `/kettles` still work.
+- The addon's name is **Gallywix's Emporium** (AddOns list, chat prefix "Emporium:", docs).
+  The folder and toc are `GallywixEmporium`, and the zip is `GallywixEmporium-<version>.zip`.
+  The saved-data global (`GallywixKettlesDB`), addon-message prefix, frame names and the
+  Goblin Gumbo Kettles slot keep their names, so the network and saved data don't change.
+- Saved data lives in a file named after the folder, so the owner's `GallywixKettles.lua`
+  saved-data files were copied to `GallywixEmporium.lua` when the folder was renamed.
+- If an old `GallywixKettles` folder is still installed, the new addon switches it off at
+  login and asks the player to delete it.
+- Darkmoon Drop stays at ~99% (owner's call; Stake and BGaming Plinko are 99%, Spribe 97%).
+- The Blackjack quick test now redeals when a natural ends a hand it needs open (deals come
+  from clock-based seeds, so it failed now and then).
+
+## 2026-12-06: trust and transparency (v0.16.0)
+
+From a friend's feedback (max payout, several roulette bets, clicking deathroll rolls, a way
+to check spins, "you rigged it / it'll steal my gold" worries):
+
+- **Max payout shown** next to every max bet: host list, your seat, the machine's deposit
+  hint, the House page and the max-bet setting. Max bets are scaled to each game's top win, so
+  the figure is about the same on every machine.
+- **Roulette: up to 10 chips a spin**, one per spot, each its own bet; the spin pays the sum.
+  The opt is a sorted comma list. A spread whose combined top win tops 36x gets a lower bet per
+  chip (`ns.MaxBetFor`), and the house reserves the real top win for it (`ns.SpinTopX`).
+  Sim: every set tested still returns 97.3%.
+- **Deathroll: ROLL: BY HAND** makes each of your rolls wait for ROLL or SPIN. Display only:
+  the rolls are fixed by the seed, and the button says so.
+- **Spin checker** (`Verify.lua`): the last 500 spins kept with seed, secret, commitment,
+  picks and levels. CHECK re-runs one and shows PASS/FAIL per step; REPLAY plays it again with
+  nothing staked; `/gallywix verify [n]` in chat.
+- **Is it safe?** page (`/gallywix safe`): what the addon can and can't do with gold, every
+  kept spin re-checked per house, the build fingerprint.
+- History lines show the return on what was staked (`paid / cost`).
+- New test `test_verify.lua`; tables and house tests extended. Harness only so far: not yet
+  seen in game.
+
+## 2026-12-06, later: Gurubashi Brawl (v0.17.0)
+
+A new slot on Fist of Destruction's Megamultiplier rules, reskinned as a Horde-against-Alliance
+brawl in the Gurubashi Arena (Short John Mithril's): 5x4, 14 lines, gauntlets that rise into
+wild reels and punch the other side for x2-x200, three chests for the 15,000x top win, Arena
+Brawl / Grand Brawl free spins with Glory and Champion's Charges, the chest edition's roar,
+Bonus Hunt 3x, Haymaker 50x, Champion's Charge 250x, buys 110x / 275x.
+
+- `ArenaEngine.lua`, `ArenaUI.lua`, skin media from `tools/make_media.js`, voices (reused
+  clips: pirates, orcs, crowd cheers, anvil hits), `tools/sim_arena.lua`, `tools/test_arena_quick.lua`.
+- Tuned (hidden math only): pay scale, reel weights, token and chest rates, the odds of big
+  punches per kind of spin, and a wild weight for the Haymaker / Charge spins (the punch odds
+  alone couldn't lift those modes to target).
+- Harness-tested only so far: not yet seen in game.
+
+## 2026-12-07: spin checker flow, History colours, stake shown (v0.17.1)
+
+From a friend's feedback ("the interface closes every time you run it") and the owner's notes:
+
+- **REPLAY opens the spin check beside the machine.** The main window still steps aside (it
+  covers the machine), but a "Spin check" panel docks to the machine's right (left if there's
+  no room): the proof, what happened, and the money: game and mode, bet, what it staked (a mode,
+  buy or chip spread costs a multiple of the bet), paid, net, your balance before and after.
+  BACK TO HISTORY reopens the spin checker on the same page; REPLAY AGAIN; CLOSE or Escape.
+- **The replay shows its own bet and balance.** The BET LED shows the record's bet (and STAKED
+  when it cost more); the CREDIT LED reads BALANCE THEN and counts from the record's balance to
+  where the spin left it. Spinning, changing the bet or the game leaves the replay. A replay away
+  from any table now shows the LEDs too.
+- **Clicking a spin's line** opens its proof (same as CHECK), which now leads with the bet,
+  stake and balance.
+- **History colours**: WIN (green, a profit), HIT (amber, paid something but less than the
+  stake), PUSH (grey), LOSS (red, nothing paid). The paid amount takes the same colour. Older
+  lines are re-coloured when shown (a "LOSS" that paid something reads HIT).
+- **What a spin costs**: when a mode or a chip spread costs more than the bet, the BET LED's
+  caption reads e.g. "BET x3 = 30s A SPIN". Display only; no math changed (build fingerprint
+  unchanged, so it plays with v0.17.0).
+- `test_verify.lua` extended (spin check panel, replay LEDs, back to history, colours, stake
+  caption); `test_blackjack_quick.lua` accepts HIT. Harness-tested only: not yet seen in game.
+
+## 2026-12-07: one WIN readout through every bonus
+
+Friend feedback: during a bonus the WIN field blinked out at every free spin on most slots
+(each machine's StartReels blanked it; it only came back on the next winning spin).
+
+- `UI:ClearWinLED()` (UI.lua) replaces the blanking in all 27 StartReels: a spin started
+  inside a play (free spin, respin, tumble round) keeps the play's running total on the LED.
+  A new play still starts blank.
+- After a slot feature the LED is captioned **BONUS WIN** with the total until the next spin;
+  then the caption reads `WIN (last bonus 12g)` for that machine, and hovering WIN shows the
+  amount and bet. Table games (flagged `table = true` in `UI.MACHINES`) and spin-checker
+  replays don't record one.
+  Display only: no math or mechanics changed.
+- New test `tools/test_winled.lua` plays a feature on 21 slots (Vault has none) and fails on
+  any blank mid-play; on the old code 18 of them blinked. Harness only: not yet seen in game.
+
+## 2026-12-07, later: friend feedback round 3 (v0.17.2)
+
+Display and checker fixes only: no game math or mechanics changed (build fingerprint
+unchanged, so it plays with v0.17.0 / v0.17.1 at the same table). Harness-tested only.
+
+- **Bought bonus readout**: the big-win banner's multiple was always of the base bet, so a
+  100x buy that paid 120x read "120x YOUR BET". It now reads the multiple of what the play
+  really cost ("1.2x WHAT YOU PAID") whenever that is more than the bet (buys and paid modes).
+  The cost comes from the spin record (`s.lastSpin.cost`, or `rec.cost` for a replay), via
+  `UI.playCost`. Win tiers are unchanged (still on the base bet, as the originals do). The WIN
+  tooltip's last bonus also shows what was paid.
+- **Plague Crew bonus reels**: the board looked blank because most respins land 0-2 skulls or
+  cats on 25 cells, and empty cells drew nothing and nothing moved. Now every cell shows an
+  empty slot during the bonus, and each respin spins the free (non-sticky) cells like the base
+  reels before the columns land left to right. Same symbols, same order, same results.
+- **Spin checker false FAILs**: the seed chain check looked for "spin n-1 at the same table"
+  anywhere in the kept list, so after a second sitting (spins numbered from 1 again) it matched
+  spins against another sitting's and failed them; CHECK ALL AGAIN couldn't change that. It now
+  looks back only at the nearest earlier spin at that table. This is very likely the friend's
+  78 of 116 (practice table, several sittings); the spins themselves were fine.
+- **Is it safe? loads instantly**: each record keeps its last verdict (`rec.chk`, keyed to the
+  build and `ns.CHECKER_VERSION`), and opening the page only reads them. Unchecked spins are
+  counted with a prompt; CHECK NEW (n) works out only those, CHECK ALL AGAIN every one, a few
+  per frame with a progress line.
+- **Paytable headers**: the count columns are labelled (SYMBOLS IN THE CLUSTER / IN A ROW ON A
+  LINE / HOW MANY ANYWHERE ON THE GRID) on the 11 games with column headers, and the 3 / 4 / 5
+  games say what the numbers mean in the note under the title.
+- **Plinko last drops**: newest on top and larger, each in its pocket's colour, older ones
+  fading, under a LAST DROPS label.
+- Tests: `test_verify.lua` (cached verdicts, CHECK NEW, two sittings), `test_plinko_quick.lua`
+  (history colour), `test_winled.lua` (bought readout).
+
+## 2026-12-07, later still: stats, pinned paytable, multi-ball Plinko (v0.18.0)
+
+The owner asked for these three after the friend's feedback. Built on v0.17.2. The build
+fingerprint CHANGES (Plinko's engine gained multi-ball), so everyone at a table needs v0.18.0.
+Harness-tested only: not yet seen in game.
+
+- **Stats page** (sidebar under History, or `/gallywix stats`): five tiles (spins, staked, paid
+  back, net, return %), a won / paid-back-part / paid-nothing line with a win/loss ratio and the
+  biggest win, and a per-game table (most played first, paged, hover for details). REAL GOLD and
+  PRACTICE are kept apart. Totals live in `ns.db.stats` (Verify.lua: `ns.CountStat`,
+  `ns.Stats`, `ns.StatTotals`, `ns.ResetStats`), counted as each spin is recorded and started
+  once from the kept spin records, so old saves begin with what they have. RESET (with a confirm)
+  zeroes them and keeps the spin records. Sidebar rows are 28 px now so 16 entries fit.
+- **PIN on every paytable** (bottom left, all 27): pins the paytable beside the cabinet (right,
+  or left if there's no room), where it stays open while you spin, re-shows the amounts when
+  the bet changes, and follows you to the next game. UNPIN puts it back over the machine. The
+  choice is kept in `ns.db.payPinned`. `UI:TogglePaytable` now wraps each game's toggle
+  (`UI:ToggleGamePaytable`) and places the result (`UI:PlacePaytable`).
+- **Multi-ball Plinko**: a BALLS button on the header steps 1 / 5 / 10 / 25 / 50 / 100
+  (right-click steps back). The opt is `<rows><risk>x<balls>` (one ball keeps the old opt, so old
+  records verify the same); each ball costs the bet (`BuyCost`), all balls come from the one
+  committed seed stream in order, and the pay is their sum (step type `drops` with per-ball
+  paths and pocket counts). `MaxWinX` = balls x edge, so the house sizes the per-ball bet down
+  above 1,000x, like roulette chips. Playback draws the first 10 balls along their real paths;
+  the rest land straight in the tally (pocket badges `x7`), and the board says so above 10.
+  Per-ball return is unchanged (40,000-ball run: 0.987 vs the table's 0.990).
+- New tests: `test_stats.lua`, `test_paypin.lua`, `test_plinko_balls.lua`.
+
+## 2026-12-08: new communities go on everyone's list with their join code (v0.18.1)
+
+The owner asked that a community, once found or made, show up on the net's list with its join
+code. Built on v0.18.0. Only Community.lua and Lobby.lua change (no game math), so the build
+fingerprint is UNCHANGED: v0.18.0 and v0.18.1 still sit at each other's tables. Harness-tested
+only: not yet seen in game.
+
+- **Communities list on the Gallywix Net page** (below the online list and chat, which are
+  now 10 rows and 11 lines): every Gallywix community the client knows of, ours in gold, with
+  members, on-the-net count, health and its join code; JOIN (or LINK, for our own, which puts
+  a clickable invite in chat to shift-click into a message). Paged 5 a page. Hover for details.
+- **Codes go out as soon as there is one:** anyone who may invite (not only leaders) asks for the
+  community's invite links; `CLUB_TICKET_CREATED` re-reads them, so a link made in the
+  Communities window is on the net at once. An unlimited link is preferred, a used-up one skipped.
+- **One club record carries every community** the sender may invite to
+  (`name~code~count,name~code~count`, up to 6). Before, a leader of two communities (as when
+  making the next one) kept only the newer one's code on the net. One community still goes out
+  in the old single form, so v0.18.0 clients keep hearing it; a v0.18.0 client drops a record
+  with two or more entries (its gate wants one). A community missing from the sender's newer
+  record loses that sender's code.
+- **Heard codes survive a reload:** stored club records (2 days) are put back at login.
+- **New community notices:** the first time a client hears of a community (after the first
+  minute online) it prints its name, join code and a clickable join; the maker sees "on the
+  communities list". A leader whose community has no invite link is told how to make one
+  (once a day). `/gallywix communities` lines show the join code too.
+- **To check in game:** does `C_Club.GetTickets` return codes for a member who may invite (not
+  only leaders)? Does `CLUB_TICKET_CREATED` fire when a link is made? Do the five list rows fit
+  above the bottom buttons?
+- Tests: `test_community.lua` section 10 (13 checks).
+
+## 2026-12-08: names on WoW: Forever (v0.18.2, on v0.18.1 communities)
+
+First real two-player test in game (the owner and Grizzle Gearbolt): sitting down failed with "No player
+named 'Grizzle Gearbolt-'", a seat vanished right after "seated", guild & group search found no
+houses, and net chat and the community found nobody. One cause: WoW: Forever has no realm name
+(`GetNormalizedRealmName()` is "") and characters are "First Surname" (`UnitName` returns first
+name and surname). The addon keyed everyone "Name-" and whispered "Name-", so every whisper
+bounced, and the house's bounce handler freed the seat it had just given.
+
+- `Core.lua`: `ns.CleanName` tidies typed or pasted names (spaces, trailing "-", brackets,
+  colour codes, player links, case per word). With no realm, a "-Surname" joins the name
+  ("Grizzle-Gearbolt" is "Grizzle Gearbolt"). `ns.FullName` is "First Surname" there, "Name-Realm" elsewhere.
+  `ns.UnitFull(unit)` reads both names from `UnitName`; `ns.Me()` uses it. Whispers and mail
+  go to `ns.WhisperTarget`: the bare name on your own realm. `ns.DisplayName` for status lines.
+- `Session.lua`: invite replies match case-insensitively (`ns.SameName`); `/gallywix payout`
+  and `/gallywix paid` take two-word names. The "Asked X for a seat" line names the real target.
+- `Lobby.lua`: SIT DOWN shows the cleaned name in the box; JOIN explains itself (also when greyed).
+- Fingerprint unchanged (no game math touched), but both sides need v0.18.2 for whispers to work.
+- `Fair.lua`: `F.ValidName` also takes "First Surname", so net records from Forever names pass.
+- `test_names.lua` grew (Classic realm names, a realm-less client, Forever first+surname).
+  The harness now routes whispers sent to a bare name. Harness-tested only.
+
+## 2026-12-08: stood up, and the debt board (v0.18.3)
+
+From the first in-game test of v0.18.2 (seating works now):
+- Stood up by the host, My table said "not seated - reconnecting" forever. KICK and DEC now
+  keep the reason (`s.standReason`) and the page says "not seated - the house stood you up.
+  Your balance stays with them: REJOIN to ask for a seat, or cash out." "Reconnecting" is only
+  for the wait after a reload. ACC clears it.
+- The debt board was right to stay clear (no cash-out was asked for), but it didn't say so.
+  Under "Your gold with hosts" it now says a claim goes on the board only after you cash out
+  and the host hasn't paid within 3 days. Being stood up with gold owed is not a claim.
+- `test_names.lua` section 2b: stood up with gold owed, the reason, REJOIN clears it.
+
+## 2026-12-08: debt board, cash-outs and hosting (v0.18.4)
+
+From the owner and Grizzle Gearbolt's in-game test of v0.18.3. The owner's calls:
+- **Every cash-out goes on the debt board at once** (no 3-day wait, no "pending" day). Each claim
+  shows how long it has been unpaid ("unpaid 5 min", "unpaid 2 hours", "unpaid 3 days",
+  `Board.Ago`), live on the page. Claim body gained a 7th field: when the host mailed it.
+- **"Mailed X ago, awaiting receipt"** when the host mails a payout (BAL mpay): the claim keeps
+  the statement from before the mail until the player's own mailbox shows a "Gallywix payout"
+  mail from that host (`Mail.lua ns.ScanPayoutMail`, `Board.MailArrived`), then clears.
+- **Leaving or being stood up with gold there asks for it by mail** automatically, and that goes
+  on the board. A player who has left still hears the host's BAL/SIG (`Board.AwayMessage`).
+- **Cash out without sitting down:** ASK FOR PAYOUT beside each host under "Your gold with
+  hosts", or `/gallywix cashout <host> [mail|trade]`.
+- **No hosting while seated anywhere:** sitting at a real table closes your house (refused if
+  anyone is seated there or you owe your players anything); opening your house is refused while
+  you sit or hold gold at another table. A cash-out asks for the host-signed balance and says so
+  when the player's ledger disagrees.
+- **The ledger mismatch:** the owner and Grizzle played at each other's houses, so each client booked
+  the same trades as its own player-side deposit or payout and Grizzle's house never saw the owner's
+  1g. Trades are now tagged (`TRI|dep|amt` before a deposit, `TRI|pay|amt` before a house
+  payout); a trade between two players who are each other's host and player is booked by the
+  tag, or not at all with a warning. Logs say whether a payout was asked for or sent unasked.
+- Old "Name-" records (before v0.18.2) are tidied once on a realm-less client: empty ones go,
+  ones holding gold are listed for settling by hand (`Board.TidyOldNames`).
+- `/gallywix house paid <name> <copper>` books a payout made in a trade the addon didn't count (to clear the phantom 1g from that night).
+- Tests: test_board (immediate claims, times), test_names sections 2b, 7 and 8.

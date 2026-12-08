@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gallywix's Emporium - provably fair slots for WoW: Forever</title>
+<style>
+  :root {
+    --bg: #120d08; --panel: #1d150d; --panel2: #261b10; --line: #3d2c18; --gold: #ffd36a; --gold2: #c8962e;
+    --text: #efe3cc; --dim: #a8977c; --red: #ff6a55; --green: #6fdc8c; --amber: #ffb648; --blue: #7cc4ff; --grey: #8c8c8c;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: radial-gradient(ellipse at top, #2a1a0c 0%, var(--bg) 60%); color: var(--text);
+    font: 15px/1.5 "Segoe UI", system-ui, sans-serif; min-height: 100vh; }
+  a { color: var(--gold); }
+  header { padding: 28px 24px 10px; text-align: center; }
+  header h1 { margin: 0; font: 700 34px/1.1 Georgia, serif; color: var(--gold); letter-spacing: 1px; text-shadow: 0 2px 0 #000, 0 0 18px #ff9a2a55; }
+  header p { margin: 8px auto 0; max-width: 680px; color: var(--dim); }
+  nav { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin: 18px 0 8px; }
+  nav button { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 999px; padding: 7px 16px; cursor: pointer; font: inherit; }
+  nav button.on { background: linear-gradient(#ffd36a, #c8962e); color: #2a1804; border-color: #ffd36a; font-weight: 600; }
+  main { max-width: 1060px; margin: 0 auto; padding: 8px 20px 60px; }
+  section { display: none; } section.on { display: block; }
+  h2 { font: 700 22px Georgia, serif; color: var(--gold); margin: 22px 0 10px; }
+  .banner { background: #3a2a0a; border: 1px solid #7a5a18; color: #ffe2a0; padding: 10px 14px; border-radius: 8px; margin: 10px 0 16px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+  .card { background: linear-gradient(var(--panel2), var(--panel)); border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+  .card h3 { margin: 0; font: 700 16px Georgia, serif; color: var(--gold); }
+  .card .by { color: var(--dim); font-size: 12px; }
+  .card p { margin: 8px 0; font-size: 13px; }
+  .stats { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip { font-size: 11px; border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; color: var(--dim); }
+  .chip.k { color: var(--gold); border-color: #6a4c1a; }
+  .filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .filters input { flex: 1; min-width: 200px; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; font: inherit; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--dim); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .5px; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .st { font-weight: 700; white-space: nowrap; }
+  .st.unpaid { color: var(--red); } .st.part { color: var(--amber); } .st.disputed { color: var(--amber); }
+  .st.pending { color: var(--blue); } .st.unconfirmed, .st.invalid { color: var(--grey); } .st.answered, .st.settled { color: var(--green); }
+  .why { color: var(--dim); font-size: 12px; }
+  .tick { color: var(--green); } .cross { color: var(--red); }
+  .hosts .card .owed { font: 700 20px Georgia, serif; }
+  .muted { color: var(--dim); }
+  .steps { counter-reset: s; list-style: none; padding: 0; }
+  .steps li { counter-increment: s; position: relative; padding: 8px 0 8px 44px; }
+  .steps li::before { content: counter(s); position: absolute; left: 0; top: 6px; width: 30px; height: 30px; border-radius: 50%;
+    background: linear-gradient(#ffd36a, #c8962e); color: #2a1804; font-weight: 700; display: grid; place-items: center; }
+  code { background: #0c0804; border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; font-size: 13px; }
+  footer { text-align: center; color: var(--dim); font-size: 12px; padding: 20px; }
+  .mono { font-family: Consolas, monospace; font-size: 11px; color: var(--dim); word-break: break-all; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Gallywix's Emporium</h1>
+  <p>Provably fair slot machines and table games for <b>WoW: Forever</b>, played against another player's gold. Every spin is checked by both clients; every debt below is checked by <i>your</i> browser.</p>
+  <nav id="nav">
+    <button data-s="games" class="on">Games</button>
+    <button data-s="board">Debt board</button>
+    <button data-s="hosts">Hosts</button>
+    <button data-s="fair">How it's fair</button>
+    <button data-s="get">Get the addon</button>
+  </nav>
+</header>
+<main>
+  <div id="demoBanner" class="banner" hidden></div>
+
+  <section id="games" class="on">
+    <h2>The machines</h2>
+    <div class="filters">
+      <input id="q" placeholder="Search: wolf, jackpot, free spins, dice...">
+      <button class="chip" data-f="all">All</button><button class="chip" data-f="slots">Slots</button><button class="chip" data-f="table">Table games</button><button class="chip" data-f="buy">Bonus buys</button>
+    </div>
+    <div id="gameGrid" class="grid"></div>
+  </section>
+
+  <section id="board">
+    <h2>Debt board</h2>
+    <p class="muted">A player publishes a claim when a cash-out goes unpaid for 3 days. The claim carries the <b>host's own signature</b> on the balance, so nobody can invent one. A host clears it with the <b>player's countersignature</b> on a later, lower balance. Your browser checks every signature below against the keys on file.</p>
+    <div id="verifyNote" class="banner" hidden></div>
+    <table><thead><tr><th>Status</th><th>Host</th><th>Owes</th><th class="num">Amount</th><th>Asked</th><th>Signature</th></tr></thead><tbody id="boardRows"></tbody></table>
+    <h2 style="margin-top:28px">History</h2>
+    <p class="muted">Every claim and answer the archive has heard, oldest first, exactly as signed. Your browser checks each one against its signer's key.</p>
+    <table><thead><tr><th>When</th><th>What</th><th class="num">Balance</th><th>Signature</th></tr></thead><tbody id="histRows"></tbody></table>
+  </section>
+
+  <section id="hosts">
+    <h2>Hosts</h2>
+    <p class="muted">Every host the board knows about, worst first. Only confirmed, unpaid debts count against a host; disputed ones are shown apart.</p>
+    <div id="hostGrid" class="grid hosts"></div>
+  </section>
+
+  <section id="fair">
+    <h2>How it's fair</h2>
+    <ol class="steps">
+      <li><b>The house commits first.</b> Before you sit down, the house sends the end of a hash chain: 200 seeds, each the SHA-256 of the next. It can't change a seed later without breaking the chain.</li>
+      <li><b>You commit too.</b> Each spin, your client picks a secret and sends only its hash, with your bet (and your roulette spot, keno marks or dice call).</li>
+      <li><b>The house reveals its seed, then you reveal your secret.</b> The spin comes from both. Neither side could steer it: the house didn't know your secret, and you'd already committed to it.</li>
+      <li><b>Both clients compute the same spin</b> and keep a hash-chained ledger. Any mismatch is flagged on screen.</li>
+      <li><b>The house signs every balance</b> (Ed25519). If it ever refuses to pay, the signed balance becomes a public claim here.</li>
+    </ol>
+    <p class="muted">What no addon can do: force anyone to press Accept or Send. That's why unpaid debts are public. Play at houses you trust.</p>
+  </section>
+
+  <section id="get">
+    <h2>Get the addon</h2>
+    <div class="card">
+      <p><b id="ver">Version</b>. Copy the <code>GallywixEmporium</code> folder into <code>World of Warcraft\_forever_\Interface\AddOns</code>, then fully restart WoW.</p>
+      <p>Try it with pretend gold first: <code>/gallywix practice</code>. To play for real: <code>/gallywix play HostName</code>. Found a bug? <code>/gallywix bug what happened</code>.</p>
+      <p class="muted">Everyone at a table needs the same build: <code>/gallywix version</code> shows it. (Download link goes here when the site is published.)</p>
+    </div>
+  </section>
+</main>
+<footer id="foot"></footer>
+
+<script src="data.js"></script>
+<script src="demo-data.js"></script>
+<script>
+(async function () {
+  const real = window.GALLYWIX_DATA || { games: [], board: { claims: [], rebuttals: [], disputes: [] }, keys: [] };
+  const hasBoard = real.board.claims.length > 0 || (real.history || []).length > 0;
+  const D = hasBoard || !window.GALLYWIX_DEMO ? real : Object.assign({}, window.GALLYWIX_DEMO, { games: real.games.length ? real.games : window.GALLYWIX_DEMO.games });
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const short = (n) => String(n ?? "");  // full Name-Realm: a forger on another realm can share the name
+  const gold = (c) => { const g = Math.floor(c / 10000); return g.toLocaleString() + "g" + (c % 10000 >= 100 ? " " + Math.floor(c % 10000 / 100) + "s" : ""); };
+  const ago = (t) => { if (!t) return "-"; const d = (Date.now() / 1000 - t) / 86400; return d < 1 ? "today" : Math.floor(d) + "d ago"; };
+
+  if (D.demo) {
+    $("demoBanner").hidden = false;
+    $("demoBanner").innerHTML = "<b>Demo data.</b> The owner's archive has no debt records yet, so the board shows made-up characters (all ending in \"-Demo\") with <b>real</b> signatures, one of each case, including a forged claim your browser should reject.";
+  }
+  $("ver").textContent = "Gallywix's slots v" + (real.version || "?");
+  $("foot").textContent = "Data exported " + (D.generated ? new Date(D.generated * 1000).toLocaleString() : "-") + " from the owner's own client. Signatures are checked in your browser; nothing here is trusted on the site's word.";
+
+  // ---- nav ----
+  document.querySelectorAll("#nav button").forEach((b) => b.onclick = () => {
+    document.querySelectorAll("#nav button").forEach((x) => x.classList.toggle("on", x === b));
+    document.querySelectorAll("section").forEach((s) => s.classList.toggle("on", s.id === b.dataset.s));
+  });
+
+  // ---- games ----
+  let filter = "all";
+  function drawGames() {
+    const q = $("q").value.trim().toLowerCase();
+    const rows = D.games.filter((g) => {
+      if (filter === "table" && !g.table) return false;
+      if (filter === "slots" && g.table) return false;
+      if (filter === "buy" && !g.buy) return false;
+      if (!q) return true;
+      return [g.name, g.by, g.blurb, ...(g.tags || [])].join(" ").toLowerCase().includes(q);
+    });
+    $("gameGrid").innerHTML = rows.map((g) => `<div class="card"><h3>${esc(g.name)}</h3><div class="by">${esc(g.by)}</div>
+      <p>${esc(g.blurb)}</p><div class="stats"><span class="chip k">RTP ${esc(g.rtp)}</span><span class="chip k">Top ${Number(g.maxWin).toLocaleString()}x</span>
+      <span class="chip">${esc(g.volatility)}</span>${g.buy ? '<span class="chip">bonus buy</span>' : ""}${g.table ? '<span class="chip">table game</span>' : ""}</div></div>`).join("") || '<p class="muted">No game matches.</p>';
+  }
+  $("q").oninput = drawGames;
+  document.querySelectorAll("[data-f]").forEach((b) => b.onclick = () => { filter = b.dataset.f; drawGames(); });
+  drawGames();
+
+  // ---- signatures (Ed25519 in the browser) ----
+  const hex = (h) => new Uint8Array(h.match(/../g).map((x) => parseInt(x, 16)));
+  const statement = (host, player, lc, lh, bal) => ["GALLYWIX-LEDGER-SIG", host, player, String(lc), lh, String(bal)].join("|");
+  let canVerify = true;
+  async function verify(pkHex, text, sigHex) {
+    if (!/^[0-9a-f]{64}$/.test(pkHex || "") || !/^[0-9a-f]{128}$/.test(sigHex || "")) return false;
+    try {
+      const key = await crypto.subtle.importKey("raw", hex(pkHex), { name: "Ed25519" }, false, ["verify"]);
+      return await crypto.subtle.verify({ name: "Ed25519" }, key, hex(sigHex), new TextEncoder().encode(text));
+    } catch (e) { canVerify = false; return null; }
+  }
+
+  // ---- board: the same rules as Board.lua's B.Status ----
+  const pins = Object.fromEntries((D.keys || []).map((k) => [k.name, k.pk]));
+  const byId = (list) => Object.fromEntries((list || []).map((r) => [r.id, r]));
+  const rebut = byId(D.board.rebuttals), disp = byId(D.board.disputes);
+  const GRACE = 86400;
+  async function status(c) {
+    const hostKey = pins[c.host];
+    const sigOk = await verify(hostKey || c.hostPk, statement(c.host, c.player, c.lc, c.lh, c.bal), c.sig);
+    if (sigOk === false) return { st: "invalid", owed: 0, why: "The signature isn't the host's: this claim was forged or altered.", sigOk };
+    if (c.bal <= 0) return { st: "settled", owed: 0, why: "Paid: the host's own statement shows a zero balance.", sigOk };
+    const rb = rebut[c.id];
+    if (rb && rb.lc > c.lc && rb.bal < c.bal && pins[c.player] && rb.pk === pins[c.player]
+        && await verify(pins[c.player], statement(c.host, c.player, rb.lc, rb.lh, rb.bal), rb.sig)) {
+      return rb.bal <= 0 ? { st: "answered", owed: 0, why: "The player countersigned a later zero balance: paid in full.", sigOk }
+        : { st: "part paid", owed: rb.bal, why: `The player countersigned a later balance of ${gold(rb.bal)}.`, sigOk };
+    }
+    if (!hostKey) return { st: "unconfirmed", owed: c.bal, why: "The archive doesn't hold this host's own key yet, so the claim can't be confirmed.", sigOk };
+    if (hostKey !== c.hostPk) return { st: "invalid", owed: 0, why: "Signed with a key that isn't the host's.", sigOk };
+    const dp = disp[c.id];
+    if (dp && dp.lc > c.lc && dp.bal < c.bal && dp.pk === hostKey
+        && await verify(hostKey, statement(c.host, c.player, dp.lc, dp.lh, dp.bal), dp.sig)) {
+      return { st: "disputed", owed: c.bal, why: `The host says it paid down to ${gold(dp.bal)}, but the player never countersigned. Proves nothing either way.`, sigOk };
+    }
+    if (D.generated - (c.first || 0) < GRACE) return { st: "pending", owed: c.bal, why: "Seen less than a day ago: the host gets a day's notice.", sigOk };
+    return { st: "unpaid", owed: c.bal, why: "The host signed this balance and the player asked to be paid. No later payment is signed.", sigOk };
+  }
+  const RANK = { unpaid: 1, "part paid": 2, disputed: 3, pending: 4, unconfirmed: 5, invalid: 6, answered: 7, settled: 8 };
+  const rows = [];
+  for (const c of D.board.claims) rows.push(Object.assign({ c }, await status(c)));
+  rows.sort((a, b) => (RANK[a.st] - RANK[b.st]) || (b.owed - a.owed));
+  if (!canVerify) { $("verifyNote").hidden = false; $("verifyNote").textContent = "This browser can't check Ed25519 signatures (it needs a recent Chrome, Edge, Firefox or Safari). Statuses are shown, but not checked here."; }
+  $("boardRows").innerHTML = rows.map((r) => `<tr title="${esc(r.why)}">
+      <td><span class="st ${r.st.split(" ")[0]}">${r.st.toUpperCase()}</span><div class="why">${esc(r.why)}</div></td>
+      <td>${esc(short(r.c.host))}</td><td>${esc(short(r.c.player))}</td>
+      <td class="num">${r.owed ? gold(r.owed) : '<span class="muted">' + gold(r.c.bal) + "</span>"}</td>
+      <td>${ago(r.c.asked)}</td>
+      <td>${r.sigOk === true && pins[r.c.host] === r.c.hostPk ? '<span class="tick">&#10003; host\'s</span>' : r.sigOk === true ? '<span class="muted">signed, key unknown</span>' : r.sigOk === false ? '<span class="cross">&#10007; forged</span>' : '<span class="muted">not checked</span>'}</td></tr>`).join("")
+    || '<tr><td colspan="6" class="muted">No claims. Nobody is owed anything.</td></tr>';
+
+  // ---- history: archived net records, checked under their signer's key ----
+  const recText = (r) => ["GALLYWIX-NET", r.origin, r.kind, String(r.seq), String(r.exp), r.body].join("|");
+  const hist = [];
+  for (const r of (D.history || [])) {
+    const ok = pins[r.origin] ? await verify(pins[r.origin], recText(r), r.sig) : null;
+    const f = r.body.split("~");
+    const owed = r.kind.startsWith("owed:");
+    const other = r.kind.slice(5);
+    const what = owed
+      ? (Number(f[2]) > 0 ? `${esc(short(r.origin))} reported ${esc(short(other))} hasn't paid` : `${esc(short(r.origin))} reported ${esc(short(other))} paid in full`)
+      : (f[4] === "H" ? `${esc(short(r.origin))} says it paid ${esc(short(other))} (not countersigned)` : `${esc(short(r.origin))} answered with ${esc(short(other))}'s countersignature`);
+    hist.push(`<tr><td>${new Date(r.seq * 1000).toISOString().slice(0, 10)}</td><td>${what}</td><td class="num">${gold(Number(f[2]) || 0)}</td>
+      <td>${ok === true ? '<span class="tick">&#10003; signer\'s</span>' : ok === false ? '<span class="cross">&#10007; forged</span>' : '<span class="muted">key not on file</span>'}</td></tr>`);
+  }
+  $("histRows").innerHTML = hist.join("") || '<tr><td colspan="4" class="muted">Nothing archived yet. The owner turns this on with /gallywix archive on.</td></tr>';
+
+  // ---- hosts ----
+  const hosts = {};
+  for (const r of rows) {
+    const h = hosts[r.c.host] ||= { name: r.c.host, owed: 0, players: 0, disputed: 0, paid: 0, oldest: 0, other: 0 };
+    if (r.st === "unpaid" || r.st === "part paid") { h.owed += r.owed; h.players++; h.oldest = Math.max(h.oldest, Math.floor((D.generated - (r.c.asked || D.generated)) / 86400)); }
+    else if (r.st === "disputed") h.disputed++;
+    else if (r.st === "answered" || r.st === "settled") h.paid++;
+    else h.other++;
+  }
+  const hl = Object.values(hosts).sort((a, b) => b.owed - a.owed || b.disputed - a.disputed);
+  $("hostGrid").innerHTML = hl.map((h) => `<div class="card"><h3>${esc(short(h.name))}</h3><div class="by">${pins[h.name] ? "key on file" : "no key on file"}</div>
+    <p class="owed" style="color:${h.owed ? "var(--red)" : "var(--green)"}">${h.owed ? "owes " + gold(h.owed) : "owes nothing"}</p>
+    <div class="stats">${h.owed ? `<span class="chip">${h.players} player${h.players > 1 ? "s" : ""}, oldest ${h.oldest}d</span>` : ""}
+    ${h.disputed ? `<span class="chip">${h.disputed} disputed</span>` : ""}${h.paid ? `<span class="chip k">${h.paid} paid in full</span>` : ""}${h.other ? `<span class="chip">${h.other} unconfirmed/pending/forged</span>` : ""}</div></div>`).join("")
+    || '<p class="muted">No hosts on the board.</p>';
+})();
+</script>
+</body>
+</html>

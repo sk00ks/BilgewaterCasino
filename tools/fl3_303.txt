@@ -1,0 +1,9 @@
+=== base (cost 1.00x), 300000 spins
+RTP              94.29%  (+/- 4.40%)  sd 12.3
+  tumbles 49.01%   orb boost 24.85%   sigil pays 0.85%   free spins 19.59%
+hit frequency    28.19%   free spins 1 in 423 (avg 82.9x)   max 4552.4x  capped 0
+=== ante (cost 1.25x), 150000 spins
+RTP              100.80%  (+/- 7.87%)  sd 19.4
+  tumbles 37.88%   orb boost 21.66%   sigil pays 1.99%   free spins 39.27%
+hit frequency    27.81%   free spins 1 in 187 (avg 91.9x)   max 3906.7x  capped 0
+bonus buy        avg 94.3x (+/- 4.8) -> RTP at 100x: 94.26%   max 11216.0x   avg 16.6 spins
