@@ -1041,4 +1041,4 @@ voice lines and lore. Everything above this section is history and keeps the old
   switched off, with a message asking the player to delete it.
 - The guide HTML is renamed `docs/BilgewaterCasino-Guide.html`; the PDF was only renamed and
   still shows the old name until it's reprinted with Edge on the owner's PC.
-- The GitHub repository keeps its name (`sk00ks/GallywixEmporium`) until the owner decides.
+- The GitHub repository is renamed `sk00ks/BilgewaterCasino` (owner's choice); GitHub redirects the old URL.

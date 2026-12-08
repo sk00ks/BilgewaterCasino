@@ -13,7 +13,7 @@ What the addon does and its vocabulary: [docs/agents/domain.md](docs/agents/doma
 
 - The owner decides what gets built, merged and released. Agents prepare work on `agent/*`
   branches and pull requests.
-- Live task status lives in GitHub Issues on `sk00ks/GallywixEmporium`, not in Markdown
+- Live task status lives in GitHub Issues on `sk00ks/BilgewaterCasino`, not in Markdown
   ([docs/agents/issue-tracker.md](docs/agents/issue-tracker.md)).
 - Each folder below with its own AGENTS.md owns the local details for that folder.
 
