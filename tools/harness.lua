@@ -378,6 +378,7 @@ function T.completeTrade()
   T.pump()
 end
 function T.tradeOpen() return trade ~= nil end
+function T.closeTrade() trade = nil end
 
 function T.check(cond, msg) assert(cond, msg) print("  ok  " .. msg) end
 

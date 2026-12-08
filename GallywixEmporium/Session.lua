@@ -591,6 +591,18 @@ local function adopt(s, bal, why)
 end
 ns.SyncAdopt = adopt
 
+-- The house booked the trade payout this client was holding as waiting: take it off now.
+function ns.BookPayWait(s)
+  local pw = s.payWait
+  if not pw then return end
+  s.payWait = nil
+  s.balance = math.max(0, s.balance - pw.amount)
+  s.localAt = GetTime()
+  if s.mismatch == s.balance then s.mismatch = nil end
+  ns.Log("Trade with %s: payout %s booked by the house. Balance %s.", s.partner, ns.Money(pw.amount, true), ns.Money(s.balance, true))
+  ns.Print("Paid out %s. Balance: %s", ns.Money(pw.amount), ns.Money(s.balance))
+end
+
 -- The house announced a balance. If it isn't ours, look again once things settle.
 local function compare(s, balance, what)
   if not balance then return end
@@ -629,6 +641,18 @@ local function checked(s, balance, lh, lc)
   -- something moved on our side since we asked: the answer may be from before it
   if not quiet(s) or (ask and (s.localAt or 0) > ask.at) then return end
   s.lastChecked = time()
+  local pw = s.payWait
+  if pw and balance == s.balance - pw.amount then
+    ns.BookPayWait(s) -- booked by the house; its BAL went missing
+  elseif pw and balance == s.balance and not pw.told then
+    -- the house hasn't booked the payout (it never heard this client accept): the gold is
+    -- in your bags, and your balance there stays what the house says until the host books it
+    pw.told = true
+    ns.Log("%s hasn't booked the %s trade payout: its ledger still says %s. Showing the house's figure.", s.partner,
+      ns.Money(pw.amount, true), ns.Money(balance, true))
+    ns.Print("|cffff8040%s's books don't show the %s payout yet|r (their addon may not have heard yours accept). Your balance shows what the house says, %s, until the host books it.",
+      ns.ShortName(s.partner), ns.Money(pw.amount), ns.Money(balance))
+  end
   if balance ~= s.balance then
     adopt(s, balance, ask and ask.why or "check")
   else
@@ -778,6 +802,11 @@ function playerHandlers.BAL(s, balance, kind, amount, lh, lc)
     if s.mailSent[1] then table.remove(s.mailSent, 1) end
     ns.Log("Mailed deposit of %s collected by %s. Balance %s.", ns.Money(amount, true), s.partner, ns.Money(s.balance, true))
     ns.Print("Your mailed %s reached the house. Balance: %s", ns.Money(amount), ns.Money(s.balance))
+  elseif kind == "pay" then
+    -- the house booked a trade payout: the one this client is holding as waiting, or one
+    -- whose "Trade complete" hasn't reached this client yet (it books on arrival)
+    if s.payWait and s.payWait.amount == amount then ns.BookPayWait(s)
+    elseif not s.practice then s.payEarly = { amount = amount, t = GetTime() } end
   elseif kind == "mpay" then
     s.balance = math.max(0, s.balance - amount)
     if not s.practice then ns.Fire("MAIL_PAID_TO_ME", s.partner, amount) end
@@ -1209,7 +1238,25 @@ local function onTradeComplete()
     ns.Print("%s paid you %s.", ns.ShortName(t.partner), ns.Money(amount))
     return
   end
-  local delta = kind == "player dep" and amount or -amount
+  if kind == "player pay" then
+    -- A payout counts when the house books it (its BAL "pay" follows at once). If the
+    -- house never heard us accept, it doesn't book it, so this client mustn't either: until
+    -- then the PAY OUT is shown as waiting, not taken off (audit leftover, 2026-12-08).
+    seat.payWait = { amount = amount, t = GetTime() }
+    seat.localAt, seat.tradeAt = GetTime(), GetTime()
+    local early = seat.payEarly
+    seat.payEarly = nil
+    if early and early.amount == amount and GetTime() - early.t < 30 then
+      ns.BookPayWait(seat) -- the house's BAL got here before our own "Trade complete"
+    else
+      ns.Log("Trade with %s: payout of %s received; waiting for the house to book it.", seat.partner, ns.Money(amount, true))
+      ns.Print("Received %s from %s. Waiting for the house to book the payout.", ns.Money(amount), ns.ShortName(seat.partner))
+    end
+    C_Timer.After(5, function() if ns.db.session == seat then ns.SyncCheck("after a trade") end end)
+    ns.Fire("SESSION_CHANGED")
+    return
+  end
+  local delta = amount
   seat.balance = math.max(0, seat.balance + delta)
   seat.localAt, seat.tradeAt = GetTime(), GetTime()
   ns.Log("Trade with %s: %s %s. Balance %s.", seat.partner, delta > 0 and "deposit" or "payout",
@@ -1218,6 +1265,69 @@ local function onTradeComplete()
   -- the house's BAL should say the same; ask anyway once it has had time to book it
   C_Timer.After(5, function() if ns.db.session == seat then ns.SyncCheck("after a trade") end end)
   ns.Fire("SESSION_CHANGED")
+end
+
+-- A trade that finishes while the HOUSE is reloading (audit leftover, 2026-12-08). The
+-- reload drops the trade window and every accepted offer (they live for this login only),
+-- so the house never saw "Trade complete" and booked nothing, while the player's client
+-- booked it. On the way out we note our gold, the open trade and the agreements in force;
+-- on the way back in, if our gold moved by exactly one agreed amount with the partner whose
+-- trade window was open, that trade went through: book it, as it would have been. Anything
+-- less certain is not booked: the host is shown the exact command to book it by hand.
+function ns.NoteAtLogout()
+  local H = ns.db and ns.db.house
+  if not H or H.practice then return end
+  local t = ns.trade
+  local r = { t = time(), money = GetMoney(), deps = {} }
+  if t then r.trade = { partner = t.partner, items = t.items or nil } end
+  for name, i in pairs(ns.tradeIntent) do
+    local d = fresh(i.dep)
+    if d then r.deps[#r.deps + 1] = { name = name, amount = d.amount } end
+  end
+  local pp = fresh(H.pendingPayout)
+  if pp and pp.acked then r.pay = { name = pp.name, amount = pp.amount } end
+  if r.trade or #r.deps > 0 or r.pay then H.atLogout = r else H.atLogout = nil end
+end
+
+function ns.CheckReloadTrade()
+  local H = ns.db and ns.db.house
+  local r = H and H.atLogout
+  if not r then return end
+  H.atLogout = nil
+  if type(r.t) ~= "number" or type(r.money) ~= "number" or time() - r.t > ns.AGREE_SECONDS then return end
+  local delta = GetMoney() - r.money
+  if delta == 0 then return end
+  local hits = {}
+  if delta > 0 then
+    for _, d in ipairs(r.deps or {}) do if d.amount == delta then hits[#hits + 1] = { name = d.name, delta = delta } end end
+  elseif r.pay and r.pay.amount == -delta then
+    hits[1] = { name = r.pay.name, delta = delta }
+  end
+  local hit = #hits == 1 and hits[1]
+  local function cmd(name, d)
+    return ("|cffffd100/gallywix house %s %s %d|r"):format(d > 0 and "received" or "paid", ns.ShortName(name), math.abs(d))
+  end
+  if hit and r.trade and r.trade.partner == hit.name and not r.trade.items and H.accounts[hit.name] then
+    ns.Log("A trade with %s finished while this client was reloading: gold moved by exactly the agreed %s %s. Booked.",
+      hit.name, hit.delta > 0 and "deposit of" or "payout of", ns.Money(math.abs(hit.delta), true))
+    ns.Print("A trade with %s finished while you were reloading (exactly the agreed %s). Booked now.", ns.ShortName(hit.name),
+      ns.Money(math.abs(hit.delta)))
+    return ns.HouseTradeDone(hit.name, hit.delta)
+  end
+  -- not sure enough to book it: say what we saw, and how to book it if it was a table trade
+  local lines = {}
+  for _, h in ipairs(hits) do lines[#lines + 1] = cmd(h.name, h.delta) end
+  if #lines == 0 then
+    -- what actually moved, against whoever had an offer open for gold going that way
+    if delta > 0 then for _, d in ipairs(r.deps or {}) do lines[#lines + 1] = cmd(d.name, delta) end
+    elseif r.pay then lines[#lines + 1] = cmd(r.pay.name, delta) end
+  end
+  if #lines == 0 then return end -- only a trade window with no agreement: a private trade
+  ns.Log("Gold changed by %s%s while this client was reloading, with a table offer open. Not booked (%s).",
+    delta > 0 and "+" or "-", ns.Money(math.abs(delta), true),
+    hit and "the trade window wasn't open with them" or "it isn't exactly one agreed amount")
+  ns.Print("|cffff8040Your gold changed by %s%s while you were reloading, with a table offer open.|r It wasn't booked. If a table trade went through, book it: %s",
+    delta > 0 and "+" or "-", ns.Money(math.abs(delta)), table.concat(lines, "  or  "))
 end
 
 -- Every two minutes: seated (or stood up with gold there), check the balance with the
@@ -1284,7 +1394,7 @@ end)
 local frame = CreateFrame("Frame")
 for _, e in ipairs({ "ADDON_LOADED", "PLAYER_LOGIN", "CHAT_MSG_ADDON", "TRADE_SHOW", "TRADE_CLOSED", "TRADE_MONEY_CHANGED",
   "TRADE_ACCEPT_UPDATE", "UI_INFO_MESSAGE", "PLAYER_MONEY", "CHAT_MSG_SYSTEM", "PLAYER_TARGET_CHANGED",
-  "GROUP_ROSTER_UPDATE", "UPDATE_MOUSEOVER_UNIT" }) do
+  "GROUP_ROSTER_UPDATE", "UPDATE_MOUSEOVER_UNIT", "PLAYER_LOGOUT" }) do
   frame:RegisterEvent(e)
 end
 frame:SetScript("OnEvent", function(_, event, a1, a2, a3, a4)
@@ -1302,6 +1412,7 @@ frame:SetScript("OnEvent", function(_, event, a1, a2, a3, a4)
       s.cancelled = nil
     end
     -- offers to trade or mail are for this login only; the clock below starts again
+    if s then s.payWait = nil s.payEarly = nil end
     if s then s.pending = nil s.seated = nil s.pendingDeposit = nil s.localAt = 0 s.tradeAt = nil s.chkAsked = nil s.settleToken = nil end
     if ns.db.house then ns.db.house.pendingPayout = nil end
     ns.Fire("LOADED")
@@ -1315,6 +1426,8 @@ frame:SetScript("OnEvent", function(_, event, a1, a2, a3, a4)
       ns.Print("|cffff4040An old copy (the GallywixKettles folder) is still installed.|r It's switched off now: delete that folder from Interface\\AddOns and type /reload.")
     end
     ns.CheckCharacter()
+    -- once gold has settled after the login, look for a trade our reload missed
+    C_Timer.After(2, ns.CheckReloadTrade)
     C_Timer.After(5, ns.Resume)
     C_Timer.After(ns.SYNC_EVERY, ns.SyncTick)
     ns.Fire("LOGIN")
@@ -1341,6 +1454,8 @@ frame:SetScript("OnEvent", function(_, event, a1, a2, a3, a4)
     C_Timer.After(2, function() if ns.trade then ns.trade = nil end end)
   elseif event == "PLAYER_MONEY" then
     ns.Fire("MONEY_CHANGED")
+  elseif event == "PLAYER_LOGOUT" then
+    ns.NoteAtLogout()
   elseif event == "CHAT_MSG_SYSTEM" then
     ns.Fire("SYSTEM_MESSAGE", a1)
   end

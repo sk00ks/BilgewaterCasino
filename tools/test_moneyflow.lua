@@ -81,6 +81,8 @@ dropping(host, "TRA", function()
   T.completeTrade()
 end)
 check(hs.balance == 7 * GOLD, "the house didn't book it")
+check(ps.balance == 7 * GOLD and ps.payWait and ps.payWait.amount == 2 * GOLD, "the player's client holds it as waiting instead of booking it (no flicker)")
+check(said(player, "Waiting for the house"), "the player is told it's waiting")
 run(10) pump()
 check(ps.balance == 7 * GOLD, "the player's client (which did hear the offer) follows the house's ledger within seconds")
 check(said(host, "never accepted") and said(host, "house paid"), "the host sees why, and /gallywix house paid")
@@ -89,6 +91,7 @@ host.env.SlashCmdList.GALLYWIXKETTLES("house paid pitboss 20000")
 pump() run(6) pump()
 print("      house " .. hs.balance .. " player " .. ps.balance .. " " .. tostring(said(host, "paid") ))
 check(hs.balance == 5 * GOLD and ps.balance == 5 * GOLD, "booked by hand: both books show 5g")
+check(ps.payWait == nil, "the waiting payout is booked by the host's hand entry")
 
 print("7. the bug from the live test: this client booked gold the house never did")
 clearOut(player)
@@ -257,5 +260,97 @@ do
   check(next(c.house().accounts) == nil, "Legacy, logged in now, doesn't get it")
   check(rawget(db, "house") == nil, "nothing left in the shared part")
 end
+
+-- A fresh table for the audit's leftovers (2026-12-08).
+local bk = T.newClient("Bookie", 1000 * GOLD)
+local gm = T.newClient("Gambler", 300 * GOLD)
+bk.fire("PLAYER_LOGIN") gm.fire("PLAYER_LOGIN")
+T.trade(gm, bk)
+gm.env.SlashCmdList.GALLYWIXKETTLES("play Bookie")
+pump()
+bk.ns.HouseSeat(gm.name)
+pump()
+local gs, ba = gm.session(), bk.acct(gm)
+check(gs and gs.seated and ba and ba.seated, "a second table: seated")
+gm.ns.RequestDeposit(20 * GOLD)
+pump()
+T.completeTrade()
+check(gs.balance == 20 * GOLD and ba.balance == 20 * GOLD, "20g deposited")
+run(10) pump()
+
+-- the house reloads with the trade window open; the trade completes on the player's side
+-- while the house's addon is down (it sees no "Trade complete"), then the house comes back
+local function hostReloadsDuringTrade(giver, amount)
+  bk.fire("PLAYER_LOGOUT")
+  bk.ns.trade, bk.ns.tradeIntent = nil, {} -- what a reload forgets
+  -- the trade goes through: gold moves, only the player's client sees it
+  gm.fire("TRADE_ACCEPT_UPDATE", 1, 1)
+  if giver == gm then gm.money, bk.money = gm.money - amount, bk.money + amount
+  else gm.money, bk.money = gm.money + amount, bk.money - amount end
+  gm.tradeMoney, bk.tradeMoney = 0, 0
+  gm.fire("TRADE_CLOSED") gm.fire("UI_INFO_MESSAGE", 0, "Trade complete.") gm.fire("PLAYER_MONEY")
+  T.closeTrade()
+  pump()
+  bk.fire("ADDON_LOADED", "GallywixEmporium")
+  bk.fire("PLAYER_LOGIN")
+  run(6) pump()
+end
+
+print("20. a deposit trade that finishes while the HOST is mid-/reload is booked when it comes back")
+clearOut(bk) clearOut(gm)
+gm.ns.RequestDeposit(5 * GOLD)
+pump()
+check(gs.pendingDeposit and gs.pendingDeposit.acked, "the house's client accepted the 5g deposit")
+gm.env.SetTradeMoney(5 * GOLD)
+hostReloadsDuringTrade(gm, 5 * GOLD)
+check(ba.balance == 25 * GOLD, "the house booked it after its reload: " .. bk.ns.Money(ba.balance, true))
+check(gs.balance == 25 * GOLD and not gs.drift, "the player's book agrees, with no sync warning")
+check(said(bk, "while you were reloading"), "the host is told")
+check(bk.house().atLogout == nil, "the note is used up")
+
+print("21. a PAY OUT trade that finishes while the host is mid-/reload is booked too")
+clearOut(bk)
+bk.ns.HousePayout(gm.name, 4 * GOLD)
+pump()
+check(bk.house().pendingPayout and bk.house().pendingPayout.acked, "the player's client accepted the 4g payout")
+bk.env.SetTradeMoney(4 * GOLD)
+hostReloadsDuringTrade(bk, 4 * GOLD)
+check(ba.balance == 21 * GOLD and gs.balance == 21 * GOLD, "both books show 21g: " .. bk.ns.Money(ba.balance, true) .. " / " .. gm.ns.Money(gs.balance, true))
+
+print("22. gold moved by an amount nobody agreed to during the reload: not booked, the host gets the command")
+clearOut(bk)
+gm.ns.RequestDeposit(3 * GOLD)
+pump()
+gm.env.SetTradeMoney(2 * GOLD) -- typed over
+hostReloadsDuringTrade(gm, 2 * GOLD)
+check(ba.balance == 21 * GOLD, "the house didn't book the 2g")
+check(said(bk, "wasn't booked") and said(bk, "house received Gambler 20000"), "the host is shown the exact command")
+run(10) pump()
+check(gs.balance == ba.balance, "the player's book follows the house's")
+
+
+print("23. a normal PAY OUT books on both sides with no warning, whichever side hears the trade first")
+clearOut(gm)
+gs.drift = nil
+bk.ns.HousePayout(gm.name, 1 * GOLD)
+pump()
+T.completeTrade()
+check(ba.balance == 20 * GOLD and gs.balance == 20 * GOLD and not gs.payWait, "both books show 20g")
+check(said(gm, "Paid out") and not gs.drift and not said(gm, "out of sync"), "no sync warning")
+-- the house's BAL reaches the player before the player's own "Trade complete"
+bk.ns.HousePayout(gm.name, 1 * GOLD)
+pump()
+-- the house sees "Trade complete" first and books it; its BAL lands before the player's own
+bk.fire("TRADE_ACCEPT_UPDATE", 1, 1) gm.fire("TRADE_ACCEPT_UPDATE", 1, 1)
+bk.money, gm.money = bk.money - GOLD, gm.money + GOLD
+bk.tradeMoney, gm.tradeMoney = 0, 0
+bk.fire("TRADE_CLOSED") bk.fire("UI_INFO_MESSAGE", 0, "Trade complete.")
+while T.deliverOne(gm) do end
+gm.fire("TRADE_CLOSED") gm.fire("UI_INFO_MESSAGE", 0, "Trade complete.")
+T.closeTrade()
+pump() run(10) pump()
+check(ba.balance == 19 * GOLD and gs.balance == 19 * GOLD and not gs.payWait and not gs.payEarly, "both books show 19g")
+check(not gs.drift and not gs.mismatch, "still no sync warning")
+
 
 print("ALL MONEYFLOW TESTS PASSED")

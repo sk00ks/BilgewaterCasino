@@ -1012,6 +1012,7 @@ function L:RefreshTable()
     money(gMax), gmeta.name, gmeta.engine.MAX_WIN_X, ns.ShortGold(ns.MaxPayout(gmeta.id, gMax)), s.nonce,
     s.verified and "|cff40ff40every seed verified|r" or "|cffff2020FAIRNESS CHECK FAILED - cash out|r")
     .. (s.mismatch and ("\n|cffffd040Checking your balance with the house: it says " .. ns.Money(s.mismatch, true) .. "|r") or "")
+    .. (s.payWait and ("\n|cffffd040PAY OUT of " .. ns.Money(s.payWait.amount, true) .. " received: " .. (s.payWait.told and "the house hasn't booked it, so your balance is still what it says (the host can book it)" or "waiting for the house to book it") .. "|r") or "")
     .. ((s.drift and time() - (s.drift.t or 0) < ns.DRIFT_SHOW) and ("\n|cffff4040Synced %s ago (%s): the house's ledger says %s, this client had %s. Showing the house's.|r"):format(
       ns.Board and ns.Board.Ago(time() - s.drift.t) or "", s.drift.why or "", ns.Money(s.drift.host, true), ns.Money(s.drift.mine, true)) or "")
     .. (s.hostOffline and "\n|cffaaaaaaThe house is offline right now.|r" or ""))
