@@ -69,6 +69,113 @@ function ns.ResetStats()
   ns.db.stats = { real = {}, practice = {}, since = (time and time()) or 0 }
 end
 
+---------------------------------------------------------------------------
+-- House stats: what this character's house took in, paid out, and won or lost.
+-- Counted from the house's own ledger entries as they're written (Fair.lua calls
+-- ns.OnLedgerEntry for every entry), so they follow the signed books exactly: a deposit
+-- or payout counts only once it's booked (agreed trades and mail, or booked by hand).
+-- Per game comes from each settled spin. Kept with the house, so per character, and
+-- unlike the accounts they survive an account being tidied away. Display only.
+---------------------------------------------------------------------------
+
+ns.HOUSE_STAT_DAYS = 35
+
+local function day(t) return date("%Y-%m-%d", t or time()) end
+local function blank() return { n = 0, wager = 0, paid = 0, cin = 0, cout = 0 } end
+
+local function newHouseStats(H, seed)
+  local hs = blank()
+  hs.late, hs.best, hs.unsplit = 0, 0, 0
+  hs.players, hs.games, hs.days = {}, {}, {}
+  hs.since = time()
+  if seed then
+    -- the first time: start from what the accounts on the books already say
+    for name, a in pairs(H.accounts or {}) do
+      local p = { n = a.spins or 0, wager = a.wagered or 0, paid = a.won or 0, cin = a.deposited or 0, cout = a.withdrawn or 0 }
+      if p.n + p.wager + p.paid + p.cin + p.cout > 0 then
+        p.last = a.created
+        hs.players[name] = p
+        for _, k in ipairs({ "n", "wager", "paid", "cin", "cout" }) do hs[k] = hs[k] + p[k] end
+        hs.unsplit = hs.unsplit + p.n
+        if a.created and a.created < hs.since then hs.since = a.created end
+      end
+    end
+  end
+  H.stats = hs
+  return hs
+end
+
+-- The house's stats table (made the first time, from the accounts already open).
+function ns.HouseStats(H)
+  H = H or ns.db.house
+  if type(H.stats) ~= "table" or not H.stats.players then return newHouseStats(H, true), true end
+  return H.stats
+end
+
+function ns.ResetHouseStats(H)
+  return newHouseStats(H or ns.db.house, false)
+end
+
+-- One entry was just written to some ledger: count it if it's an account at our real house.
+function ns.OnLedgerEntry(acct, kind, x, y)
+  local db = ns.db
+  local H = db and db.house
+  if not H or H.practice or type(acct) ~= "table" or not acct.name or not H.accounts or H.accounts[acct.name] ~= acct then return end
+  if kind == "open" then return end
+  local hs, fresh = ns.HouseStats(H)
+  if fresh then return end -- the accounts it started from already hold this entry
+  local name = acct.name
+  local p = hs.players[name]
+  if not p then p = blank() hs.players[name] = p end
+  local key = day()
+  local d = hs.days[key]
+  if not d then
+    d = blank() hs.days[key] = d
+    local old = day(time() - ns.HOUSE_STAT_DAYS * 86400)
+    for k in pairs(hs.days) do if k < old then hs.days[k] = nil end end
+  end
+  for _, t in ipairs({ hs, p, d }) do
+    if kind == "spin" then
+      t.n, t.wager, t.paid = t.n + 1, t.wager + x, t.paid + y
+    elseif kind == "late" then
+      t.paid = t.paid + x
+    elseif kind == "dep" or kind == "mdep" then
+      t.cin = t.cin + x
+    elseif kind == "pay" or kind == "mpay" then
+      t.cout = t.cout + x
+    end
+  end
+  if kind == "late" then hs.late = hs.late + x end
+  if (kind == "spin" and y or kind == "late" and x or 0) > hs.best then
+    hs.best, hs.bestCost, hs.bestWho, hs.bestGame = kind == "spin" and y or x, kind == "spin" and x or nil, name, nil
+  end
+  p.last = time()
+end
+
+-- A spin settled at our house (House.lua resolve): its game.
+ns.On("HOUSE_SPIN", function(name, res, cost, win)
+  local H = ns.db and ns.db.house
+  if not H or H.practice or type(H.stats) ~= "table" or not H.stats.games or not res then return end
+  local hs = H.stats
+  local id = res.game or "?"
+  local g = hs.games[id]
+  if not g then g = { n = 0, wager = 0, paid = 0, best = 0 } hs.games[id] = g end
+  g.n, g.wager, g.paid = g.n + 1, g.wager + (cost or 0), g.paid + (win or 0)
+  if (win or 0) > g.best then g.best, g.bestCost = win, cost end
+  if hs.best == win and hs.bestWho == name and not hs.bestGame then hs.bestGame = id end
+end)
+ns.On("LOGIN", function() if ns.db and ns.db.house then ns.HouseStats() end end)
+
+-- Totals over a stretch of days (0 = today only).
+function ns.HouseStatDays(hs, back)
+  local t = blank()
+  local from = day(time() - (back or 0) * 86400)
+  for k, d in pairs(hs.days or {}) do
+    if k >= from then for _, f in ipairs({ "n", "wager", "paid", "cin", "cout" }) do t[f] = t[f] + d[f] end end
+  end
+  return t
+end
+
 -- The record just before this one at the same table (for the seed chain check).
 -- Only the nearest earlier spin there counts, and only if it is spin n - 1 of the same
 -- sitting: a new sitting starts again at spin 1 with a fresh seed chain, so spin 5 of

@@ -320,7 +320,7 @@ function L:Build()
   end
 
   -- pages
-  for _, name in ipairs({ "games", "table", "house", "history", "stats", "net", "debts", "settings", "trust" }) do
+  for _, name in ipairs({ "games", "table", "house", "history", "stats", "hstats", "net", "debts", "settings", "trust" }) do
     local page = CreateFrame("Frame", nil, f)
     page:SetPoint("TOPLEFT", SIDE + 2, -(TOP + 8))
     page:SetSize(PW, PH)
@@ -339,6 +339,7 @@ function L:Build()
   self:BuildHouse(self.pages.house)
   self:BuildHistory(self.pages.history)
   self:BuildStats(self.pages.stats)
+  self:BuildHouseStats(self.pages.hstats)
   self:BuildNet(self.pages.net)
   self:BuildDebts(self.pages.debts)
   self:BuildSettings(self.pages.settings)
@@ -362,7 +363,7 @@ end
 function L:PaintNav()
   for _, b in ipairs(self.nav) do
     local n = b.def
-    local on = (n.cat and self.current == "games" and self.cat == n.cat) or (n.page and self.current == n.page)
+    local on = (n.cat and self.current == "games" and self.cat == n.cat) or (n.page and (self.current == n.page or (n.page == "stats" and self.current == "hstats")))
     on = on and true or false
     b.sel:SetShown(on)
     b.bar:SetShown(on)
@@ -397,6 +398,7 @@ function L:Refresh()
   elseif p == "house" then self:RefreshHouse()
   elseif p == "history" then self:RefreshHistory()
   elseif p == "stats" then self:RefreshStats()
+  elseif p == "hstats" then self:RefreshHouseStats()
   elseif p == "net" then self:RefreshNet()
   elseif p == "debts" then self:RefreshDebts()
   elseif p == "settings" then self:RefreshSettings()
@@ -1514,8 +1516,11 @@ function L:BuildStats(p)
     b:SetPoint("TOPRIGHT", x, -14)
     return b
   end
-  self.statPractice = sideButton("practice", "PRACTICE", -16)
-  self.statReal = sideButton("real", "REAL GOLD", -118)
+  self.statPractice = sideButton("practice", "PRACTICE", -118)
+  self.statReal = sideButton("real", "REAL GOLD", -220)
+  -- your house's totals: the same page, its own tab (BuildHouseStats)
+  self.statHouse = skinButton(p, "MY HOUSE", 96, 22, function() FX.Sound("click") L:Show("hstats", true) end)
+  self.statHouse:SetPoint("TOPRIGHT", -16, -14)
   -- the five headline tiles
   self.statTiles = {}
   local tileW = floor((PW - 32 - 4 * 8) / 5)
@@ -1667,6 +1672,218 @@ StaticPopupDialogs["GALLYWIX_RESET_STATS"] = {
   button1 = "Reset",
   button2 = "Cancel",
   OnAccept = function() ns.ResetStats() L:RefreshStats() end,
+  timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
+}
+
+---------------------------------------------------------------------------
+-- House stats: your house's books. What players brought in and took out, what the
+-- games won or lost for you, by game and by player. From the house's own ledger.
+---------------------------------------------------------------------------
+
+local HS_COLS = { 0, 170, 225, 320, 415, 510, 590 }
+local HS_HEAD = {
+  game = { "GAME", "SPINS", "WAGERED", "PAID OUT", "HOUSE NET", "RETURN", "BIGGEST WIN" },
+  player = { "PLAYER", "SPINS", "WAGERED", "HOUSE NET", "CASHED IN", "CASHED OUT", "LAST SEEN" },
+}
+
+function L:BuildHouseStats(p)
+  local h = text(p, MORPH, 20, "")
+  h:SetPoint("TOPLEFT", 16, -12)
+  h:SetText("|cfff2c14eHouse stats|r")
+  local sub = text(p, FRIZ, 11, "")
+  sub:SetPoint("BOTTOMLEFT", h, "BOTTOMRIGHT", 12, 2)
+  sub:SetText("|cff9a927eYour house's books, from its signed ledger|r")
+  -- the same three tabs as Your stats: one place for every total, player and house
+  local function sideButton(key, label, x)
+    local b = skinButton(p, label, 96, 22, function() L.statSide = key L.statPage = 1 FX.Sound("click") L:Show("stats", true) end)
+    b:SetPoint("TOPRIGHT", x, -14)
+    return b
+  end
+  self.hsReal = sideButton("real", "REAL GOLD", -220)
+  self.hsPractice = sideButton("practice", "PRACTICE", -118)
+  self.hsHouse = skinButton(p, "MY HOUSE", 96, 22, function() end)
+  self.hsHouse:SetPoint("TOPRIGHT", -16, -14)
+  self.hsHouse:SetLit(true)
+  local function viewButton(key, label, x)
+    local b = skinButton(p, label, 84, 18, function() L.hsView = key L.hsPage = 1 FX.Sound("click") L:RefreshHouseStats() end)
+    b:SetPoint("TOPRIGHT", x, -150)
+    return b
+  end
+  self.hsByPlayer = viewButton("player", "BY PLAYER", -16)
+  self.hsByGame = viewButton("game", "BY GAME", -106)
+  self.hsTiles = {}
+  local tileW = floor((PW - 32 - 4 * 8) / 5)
+  local tips = {
+    "Spins settled at your house.",
+    "Gold players deposited with you: agreed trades, collected mail, and deposits you booked by hand.",
+    "Gold you paid out to players: agreed trades, mail, and payouts you booked by hand.",
+    "What the games won or lost for you: every bet placed at your house, less every win paid on it. This is your profit as the house.",
+    "How much of every gold wagered went back to players as wins. The games are built to return about 96% over a long run.",
+  }
+  for i, label in ipairs({ "SPINS HOSTED", "CASHED IN", "CASHED OUT", "HOUSE NET", "PAID BACK" }) do
+    local t = CreateFrame("Frame", nil, p)
+    t:SetSize(tileW, 50)
+    t:SetPoint("TOPLEFT", 16 + (i - 1) * (tileW + 8), -48)
+    t.bg = box(t, "BACKGROUND", "ui_round", 9)
+    t.bg:SetColor(1, 1, 1, 0.05)
+    t.cap = text(t, BOLD, 8, "")
+    t.cap:SetPoint("TOPLEFT", 10, -8)
+    t.cap:SetText("|cff7d7666" .. label .. "|r")
+    t.value = text(t, SEMI, 15, "")
+    t.value:SetPoint("BOTTOMLEFT", 10, 8)
+    t:EnableMouse(true)
+    t:SetScript("OnEnter", function()
+      GameTooltip:SetOwner(t, "ANCHOR_BOTTOM")
+      GameTooltip:AddLine(label, 1, 0.82, 0)
+      GameTooltip:AddLine(tips[i], 0.85, 0.85, 0.85, true)
+      GameTooltip:Show()
+    end)
+    t:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    self.hsTiles[i] = t
+  end
+  self.hsLine = text(p, FRIZ, 10, "")
+  self.hsLine:SetPoint("TOPLEFT", 20, -106)
+  self.hsLine:SetWidth(PW - 40)
+  self.hsLine:SetJustifyH("LEFT")
+  self.hsLine:SetSpacing(3)
+  self.hsHeads = {}
+  for c = 1, #HS_COLS do
+    local hd = text(p, BOLD, 9, "")
+    hd:SetPoint("TOPLEFT", 20 + HS_COLS[c], -172)
+    self.hsHeads[c] = hd
+  end
+  self.hsRows = {}
+  for i = 1, 11 do
+    local r = CreateFrame("Frame", nil, p)
+    r:SetSize(PW - 32, 20)
+    r:SetPoint("TOPLEFT", 16, -186 - (i - 1) * 22)
+    r.bg = box(r, "BACKGROUND", "ui_round", 6)
+    r.bg:SetColor(1, 1, 1, i % 2 == 0 and 0.03 or 0.05)
+    r.cells = {}
+    for c = 1, #HS_COLS do
+      local t = text(r, FRIZ, 10, "")
+      t:SetPoint("LEFT", 4 + HS_COLS[c], 0)
+      t:SetWidth((HS_COLS[c + 1] or (PW - 32)) - HS_COLS[c] - 8)
+      t:SetJustifyH("LEFT")
+      if t.SetWordWrap then t:SetWordWrap(false) end
+      r.cells[c] = t
+    end
+    self.hsRows[i] = r
+  end
+  self.hsEmpty = text(p, FRIZ, 11, "")
+  self.hsEmpty:SetPoint("TOPLEFT", 24, -194)
+  self.hsNote = text(p, FRIZ, 9, "")
+  self.hsNote:SetPoint("BOTTOMLEFT", 16, 38)
+  self.hsNote:SetWidth(PW - 200)
+  self.hsNote:SetJustifyH("LEFT")
+  self.hsNewer = skinButton(p, "PREV", 70, 20, function() L.hsPage = max(1, (L.hsPage or 1) - 1) L:RefreshHouseStats() end)
+  self.hsNewer:SetPoint("BOTTOMRIGHT", -94, 10)
+  self.hsOlder = skinButton(p, "NEXT", 70, 20, function() L.hsPage = (L.hsPage or 1) + 1 L:RefreshHouseStats() end)
+  self.hsOlder:SetPoint("BOTTOMRIGHT", -16, 10)
+  self.hsPageText = text(p, FRIZ, 10, "OUTLINE")
+  self.hsPageText:SetPoint("BOTTOMLEFT", 16, 14)
+  local reset = skinButton(p, "RESET", 70, 20, function() StaticPopup_Show("GALLYWIX_RESET_HOUSE_STATS") end, { 0.45, 0.15, 0.12 })
+  reset:SetPoint("BOTTOMRIGHT", -172, 10)
+  reset:SetScript("OnEnter", function(bt)
+    GameTooltip:SetOwner(bt, "ANCHOR_TOP")
+    GameTooltip:AddLine("Reset house stats", 1, 0.82, 0)
+    GameTooltip:AddLine("Starts these totals at zero. Your ledgers, balances and players' accounts are not touched.", 0.85, 0.85, 0.85, true)
+    GameTooltip:Show()
+  end)
+  reset:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  self.hsReset = reset
+  ns.On("HOUSE_SPIN", function() if L.current == "hstats" and L.frame:IsShown() then L:RefreshHouseStats() end end)
+end
+
+function L:RefreshHouseStats()
+  if not self.hsTiles then return end
+  local H = house()
+  local hs = ns.HouseStats(H)
+  local view = self.hsView or "game"
+  self.hsView = view
+  self.hsByGame:SetLit(view == "game")
+  self.hsByPlayer:SetLit(view == "player")
+  local net = hs.wager - hs.paid
+  local vals = { BreakUpLargeNumbers and BreakUpLargeNumbers(hs.n) or tostring(hs.n), money(hs.cin), money(hs.cout), signed(net), pct(hs.paid, hs.wager) }
+  for i, tile in ipairs(self.hsTiles) do tile.value:SetText("|cffffffff" .. vals[i] .. "|r") end
+  -- the summary (totals only: what's happening now is on My house)
+  local owed = ns.HouseOwed(H)
+  local served = 0
+  for _ in pairs(hs.players) do served = served + 1 end
+  local today, week = ns.HouseStatDays(hs, 0), ns.HouseStatDays(hs, 6)
+  local lines = {}
+  lines[1] = ("House net today %s over %d spins, last 7 days %s over %d spins.  %d players served.  |cff7d7666Since %s.|r"):format(
+    signed(today.wager - today.paid), today.n, signed(week.wager - week.paid), week.n, served, date("%Y-%m-%d", hs.since or 0))
+  local l2 = {}
+  if hs.best > 0 then
+    local meta = hs.bestGame and ns.GAMES[hs.bestGame]
+    l2[#l2 + 1] = ("Biggest win paid |cffffd34a%s|r to %s%s%s."):format(money(hs.best), ns.ShortName(hs.bestWho or "?"),
+      meta and (" on " .. meta.name) or "", hs.bestCost and hs.bestCost > 0 and (" (%sx)"):format(ns.FmtX(hs.best / hs.bestCost)) or "")
+  end
+  -- every booked gold: what came in, less what went out, less what the games won = what players hold
+  local gap = hs.cin - hs.cout - net - owed
+  if gap == 0 then
+    l2[#l2 + 1] = ("|cff40e040Books balance:|r cashed in, less cashed out, less house net = the %s players hold with you."):format(money(owed))
+  else
+    l2[#l2 + 1] = ("|cffffb040Books differ by %s|r from what players hold (gifts, overpaid trades, or balances from before these stats)."):format(money(math.abs(gap)))
+  end
+  lines[2] = table.concat(l2, "\n")
+  self.hsLine:SetText(table.concat(lines, "\n"))
+  -- the table
+  for c, hd in ipairs(self.hsHeads) do hd:SetText("|cff7d7666" .. HS_HEAD[view][c] .. "|r") end
+  local list = {}
+  if view == "game" then
+    for id, g in pairs(hs.games) do list[#list + 1] = { key = id, g = g } end
+  else
+    for name, g in pairs(hs.players) do list[#list + 1] = { key = name, g = g } end
+  end
+  table.sort(list, function(a, b)
+    local na, nb = a.g.wager, b.g.wager
+    if view == "player" then na, nb = a.g.n + a.g.cin, b.g.n + b.g.cin end
+    if na ~= nb then return na > nb end
+    return a.key < b.key
+  end)
+  local rows = #self.hsRows
+  local pages = max(1, math.ceil(#list / rows))
+  self.hsPage = min(max(1, self.hsPage or 1), pages)
+  local first = (self.hsPage - 1) * rows
+  for i, r in ipairs(self.hsRows) do
+    local e = list[first + i]
+    if e then
+      local g, cells = e.g
+      if view == "game" then
+        local meta = ns.GAMES[e.key]
+        cells = { "|cffffffff" .. (meta and meta.name or tostring(e.key)) .. "|r", tostring(g.n), money(g.wager), money(g.paid), signed(g.wager - g.paid),
+          pct(g.paid, g.wager), g.best > 0 and (money(g.best) .. (g.bestCost and g.bestCost > 0 and ("  |cff9a927e%sx|r"):format(ns.FmtX(g.best / g.bestCost)) or "")) or "-" }
+      else
+        cells = { "|cffffffff" .. ns.ShortName(e.key) .. "|r", tostring(g.n), money(g.wager),
+          signed(g.wager - g.paid), money(g.cin), money(g.cout), g.last and date("%Y-%m-%d", g.last) or "-" }
+      end
+      for c, v in ipairs(cells) do r.cells[c]:SetText(v) end
+      r:Show()
+    else
+      r:Hide()
+    end
+  end
+  self.hsEmpty:SetShown(#list == 0)
+  self.hsEmpty:SetText(view == "game" and "|cffaaaaaaNo spins at your house yet. Open it on My house and players can sit down.|r"
+    or "|cffaaaaaaNo players at your house yet.|r")
+  local note = "HOUSE NET is your profit as the house: bets taken less wins paid (green = you're up). Only booked money counts: agreed trades,"
+    .. " collected mail and what you book by hand. Practice tables aren't counted."
+  if (hs.unsplit or 0) > 0 then note = note .. (" %d spins from before these stats aren't split by game."):format(hs.unsplit) end
+  self.hsNote:SetText("|cff7d7666" .. note .. "|r")
+  self.hsPageText:SetText(#list > rows and ("Page %d / %d  |cffaaaaaa(%d %s)|r"):format(self.hsPage, pages, #list, view == "game" and "games" or "players") or "")
+  self.hsNewer:SetShown(#list > rows)
+  self.hsOlder:SetShown(#list > rows)
+  self.hsNewer:SetEnabled(self.hsPage > 1)
+  self.hsOlder:SetEnabled(self.hsPage < pages)
+end
+
+StaticPopupDialogs["GALLYWIX_RESET_HOUSE_STATS"] = {
+  text = "Reset your house stats to zero?\n\nYour ledgers, players' balances and accounts are kept.",
+  button1 = "Reset",
+  button2 = "Cancel",
+  OnAccept = function() ns.ResetHouseStats() L:RefreshHouseStats() end,
   timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
 }
 

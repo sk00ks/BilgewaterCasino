@@ -1573,7 +1573,7 @@ SlashCmdList.GALLYWIXKETTLES = function(input)
   elseif cmd == "bug" or cmd == "report" then
     ns.ShowBugReport(rest)
   elseif cmd == "stats" then
-    ns.Fire("TOGGLE_MENU", "stats", true)
+    ns.Fire("TOGGLE_MENU", rest:lower():match("^house") and "hstats" or "stats", true)
   elseif cmd == "safe" or cmd == "trust" then
     ns.Fire("TOGGLE_MENU", "trust", true)
   elseif cmd == "verify" or cmd == "check" then
@@ -1588,7 +1588,7 @@ SlashCmdList.GALLYWIXKETTLES = function(input)
   else
     ns.Print("/gallywix - the machine  |  /gallywix menu - games, tables, your house, history and settings")
     ns.Print("/gallywix play <name> - sit at someone's house  |  /gallywix practice [house gold] - pretend gold  |  /gallywix leave")
-    ns.Print("/gallywix house open|close - run your own house  |  /gallywix payout <name> [copper]  |  /gallywix voices on/off  |  /gallywix log  |  /gallywix verify [n] - re-check a spin  |  /gallywix stats  |  /gallywix safe")
+    ns.Print("/gallywix house open|close - run your own house  |  /gallywix payout <name> [copper]  |  /gallywix voices on/off  |  /gallywix log  |  /gallywix verify [n] - re-check a spin  |  /gallywix stats [house]  |  /gallywix safe")
     ns.Print("/gallywix bug [what happened] - a report to copy for the house owner  |  /gallywix version")
   end
 end

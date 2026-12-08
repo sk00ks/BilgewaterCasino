@@ -64,6 +64,7 @@ function F.LedgerAppend(t, kind, ref, a, b)
   local L = t.ledger
   L[#L + 1] = { c = t.lc, kind = kind, ref = ref, a = a, b = b, h = t.lh, t = time() }
   while #L > 300 do table.remove(L, 1) end
+  if ns.OnLedgerEntry then ns.OnLedgerEntry(t, kind, tonumber(a) or 0, tonumber(b) or 0) end -- house stats (Verify.lua)
   return t.lh, t.lc
 end
 

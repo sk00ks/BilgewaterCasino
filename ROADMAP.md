@@ -787,3 +787,25 @@ Harness-tested only: not yet seen in game.
   logs off, player relogs: no error lines in 10 minutes, one note, everything kept; your own
   typed whisper's error still shows; host logs back in and the player is re-seated with the same
   balance. The harness now runs chat filters (`c.chat` holds the system lines actually shown).
+## 2026-12-08: house stats, one Stats page for every total
+
+The owner asked for the house's own stats (gold cashed in, cashed out, won or lost as the house)
+and for the stats to live in one historical place. Display only: no change to game math,
+protocol or fingerprint, so it works at any v0.18.7 table. Harness-tested only.
+
+- **Stats page tabs**: REAL GOLD, PRACTICE and **MY HOUSE**. Stats holds totals over time only;
+  what's happening now (balances, who's seated, debts) stays on My table, My house and the debt
+  board. `/gallywix stats house` opens the house tab.
+- **House totals** (Verify.lua `ns.HouseStats`, kept in `db.house.stats`, so per character):
+  counted from the house's own ledger as each entry is written (Fair.lua `F.LedgerAppend` calls
+  `ns.OnLedgerEntry`), so they follow the signed books: deposits and payouts count only once
+  booked (agreed trades, collected mail, `house received/paid`). Practice tables never count.
+  Survives accounts being tidied. The first time, it starts from the open accounts' totals
+  (those spins aren't split by game).
+- Tiles: SPINS HOSTED, CASHED IN, CASHED OUT, HOUSE NET (bets taken less wins paid), PAID BACK
+  (actual return). Lines: house net today and last 7 days (35 days of daily totals kept),
+  players served, biggest win paid (who, game, x), and a books check: cashed in - cashed out -
+  house net should equal what players hold; a gap is shown in amber with the likely reasons.
+- Table BY GAME (spins, wagered, paid out, house net, return, biggest win) or BY PLAYER (spins,
+  wagered, house net, cashed in, cashed out, last seen). RESET zeroes the totals only.
+- Tests: `tools/test_housestats.lua` (new).
