@@ -3744,16 +3744,17 @@ end
 local helper
 local function showTradeHelper(role, partner)
   if not helper then
+    -- a note only: Blizzard's own Trade button accepts (an ACCEPT button here did the same
+    -- thing and confused people, owner 2026-12-08)
     helper = CreateFrame("Frame", nil, TradeFrame)
-    helper:SetSize(220, 100)
+    ns.TradeHelper = helper
+    helper:SetSize(220, 76)
     helper:SetPoint("TOPLEFT", TradeFrame, "TOPRIGHT", 4, -20)
     local bg = tex(helper, "BACKGROUND", "panel")
     bg:SetAllPoints()
     helper.text = text(helper, FRIZ, 11, "OUTLINE")
     helper.text:SetPoint("TOP", 0, -16)
     helper.text:SetWidth(196)
-    helper.btn = skinButton(helper, "ACCEPT TRADE", 120, 26, function() AcceptTrade() end, { 0.15, 0.5, 0.15 })
-    helper.btn:SetPoint("BOTTOM", 0, 14)
   end
   local txt
   if role == "player" then
@@ -3761,8 +3762,8 @@ local function showTradeHelper(role, partner)
     local pd = s and ns.FreshAgreement(s.pendingDeposit)
     local pay = s and ns.IntentOf(partner, "pay")
     txt = pd and ("Depositing " .. ns.Money(pd.amount) .. "\n" .. (pd.acked and "|cff40ff40the house accepted|r" or "|cffffd040waiting for the house to accept|r"))
-      or pay and ("Cash-out of " .. ns.Money(pay.amount) .. "\nfrom the house. Check, then accept")
-      or "Not a table trade:\nit won't be counted"
+      or pay and ("Cash-out of " .. ns.Money(pay.amount) .. "\nfrom the house. Check it,\nthen press Trade.")
+      or "Not a table trade:\nit won't be counted.\nTo deposit, press DEPOSIT first."
   else
     local pp = ns.db.house.pendingPayout
     local a = ns.db.house.accounts[partner]
@@ -3770,7 +3771,7 @@ local function showTradeHelper(role, partner)
     pp = ns.FreshAgreement(pp)
     txt = (pp and pp.name == partner) and ("Paying out " .. ns.Money(pp.amount) .. " to " .. ns.ShortName(partner) .. "\n"
         .. (pp.acked and "|cff40ff40they accepted|r" or "|cffffd040waiting for them to accept|r"))
-      or dep and (ns.ShortName(partner) .. " is depositing " .. ns.Money(dep.amount) .. ".\nBalance now " .. ns.Money(a and a.balance or 0) .. ". Check, then accept.")
+      or dep and (ns.ShortName(partner) .. " is depositing " .. ns.Money(dep.amount) .. ".\nTheir balance after: " .. ns.Money((a and a.balance or 0) + dep.amount) .. ".\nCheck it, then press Trade.")
       or ("Not a table trade:\nit won't be counted")
   end
   helper.text:SetText(txt)

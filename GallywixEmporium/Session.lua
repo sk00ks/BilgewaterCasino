@@ -1191,6 +1191,28 @@ local function onTradeShow()
   ns.Fire("TRADE_SHOW", (pp or (acct and not seat)) and "house" or "player", partner)
 end
 
+-- A trade window closed without completing. A DEPOSIT or PAY OUT offer covers one trade
+-- window: once that window is cancelled the offer is gone, on both clients, so a later
+-- ordinary trade between the same two players can't be booked on the strength of it
+-- (owner, 2026-12-08: gold counts only when both addons agreed on that exact trade).
+-- Mail offers (mdep/mpay) are left alone.
+local function dropAgreements(partner)
+  local s, H = S(), ns.db.house
+  local seat = s and not s.practice and s.partner == partner and s or nil
+  local pd = seat and fresh(seat.pendingDeposit)
+  local pp = fresh(H.pendingPayout)
+  if pp and pp.name ~= partner then pp = nil end
+  if seat then seat.pendingDeposit = nil end
+  if H.pendingPayout and H.pendingPayout.name == partner then H.pendingPayout = nil end
+  local i = ns.tradeIntent[partner]
+  if i then i.dep, i.pay = nil, nil end
+  if pd or pp then
+    ns.Print("Trade with %s cancelled, so the %s of %s is called off. Press %s again to retry.", ns.ShortName(partner),
+      pd and "deposit" or "payout", ns.Money(pd and pd.amount or pp.amount), pd and "DEPOSIT" or "PAY OUT")
+    ns.Fire(pd and "SESSION_CHANGED" or "HOUSE_CHANGED")
+  end
+end
+
 -- Say plainly that a trade wasn't booked, and why.
 local function notBooked(t, why, hint)
   ns.Log("Trade with %s NOT booked at any table (%s): you gave %s, got %s.", t.partner, why,
@@ -1468,8 +1490,15 @@ frame:SetScript("OnEvent", function(_, event, a1, a2, a3, a4)
     if msg == ERR_TRADE_COMPLETE then onTradeComplete() end
   elseif event == "TRADE_CLOSED" then
     ns.Fire("TRADE_CLOSED")
-    -- The "trade complete" message can arrive just after the window closes.
-    C_Timer.After(2, function() if ns.trade then ns.trade = nil end end)
+    -- The "trade complete" message can arrive just after the window closes. If it still
+    -- hasn't by then, the trade was cancelled and its offers die with it.
+    local t = ns.trade
+    C_Timer.After(2, function()
+      if t and ns.trade == t then
+        ns.trade = nil
+        dropAgreements(t.partner)
+      end
+    end)
   elseif event == "PLAYER_MONEY" then
     ns.Fire("MONEY_CHANGED")
   elseif event == "PLAYER_LOGOUT" then
