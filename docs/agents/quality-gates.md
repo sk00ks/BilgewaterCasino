@@ -18,6 +18,7 @@ Setup, once per clone: `cd tools && npm install` (downloads fengari; ask the own
 |---|---|---|---|
 | 1 | .toc valid | `node check_toc.js` | `TOC PASSED`: every listed file exists, every `.lua` is listed, Interface/Version/SavedVariables lines well formed, every file takes the addon namespace |
 | 2 | Lua syntax | `node run.js check_syntax.lua \| grep -v "^ok "` | prints nothing. `check_toc.js` warns about files `check_syntax.lua` doesn't cover yet (#2) |
+| 2b | Lua 5.1 limits | `node check_limits.js` | `LIMITS PASSED`: no function over Lua 5.1's 60 upvalues (Fengari allows 255, so the harness can't see it; the game refuses to load the file) |
 | 3 | Tests | `node run.js test_<name>.lua > out.txt 2>&1; grep -E "LUA ERROR\|PASSED" out.txt` | a `PASSED` line, no `LUA ERROR` (`test_fair.lua`: no `LUA ERROR`) |
 | 4 | Polish audit | `node audit_polish.js` | no failures for touched games (any game, UI, skin, voice, media or Models change) |
 | 5 | No stray debug output | `grep -nE "(^\|[^.:A-Za-z_])print\(" ../GallywixEmporium/*.lua ../GallywixEmporium/Libs/*.lua` | prints nothing; chat goes through `ns.Print` |
@@ -25,7 +26,8 @@ Setup, once per clone: `cd tools && npm install` (downloads fengari; ask the own
 
 Which tests for check 3: the quick test of each touched game (`test_<game>_quick.lua`); for
 money files (Session, House, Board, Mail, Dispute, TradeWatch, Pit, Net, Community, Verify)
-also `test_moneyflow`, `test_cashout`, `test_session`, `test_ledger`, `test_dispute`;
+also `test_moneyflow`, `test_cashout`, `test_session`, `test_ledger`, `test_dispute`,
+`test_wire` (addon-message input checks);
 `test_version_quick.lua` when Core.lua, the .toc or any engine changed. The full suite (45+ min)
 only when asked or for engine-wide changes, in the foreground.
 
@@ -63,7 +65,7 @@ table; anything else in game needs the owner's OK.
 Closes #N
 
 ## Preflight
-1. .toc: ...           2. Lua syntax: ...      3. Tests: <suites> ...
+1. .toc: ...           2. Lua syntax: ...      2b. Lua 5.1 limits: ...      3. Tests: <suites> ...
 4. Polish audit: ...    5. Debug output: ...    6. Personal data: ...
 7. Globals: ...         8. SavedVariables: ...  9. Version/protocol: ...
 10. ROADMAP.md: ...     11. Packaging: N/A (no .pkgmeta)

@@ -44,6 +44,7 @@
 --   P->* PING                    any houses open? (guild / group only)
 --   H->P HOST|free|max|games     a house answering PING
 local ADDON, ns = ...
+local tonumber = ns.WireNumber -- strict: no "nan", "inf", hex or exponents off the wire (Core.lua)
 local F = ns.Fair
 local sha256 = ns.sha256
 local floor = math.floor
@@ -1062,7 +1063,11 @@ end
 
 local function onAddonMessage(prefix, text, channel, sender)
   if prefix ~= ns.PREFIX then return end
+  -- Anyone can send anything: a string within the client's own limit, from a named sender
+  -- (security audit, 2026-12-08). Gallywix Net reassembles its long records itself (Net.lua NX).
+  if type(text) ~= "string" or #text > ns.MAX_WIRE or type(sender) ~= "string" or sender == "" then return end
   sender = ns.FullName(sender)
+  if not sender then return end
   if sender == ns.Me() and channel ~= "WHISPER" then return end -- our own PING echoed back
   local args = split(text)
   local cmd = args[1]
@@ -1108,6 +1113,8 @@ local function onAddonMessage(prefix, text, channel, sender)
   end
   local h = playerHandlers[cmd]
   if not h then return end
+  -- a house only ever whispers its players: anything for a seat over guild or group is refused
+  if channel and channel ~= "WHISPER" then return end
   if cmd == "HOST" then return h(nil, args[2], args[3], args[4], args[5], args[6], sender) end
   local s = S()
   if s and s.partner == sender then s.hostOffline = nil end

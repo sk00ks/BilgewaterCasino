@@ -22,6 +22,7 @@
 -- directory only: its online members become peers. Leaders are prompted to make the
 -- next one when it fills; invites go out as clickable links.
 local ADDON, ns = ...
+local tonumber = ns.WireNumber -- strict: no "nan", "inf", hex or exponents off the wire (Core.lua)
 local F, N = ns.Fair, ns.Net
 local C = {}
 ns.Community = C

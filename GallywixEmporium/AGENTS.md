@@ -39,6 +39,15 @@ fairness and networking. `Media/` holds art and sound made by `tools/make_*.js`.
 - **Forever names.** The client gives no realm: names are "First Surname" and whispers must not
   get a trailing "-". Use `ns.WhisperTarget` / `ns.ShortName`.
 - **Chat output** goes through `ns.Print`, never bare `print()`.
+- **Addon messages are untrusted input.** The server stamps the sender, nothing else. Every
+  `CHAT_MSG_ADDON` handler checks the prefix, that the text is a string of at most `ns.MAX_WIRE`
+  bytes, the channel (whisper only, except the PING/NP discovery pings) and that the sender is
+  the seat, account or asked-for peer it should be. Files that read messages start with
+  `local tonumber = ns.WireNumber` (plain decimals only: no nan, inf, hex or exponents). Never
+  `loadstring`/`RunScript` received text. No outcome may rest on `/roll` chat lines or on one
+  client's `math.random`: use the commit-reveal in Fair.lua.
+- **SavedVariables are not proof.** A saved balance or ledger is this client's claim only; money
+  decisions rest on the other side's signed statement or a both-agreed trade.
 - No localization: there is no `Locales/` folder and text is English only. If one is added, give
   it its own AGENTS.md.
 

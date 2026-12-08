@@ -12,6 +12,7 @@
 -- The house checks every spin against these numbers itself; what the player's
 -- client believes doesn't matter.
 local ADDON, ns = ...
+local tonumber = ns.WireNumber -- strict: no "nan", "inf", hex or exponents off the wire (Core.lua)
 local F = ns.Fair
 local sha256 = ns.sha256
 local floor, min, max = math.floor, math.min, math.max
@@ -588,6 +589,8 @@ end
 function HH.CASH(H, name, amount, mode, id)
   local a = account(H, name)
   if not a then return end
+  -- no amount means "all of it"; an amount that isn't a plain number is junk, not "all"
+  if (amount and amount ~= "" and not tonumber(amount)) or (id and id ~= "" and not tonumber(id)) then return end
   id = tonumber(id)
   amount = tonumber(amount)
   local cr = a.cashRequest
