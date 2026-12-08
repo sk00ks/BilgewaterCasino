@@ -1061,6 +1061,18 @@ end
 -- Routing
 ---------------------------------------------------------------------------
 
+-- Who counts as a table partner for the message gate (Core.lua): our host, whoever we
+-- asked to seat us, and everyone with an account (or a kept proof) at our house.
+table.insert(ns.PartnerChecks, function(name)
+  local d = ns.db
+  if not d then return false end
+  local s = d.session
+  if s and s.partner == name then return true end
+  if ns.inviteTo and ns.SameName(ns.inviteTo, name) then return true end
+  local H = d.house
+  return H ~= nil and ((H.accounts and H.accounts[name] ~= nil) or (H.proofs and H.proofs[name] ~= nil))
+end)
+
 local function onAddonMessage(prefix, text, channel, sender)
   if prefix ~= ns.PREFIX then return end
   -- Anyone can send anything: a string within the client's own limit, from a named sender
@@ -1815,7 +1827,8 @@ frame:SetScript("OnEvent", function(_, event, a1, a2, a3, a4)
     C_Timer.After(ns.SYNC_EVERY, ns.SyncTick)
     ns.Fire("LOGIN")
   elseif event == "CHAT_MSG_ADDON" then
-    onAddonMessage(a1, a2, a3, a4)
+    -- the per-sender gate (Core.lua ns.Admit) may hold it for a moment, never drops a partner's
+    if a1 == ns.PREFIX and ns.Admit(a1, a2, a3, a4, onAddonMessage) then onAddonMessage(a1, a2, a3, a4) end
   elseif event == "TRADE_SHOW" then
     ns.SeeUnit("NPC")
     onTradeShow()
@@ -1863,6 +1876,9 @@ SLASH_GALLYWIXKETTLES3, SLASH_GALLYWIXKETTLES4 = "/kettle", "/kettles"
 SlashCmdList.GALLYWIXKETTLES = function(input)
   local cmd, rest = (input or ""):match("^%s*(%S*)%s*(.-)%s*$")
   cmd = cmd:lower()
+  if cmd == "rotate-key" or cmd == "rotatekey" then
+    return ns.Keys and ns.Keys.Command(rest)
+  end
   if cmd == "icons" then
     -- which symbols fall back from their first-choice icon on this client
     if not GetFileIDFromPath then return ns.Print("This client can't check icon files.") end
@@ -1967,5 +1983,6 @@ SlashCmdList.GALLYWIXKETTLES = function(input)
     ns.Print("/gallywix cashout [host] [copper] - ask for your gold back (seated or not)  |  /gallywix cashout cancel <host>  |  /gallywix debts  |  /gallywix dispute <name> - compare books  |  /gallywix flags [name] - mid-trade warnings")
     ns.Print("/gallywix house open|close  |  /gallywix house paid|received <name> <copper> [reason] - offer a correction they must accept  |  /gallywix payout <name> [copper]  |  /gallywix pit rake <0-3> - deathroll rake")
     ns.Print("/gallywix net  |  /gallywix chat <text>  |  /gallywix netchat on|off  |  /gallywix stats [house]  |  /gallywix verify [n] - re-check a spin  |  /gallywix log  |  /gallywix voices on|off  |  /gallywix bug [what happened]  |  /gallywix version")
+    ns.Print("/gallywix rotate-key - a new signing key, handed over by the old one  |  /gallywix rotate-key revoke - your key may have leaked")
   end
 end

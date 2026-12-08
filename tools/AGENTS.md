@@ -37,6 +37,12 @@ simulators, media generators, the polish audit, website export and packaging.
   `audit_polish.js`'s game list.
 - Tests that send many refused spins with the clock stopped must raise `HN.REJ_MAX`.
 - Quick tests wait for the trade fill delay after the house accepts a deposit.
+- The harness gives table partners an unlimited message-gate allowance (most suites play
+  hundreds of spins inside one `T.pump` with the clock stopped). `test_gate.lua` sets
+  `T.realGateLimits = true` before making clients and checks the real allowances with the
+  clock running; a suite that tests the gate itself must do the same.
+- `test_keys.lua` simulates a /reload as `PLAYER_LOGOUT` then `ns.Fair.HideKeys()` (what the
+  file round trip does to the key vault).
 
 ## Verification
 

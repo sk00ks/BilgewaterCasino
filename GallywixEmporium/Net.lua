@@ -276,6 +276,14 @@ local function budget()
   return verifies.n <= N.VERIFY_PER_MIN
 end
 
+N.Wire = function(r, hops) return wire(r, hops) end
+N.Budget = function() return budget() end
+-- Keep and pass on a record someone else checked (Keys.lua checks handovers itself).
+function N.Take(r, hops, sender, direct)
+  seenIds[r.id] = clock()
+  if accept(r, direct) then spread(r, hops, { [sender] = true }) end
+end
+
 local function park(r, hops, sender)
   local p = parked[r.origin]
   if not p then
@@ -339,7 +347,11 @@ function NH.NR(sender, hops, origin, kind, seq, exp, body, sig)
   r.id = recId(r)
   if seenIds[r.id] then N.stats.duplicates = N.stats.duplicates + 1 return end
   -- nothing from the future (it could never be replaced), nothing stale, nothing too long-lived
-  if exp < clock() or exp - seq > 30 * 86400 or seq > clock() + N.CLOCK_SKEW or origin == ns.Me() then return end
+  if exp < clock() or exp - seq > 30 * 86400 or seq > clock() + N.CLOCK_SKEW then return end
+  -- a key handover is checked against the old key it names, not the one we hold now
+  -- (we may have taken the new one already), and one about our own key is news to us: Keys.lua
+  if N.special and N.special(r, hops, sender) then return end
+  if origin == ns.Me() then return end
   local pk, direct = F.PinnedKey(origin)
   if not pk then
     -- we don't know this character's key yet: hold the record and ask
@@ -522,6 +534,7 @@ function N.Tidy()
   for name, r in pairs(rate) do if GetTime() - r.t0 > 120 then rate[name] = nil end end
   for name, r in pairs(pieceRate) do if GetTime() - r.t0 > 120 then pieceRate[name] = nil end end
   d.lastOnline = t
+  if ns.Gate then ns.Gate.Tidy() end
 end
 
 local lastAnnounce = 0

@@ -62,6 +62,8 @@ local lastCmd = {} -- name -> the last thing we heard from them ("GWKETTLE BAL",
 local offline = {} -- name -> GetTime() a bounce or "has gone offline" said so
 local sentAt = {}  -- name -> GetTime() we last pinged them
 local W = {}       -- partner -> live watch
+-- whoever we're trading with is a table partner for the message gate (Core.lua)
+table.insert(ns.PartnerChecks, function(name) return W[name] ~= nil end)
 TW.watches = W
 
 local function send(to, ...)
@@ -385,7 +387,11 @@ if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then C_ChatInfo.Register
 local frame = CreateFrame("Frame")
 for _, e in ipairs({ "CHAT_MSG_ADDON", "TRADE_ACCEPT_UPDATE", "TRADE_CLOSED", "TRADE_MONEY_CHANGED", "UI_INFO_MESSAGE" }) do frame:RegisterEvent(e) end
 frame:SetScript("OnEvent", function(_, event, a1, a2, a3, a4)
-  if event == "CHAT_MSG_ADDON" then return TW.OnMessage(a1, a2, a3, a4) end
+  if event == "CHAT_MSG_ADDON" then
+    -- our own prefix goes through the gate (Core.lua); on the others we only note who's online
+    if a1 == TW.PREFIX and not ns.Admit(a1, a2, a3, a4, TW.OnMessage) then return end
+    return TW.OnMessage(a1, a2, a3, a4)
+  end
   if event == "TRADE_ACCEPT_UPDATE" then
     for _, w in pairs(W) do
       snapshot(w)

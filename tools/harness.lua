@@ -1,7 +1,7 @@
 -- Multi-client WoW mock for the integration tests. dofile("harness.lua") returns T.
 local ROOT = "../GallywixEmporium/"
 local FILES = { "Libs/sha256.lua", "Libs/ed25519.lua", "Core.lua", "Fair.lua", "Engine.lua", "WolfEngine.lua", "WorgenEngine.lua", "FaireEngine.lua", "BassEngine.lua", "HeistEngine.lua", "CrewEngine.lua", "AnubisEngine.lua", "BoarEngine.lua", "FishEngine.lua", "WindsEngine.lua", "TreatsEngine.lua", "WantedEngine.lua", "BootyEngine.lua", "OnyxiaEngine.lua", "KodoEngine.lua", "AzsharaEngine.lua", "VaultEngine.lua", "RouletteEngine.lua", "KenoEngine.lua", "DiceEngine.lua", "BlackjackEngine.lua", "FirelandsEngine.lua", "SmokywoodEngine.lua", "LunarEngine.lua", "PlinkoEngine.lua", "ArenaEngine.lua", "PitEngine.lua", "FX.lua", "Voices.lua", "Models.lua",
-  "Session.lua", "House.lua", "Verify.lua", "Mail.lua", "Net.lua", "Board.lua", "Community.lua", "Sim.lua", "UI.lua", "WolfUI.lua", "WorgenUI.lua", "FaireUI.lua", "BassUI.lua", "HeistUI.lua", "CrewUI.lua", "AnubisUI.lua", "BoarUI.lua", "FishUI.lua", "WindsUI.lua", "TreatsUI.lua", "WantedUI.lua", "BootyUI.lua", "OnyxiaUI.lua", "KodoUI.lua", "AzsharaUI.lua", "VaultUI.lua", "RouletteUI.lua", "KenoUI.lua", "DiceUI.lua", "BlackjackUI.lua", "FirelandsUI.lua", "SmokywoodUI.lua", "LunarUI.lua", "PlinkoUI.lua", "ArenaUI.lua", "PitUI.lua", "Lobby.lua", "Report.lua", "Dispute.lua", "DisputeUI.lua", "TradeWatch.lua", "Pit.lua" }
+  "Session.lua", "House.lua", "Verify.lua", "Mail.lua", "Net.lua", "Board.lua", "Community.lua", "Keys.lua", "Sim.lua", "UI.lua", "WolfUI.lua", "WorgenUI.lua", "FaireUI.lua", "BassUI.lua", "HeistUI.lua", "CrewUI.lua", "AnubisUI.lua", "BoarUI.lua", "FishUI.lua", "WindsUI.lua", "TreatsUI.lua", "WantedUI.lua", "BootyUI.lua", "OnyxiaUI.lua", "KodoUI.lua", "AzsharaUI.lua", "VaultUI.lua", "RouletteUI.lua", "KenoUI.lua", "DiceUI.lua", "BlackjackUI.lua", "FirelandsUI.lua", "SmokywoodUI.lua", "LunarUI.lua", "PlinkoUI.lua", "ArenaUI.lua", "PitUI.lua", "Lobby.lua", "Report.lua", "Dispute.lua", "DisputeUI.lua", "TradeWatch.lua", "Pit.lua" }
 local T = { clients = {}, list = {}, sounds = {}, now = 0, timers = {} }
 
 -- Generic mock widget: any method call works and returns another mock.
@@ -310,6 +310,11 @@ function T.newClient(name, money)
       Verify = function(pk, m, sig) return #pk == 32 and sig == h("s1" .. pk .. m) .. h("s2" .. pk .. m) end,
     }, { __index = real })
   end
+  -- The message gate (Core.lua ns.Admit) refills table partners' allowance with time, but
+  -- most suites play hundreds of spins inside one pump with the clock stopped, which no
+  -- real table can do. They get an unlimited table allowance; test_gate.lua sets
+  -- T.realGateLimits and checks the real numbers with the clock running.
+  if not T.realGateLimits and c.ns.Gate then c.ns.Gate.TIERS.table = { rate = 40, burst = 1e9 } end
   c.fire = function(event, ...)
     for _, f in ipairs(c.frames) do
       if f.events[event] and f.scripts.OnEvent then f.scripts.OnEvent(f, event, ...) end

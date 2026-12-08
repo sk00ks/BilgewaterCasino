@@ -941,8 +941,9 @@ function C.AnnounceAlts()
   if not ns.db.altLink or not F.CanSign() then return end
   local E, me, list = ns.Ed25519, ns.Me(), {}
   for name, k in pairs(ns.db.keys or {}) do
-    if name ~= me and type(k) == "table" and type(k.seed) == "string" and #k.seed == 64 and F.ValidName(name) and #list < C.MAX_ALTS then
-      local key = E.KeyFromSeed(E.FromHex(k.seed))
+    local seed = type(k) == "table" and F.SeedFor(name)
+    if name ~= me and seed and F.ValidName(name) and #list < C.MAX_ALTS then
+      local key = E.KeyFromSeed(E.FromHex(seed))
       list[#list + 1] = table.concat({ name, E.ToHex(key.pk), E.ToHex(E.Sign(key, altText(me, name))) }, ":")
     end
   end
