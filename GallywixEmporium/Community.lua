@@ -26,7 +26,8 @@ ns.Community = C
 
 C.HERE_TTL, C.HERE_EVERY = 1200, 600   -- presence lasts 20 minutes, renewed every 10
 C.CHAT_GAP = 10                        -- slow mode: one line every 10 seconds per character
-C.CHAT_MAX = 160                       -- characters a line
+C.CHAT_MAX = 160                       -- characters a signed line (what every client accepts)
+C.CHAT_LONG = 480                      -- characters a message: longer ones go out as up to 3 lines
 C.CHAT_KEEP = 200                      -- lines kept
 C.CHAT_TTL = 1800                      -- a line is handed to latecomers for 30 minutes
 C.CLUB_CAP = 1000                      -- members a community can hold
@@ -135,21 +136,56 @@ end
 ---------------------------------------------------------------------------
 
 local lastSaid = -math.huge
+local pending = {}   -- the rest of a long message, one part every CHAT_GAP
 
--- Seconds until we may speak again (slow mode).
+-- Seconds until we may speak again (slow mode), counting parts still to go out.
 function C.ChatWait()
-  return math.max(0, math.ceil(C.CHAT_GAP - (GetTime() - lastSaid)))
+  local w = math.max(0, math.ceil(C.CHAT_GAP - (GetTime() - lastSaid)))
+  if #pending > 0 then w = w + #pending * (C.CHAT_GAP + 1) end
+  return w
 end
 
+-- Splits a message into parts of at most CHAT_MAX characters, at spaces where it can.
+function C.SplitChat(msg)
+  local parts = {}
+  while #msg > C.CHAT_MAX do
+    local cut = C.CHAT_MAX
+    local sp = msg:sub(1, C.CHAT_MAX + 1):match("^.*() ")
+    if sp and sp > C.CHAT_MAX / 2 then cut = sp - 1
+    else
+      -- no space: don't cut a UTF-8 letter in half
+      while cut > 1 and msg:byte(cut + 1) and msg:byte(cut + 1) >= 128 and msg:byte(cut + 1) < 192 do cut = cut - 1 end
+    end
+    parts[#parts + 1] = msg:sub(1, cut):gsub("%s+$", "")
+    msg = msg:sub(cut + 1):gsub("^%s+", "")
+  end
+  if msg ~= "" then parts[#parts + 1] = msg end
+  return parts
+end
+
+local function sendNext()
+  local part = table.remove(pending, 1)
+  if not part then return end
+  lastSaid = GetTime()
+  N.Publish("chat", part, C.CHAT_TTL)
+  -- one more second than slow mode, so the others' clocks never see two parts too close
+  if #pending > 0 then C_Timer.After(C.CHAT_GAP + 1, sendNext) end
+end
+
+-- A message up to CHAT_LONG characters. Each signed line still holds at most CHAT_MAX
+-- (what every v0.18.7 client accepts), so a long message goes out as parts, one per
+-- slow-mode gap. Returns ok, or false and why; the second value is the number of parts.
 function C.Say(msg)
-  msg = clean(msg, C.CHAT_MAX)
+  msg = clean(msg, C.CHAT_LONG)
   if msg == "" then return false, "nothing to say" end
   if not F.CanSign() then return false, "net chat needs your signing key (restart the game once after installing)" end
+  if #pending > 0 then return false, ("still sending your last message: wait %d s"):format(C.ChatWait()) end
   local wait = C.ChatWait()
   if wait > 0 then return false, ("slow mode: wait %d s"):format(wait) end
-  lastSaid = GetTime()
-  N.Publish("chat", msg, C.CHAT_TTL)
-  return true
+  pending = C.SplitChat(msg)
+  local n = #pending
+  sendNext()
+  return true, n
 end
 
 -- Slow mode holds for everyone: lines closer together than CHAT_GAP are dropped and not passed on.
@@ -170,7 +206,8 @@ N.kinds.chat = function(r)
   if d.chat[i] and d.chat[i].t == line.t and d.chat[i].from == line.from then return end
   table.insert(d.chat, i + 1, line)
   while #d.chat > C.CHAT_KEEP do table.remove(d.chat, 1) end
-  if not d.muted[r.origin] and ns.db.netChatPrint ~= false and r.origin ~= ns.Me() and DEFAULT_CHAT_FRAME then
+  -- our own lines too, so the chat window shows the whole conversation
+  if not d.muted[r.origin] and ns.db.netChatPrint ~= false and DEFAULT_CHAT_FRAME then
     DEFAULT_CHAT_FRAME:AddMessage(("|cffe0b75a[Gallywix Net]|r |cffffd100%s|r: %s"):format(ns.ShortName(r.origin), r.body))
   end
   ns.Fire("NET_CHAT", line)
@@ -1062,6 +1099,13 @@ SlashCmdList.GALLYWIXKETTLES = function(input)
     local ok, why = C.Say(rest)
     if not ok then ns.Print("Not sent: %s", why) end
     return
+  elseif cmd == "netchat" then
+    -- net chat lines in the normal chat window (the page always shows them)
+    local v = rest:lower()
+    if v == "on" or v == "off" then ns.db.netChatPrint = v == "on" end
+    if ns.Lobby and ns.Lobby.netShowChat then ns.Lobby.netShowChat:SetChecked(ns.db.netChatPrint ~= false) end
+    return ns.Print("Net chat in your chat window is %s. /gallywix netchat on|off (or the checkbox on the Gallywix Net page).",
+      ns.db.netChatPrint ~= false and "on" or "off")
   elseif cmd == "mute" then return C.Mute(rest, true)
   elseif cmd == "unmute" then return C.Mute(rest, false)
   elseif cmd == "invite" then return C.SetInvite(rest)

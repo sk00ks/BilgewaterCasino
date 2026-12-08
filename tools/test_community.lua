@@ -39,6 +39,18 @@ do
   end
   check(got == 5, ("all 5 others have the line (%d)"):format(got))
   check(P[4].out[#P[4].out]:find("anyone up for the Kettles", 1, true), "and see it in chat")
+  local mine = false
+  for _, m in ipairs(P[1].out) do if m:find("[Gallywix Net]", 1, true) and m:find("anyone up for the Kettles", 1, true) then mine = true end end
+  check(mine, "the sender sees their own line in the chat window too")
+  P[4].env.SlashCmdList.GALLYWIXKETTLES("netchat off")
+  local n4 = #P[4].out
+  P[3].ns.Net.Publish("chat", "quiet please", 1800)
+  run(1, true)
+  local shown = false
+  for i = n4 + 1, #P[4].out do if P[4].out[i]:find("quiet please", 1, true) then shown = true end end
+  check(not shown and C(P[4]).Chat()[#C(P[4]).Chat()].text == "quiet please", "/gallywix netchat off keeps net chat out of the chat window (the page still has it)")
+  P[4].env.SlashCmdList.GALLYWIXKETTLES("netchat on")
+  check(P[4].ns.db.netChatPrint == true, "and netchat on brings it back")
   local ok2, why = C(P[1]).Say("spam")
   check(not ok2 and why:find("slow mode"), "a second line within 10 s is held back (" .. tostring(why) .. ")")
   -- a modified client that ignores its own slow mode: the others drop the fast line
@@ -53,6 +65,39 @@ do
   for _, l in ipairs(C(P[5]).Chat()) do if l.from == P[2].name then seen = true end end
   check(not seen, "muting hides a character's lines")
   check(C(P[1]).Say("bad|cffff0000colour|r~codes") and C(P[1]).Chat()[#C(P[1]).Chat()].text == "badcffff0000colourrcodes", "escape codes are stripped")
+end
+
+print("2b. long messages go out as parts, wrapped, nothing cut off")
+do
+  -- the harness's time() is the wall clock; here it follows the simulated clock, as in game
+  local base = os.time() + 20 - T.now
+  for _, c in ipairs(P) do c.env.time = function() return math.floor(base + T.now) end end
+  run(12, true)
+  local words = {}
+  for i = 1, 70 do words[i] = "word" .. i end
+  local long = table.concat(words, " ")        -- ~ 480 characters
+  local parts = C(P[1]).SplitChat(long)
+  check(#parts == 4 or #parts == 3, ("a long message splits into parts (%d)"):format(#parts))
+  local ok3, n = C(P[1]).Say(long)
+  check(ok3 and n >= 3, "a long message is accepted")
+  local okMid, whyMid = C(P[1]).Say("butting in")
+  check(not okMid and whyMid:find("still sending", 1, true), "no new message while its parts are going out")
+  run(3 * 12, true)
+  local got = {}
+  for _, l in ipairs(C(P[5]).Chat()) do if l.from == P[1].name and l.text:find("^word%d") then got[#got + 1] = l.text end end
+  local joined = table.concat(got, " ")
+  local cut = C(P[1]).Clean(long, C(P[1]).CHAT_LONG)
+  check(joined == cut, ("every part reaches the others, in order, nothing lost (%d of %d chars)"):format(#joined, #cut))
+  for _, t in ipairs(got) do check(#t <= C(P[1]).CHAT_MAX and not t:find("word%d+word"), "each part fits one signed line, split at a space") end
+  local L = P[5].ns.Lobby
+  L:Show("net", true)
+  L:RefreshNet()
+  check(L.chatShown and L.chatShown >= 3, ("the chat box shows the parts as wrapped messages (%s)"):format(tostring(L.chatShown)))
+  check(L.chatLines[1]:GetText():find(got[#got], 1, true), "the newest part is at the bottom, whole")
+  L.chatBox:SetText(long)
+  L.chatBox.scripts.OnTextChanged(L.chatBox)
+  check(L.chatCount:GetText():find("/ 480", 1, true) and L.chatCount:GetText():find("parts", 1, true), "the input shows a character counter and how many parts")
+  run(12, true)
 end
 
 print("3. the communities directory")

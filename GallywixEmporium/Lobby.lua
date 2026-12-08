@@ -2122,7 +2122,7 @@ function L:BuildNet(p)
   local CX = 336
   local ch = text(p, BOLD, 9, "")
   ch:SetPoint("TOPLEFT", CX + 4, -46)
-  ch:SetText("|cff7d7666NET CHAT|r  |cff5f5a4eone line every 10 s|r")
+  ch:SetText("|cff7d7666NET CHAT|r  |cff5f5a4eone message every 10 s, long ones go out in parts|r")
   local cbg = CreateFrame("Frame", nil, p)
   cbg:SetPoint("TOPLEFT", CX, -60)
   cbg:SetSize(PW - CX - 16, CHAT_LINES * 18 + 8)
@@ -2130,16 +2130,31 @@ function L:BuildNet(p)
   cb:SetColor(0.055, 0.058, 0.068, 1)
   cbg:EnableMouseWheel(true)
   cbg:SetScript("OnMouseWheel", function(_, d) L.chatBack = max(0, (L.chatBack or 0) + (d > 0 and 3 or -3)) L:RefreshNet() end)
+  -- one wrapped text per message, stacked up from the bottom (see RefreshNet)
+  self.chatBox_ = cbg
+  self.chatH = CHAT_LINES * 18
   self.chatLines = {}
   for i = 1, CHAT_LINES do
     local t = text(cbg, FRIZ, 10, "")
-    t:SetPoint("TOPLEFT", 8, -6 - (i - 1) * 18)
     t:SetWidth(PW - CX - 32)
     t:SetJustifyH("LEFT")
-    t:SetWordWrap(false)
+    t:SetJustifyV("BOTTOM")
+    t:SetWordWrap(true)
+    if t.SetNonSpaceWrap then t:SetNonSpaceWrap(true) end
     self.chatLines[i] = t
   end
-  local eb = editBox(p, PW - CX - 16 - 72, false, Cm.CHAT_MAX)
+  local eb = editBox(p, PW - CX - 16 - 72, false, Cm.CHAT_LONG)
+  -- characters left, so a long message is never cut off without warning
+  local count = text(p, FRIZ, 9, "")
+  count:SetPoint("TOPRIGHT", cbg, "TOPRIGHT", -6, 14)
+  self.chatCount = count
+  eb:SetScript("OnTextChanged", function(box)
+    local n = #(box:GetText() or "")
+    if n == 0 then count:SetText("") return end
+    local parts = #Cm.SplitChat(Cm.Clean(box:GetText(), Cm.CHAT_LONG))
+    count:SetText(("|cff%s%d / %d|r%s"):format(n >= Cm.CHAT_LONG and "ff6040" or "8a8270", n, Cm.CHAT_LONG,
+      parts > 1 and ("  |cff8a8270(%d parts)|r"):format(parts) or ""))
+  end)
   eb:SetPoint("TOPLEFT", cbg, "BOTTOMLEFT", 0, -6)
   local function send()
     local ok, why = Cm.Say(eb:GetText())
@@ -2309,13 +2324,27 @@ function L:RefreshNet()
   self.netPrev:SetShown(pages > 1)
   self.netNext:SetShown(pages > 1)
 
+  -- newest at the bottom; each message wraps onto as many lines as it needs, and older
+  -- ones stack above it until the box is full
   local lines = Cm.Chat()
-  self.chatBack = min(self.chatBack or 0, max(0, #lines - CHAT_LINES))
+  self.chatBack = min(self.chatBack or 0, max(0, #lines - 1))
   local last = #lines - self.chatBack
-  for i = CHAT_LINES, 1, -1 do
-    local l = lines[last - (CHAT_LINES - i)]
-    self.chatLines[i]:SetText(l and ("|cff6f685a%s|r |cffffd100%s|r: %s"):format(date("%H:%M", l.t), ns.ShortName(l.from), l.text) or "")
+  local used, slot = 0, 0
+  for i = 1, CHAT_LINES do self.chatLines[i]:SetText("") self.chatLines[i]:Hide() end
+  for k = last, 1, -1 do
+    if slot >= CHAT_LINES then break end
+    local l = lines[k]
+    local t = self.chatLines[slot + 1]
+    t:SetText(("|cff6f685a%s|r |cffffd100%s|r: %s"):format(date("%H:%M", l.t), ns.ShortName(l.from), l.text))
+    local h = t:GetStringHeight()
+    if type(h) ~= "number" or h <= 0 then h = 13 end
+    if slot > 0 and used + h > self.chatH then t:SetText("") break end
+    t:ClearAllPoints()
+    t:SetPoint("BOTTOMLEFT", self.chatBox_, "BOTTOMLEFT", 8, 4 + used)
+    t:Show()
+    used, slot = used + h + 5, slot + 1
   end
+  self.chatShown = slot
 
   local mine = {}
   local _, dir = Cm.DirectoryLines()
