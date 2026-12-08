@@ -1,5 +1,5 @@
 local ns = { RegisterGame = function() end }
-assert(loadfile("../GallywixEmporium/WorgenEngine.lua"))("GallywixEmporium", ns)
+assert(loadfile("../BilgewaterCasino/WorgenEngine.lua"))("BilgewaterCasino", ns)
 local G = ns.WorgenEngine
 local seed = tonumber(ARGS[1]) or 7
 local x = seed * 7919.0

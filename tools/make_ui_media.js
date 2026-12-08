@@ -1,9 +1,9 @@
-// Flat "app" UI textures for the Emporium chrome: rounded boxes (drawn as
+// Flat "app" UI textures for the casino chrome: rounded boxes (drawn as
 // 9-slices), rings, circles, fades, a soft shadow and a star.
-// Usage: node make_ui_media.js   -> writes ../GallywixEmporium/Media/ui_*.tga
+// Usage: node make_ui_media.js   -> writes ../BilgewaterCasino/Media/ui_*.tga
 const fs = require("fs");
 const path = require("path");
-const OUT = path.join(__dirname, "..", "GallywixEmporium", "Media");
+const OUT = path.join(__dirname, "..", "BilgewaterCasino", "Media");
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 
 function tga(name, w, h, fn) {

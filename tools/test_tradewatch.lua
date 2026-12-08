@@ -18,7 +18,7 @@ local player = T.newClient("Pitboss", 50 * GOLD)
 host.fire("PLAYER_LOGIN") player.fire("PLAYER_LOGIN")
 run(20)
 T.trade(player, host)
-player.env.SlashCmdList.GALLYWIXKETTLES("play Grizzle")
+player.env.SlashCmdList.BILGEWATERCASINO("play Grizzle")
 pump()
 host.ns.HouseSeat(player.name)
 pump()
@@ -55,7 +55,7 @@ check(host.ns.TradeWatch.Count(player.name) == 1 and host.ns.TradeWatch.Tag(play
 check(#flags(host) == 1, "one flag, not one a second")
 local held = false
 for _, r in pairs(host.ns.db.net and host.ns.db.net.records or {}) do if r.kind == "flag:" .. player.name then held = true end end
-check(held, "a signed flag record is on Gallywix Net")
+check(held, "a signed flag record is on Bilgewater Net")
 check(host.ns.TradeWatch.Line(player.name), "My house shows the warning line")
 
 print("3. the player's addon comes back: it receives the flag, labelled as the house's report")
@@ -65,7 +65,7 @@ player.addonOff = false
 player.ns.db.tradeFlags = nil
 for k in pairs(player.ns.TradeWatch.watches) do player.ns.TradeWatch.watches[k] = nil end
 run(6)
-player.env.C_ChatInfo.SendAddonMessage("GWTRADEW", "P|idle", "WHISPER", host.name)
+player.env.C_ChatInfo.SendAddonMessage("BWTRADEW", "P|idle", "WHISPER", host.name)
 pump() run(2) pump()
 local about = player.ns.TradeWatch.db().about
 check(#about == 1 and about[1].rep == host.name and about[1].id == f.id, "the player has the house's flag about them")

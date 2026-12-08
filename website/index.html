@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Gallywix's Emporium - provably fair slots for WoW: Forever</title>
+<title>Bilgewater Casino - provably fair slots for WoW: Forever</title>
 <style>
   :root {
     --bg: #120d08; --panel: #1d150d; --panel2: #261b10; --line: #3d2c18; --gold: #ffd36a; --gold2: #c8962e;
@@ -55,7 +55,7 @@
 </head>
 <body>
 <header>
-  <h1>Gallywix's Emporium</h1>
+  <h1>Bilgewater Casino</h1>
   <p>Provably fair slot machines and table games for <b>WoW: Forever</b>, played against another player's gold. Every spin is checked by both clients; every debt below is checked by <i>your</i> browser.</p>
   <nav id="nav">
     <button data-s="games" class="on">Games</button>
@@ -108,9 +108,9 @@
   <section id="get">
     <h2>Get the addon</h2>
     <div class="card">
-      <p><b id="ver">Version</b>. Copy the <code>GallywixEmporium</code> folder into <code>World of Warcraft\_forever_\Interface\AddOns</code>, then fully restart WoW.</p>
-      <p>Try it with pretend gold first: <code>/gallywix practice</code>. To play for real: <code>/gallywix play HostName</code>. Found a bug? <code>/gallywix bug what happened</code>.</p>
-      <p class="muted">Everyone at a table needs the same build: <code>/gallywix version</code> shows it. (Download link goes here when the site is published.)</p>
+      <p><b id="ver">Version</b>. Copy the <code>BilgewaterCasino</code> folder into <code>World of Warcraft\_forever_\Interface\AddOns</code>, then fully restart WoW.</p>
+      <p>Try it with pretend gold first: <code>/bilgewater practice</code>. To play for real: <code>/bilgewater play HostName</code>. Found a bug? <code>/bilgewater bug what happened</code>.</p>
+      <p class="muted">Everyone at a table needs the same build: <code>/bilgewater version</code> shows it. (Download link goes here when the site is published.)</p>
     </div>
   </section>
 </main>
@@ -120,9 +120,9 @@
 <script src="demo-data.js"></script>
 <script>
 (async function () {
-  const real = window.GALLYWIX_DATA || { games: [], board: { claims: [], rebuttals: [], disputes: [] }, keys: [] };
+  const real = window.BILGEWATER_DATA || { games: [], board: { claims: [], rebuttals: [], disputes: [] }, keys: [] };
   const hasBoard = real.board.claims.length > 0 || (real.history || []).length > 0;
-  const D = hasBoard || !window.GALLYWIX_DEMO ? real : Object.assign({}, window.GALLYWIX_DEMO, { games: real.games.length ? real.games : window.GALLYWIX_DEMO.games });
+  const D = hasBoard || !window.BILGEWATER_DEMO ? real : Object.assign({}, window.BILGEWATER_DEMO, { games: real.games.length ? real.games : window.BILGEWATER_DEMO.games });
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const short = (n) => String(n ?? "");  // full Name-Realm: a forger on another realm can share the name
@@ -133,7 +133,7 @@
     $("demoBanner").hidden = false;
     $("demoBanner").innerHTML = "<b>Demo data.</b> The owner's archive has no debt records yet, so the board shows made-up characters (all ending in \"-Demo\") with <b>real</b> signatures, one of each case, including a forged claim your browser should reject.";
   }
-  $("ver").textContent = "Gallywix's slots v" + (real.version || "?");
+  $("ver").textContent = "Bilgewater Casino v" + (real.version || "?");
   $("foot").textContent = "Data exported " + (D.generated ? new Date(D.generated * 1000).toLocaleString() : "-") + " from the owner's own client. Signatures are checked in your browser; nothing here is trusted on the site's word.";
 
   // ---- nav ----
@@ -163,7 +163,7 @@
 
   // ---- signatures (Ed25519 in the browser) ----
   const hex = (h) => new Uint8Array(h.match(/../g).map((x) => parseInt(x, 16)));
-  const statement = (host, player, lc, lh, bal) => ["GALLYWIX-LEDGER-SIG", host, player, String(lc), lh, String(bal)].join("|");
+  const statement = (host, player, lc, lh, bal) => ["BILGEWATER-LEDGER-SIG", host, player, String(lc), lh, String(bal)].join("|");
   let canVerify = true;
   async function verify(pkHex, text, sigHex) {
     if (!/^[0-9a-f]{64}$/.test(pkHex || "") || !/^[0-9a-f]{128}$/.test(sigHex || "")) return false;
@@ -213,7 +213,7 @@
     || '<tr><td colspan="6" class="muted">No claims. Nobody is owed anything.</td></tr>';
 
   // ---- history: archived net records, checked under their signer's key ----
-  const recText = (r) => ["GALLYWIX-NET", r.origin, r.kind, String(r.seq), String(r.exp), r.body].join("|");
+  const recText = (r) => ["BILGEWATER-NET", r.origin, r.kind, String(r.seq), String(r.exp), r.body].join("|");
   const hist = [];
   for (const r of (D.history || [])) {
     const ok = pins[r.origin] ? await verify(pins[r.origin], recText(r), r.sig) : null;
@@ -226,7 +226,7 @@
     hist.push(`<tr><td>${new Date(r.seq * 1000).toISOString().slice(0, 10)}</td><td>${what}</td><td class="num">${gold(Number(f[2]) || 0)}</td>
       <td>${ok === true ? '<span class="tick">&#10003; signer\'s</span>' : ok === false ? '<span class="cross">&#10007; forged</span>' : '<span class="muted">key not on file</span>'}</td></tr>`);
   }
-  $("histRows").innerHTML = hist.join("") || '<tr><td colspan="4" class="muted">Nothing archived yet. The owner turns this on with /gallywix archive on.</td></tr>';
+  $("histRows").innerHTML = hist.join("") || '<tr><td colspan="4" class="muted">Nothing archived yet. The owner turns this on with /bilgewater archive on.</td></tr>';
 
   // ---- hosts ----
   const hosts = {};

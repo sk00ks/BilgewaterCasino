@@ -1,4 +1,4 @@
--- Gallywix Net: an open house reaches every addon user through a sparse web
+-- Bilgewater Net: an open house reaches every addon user through a sparse web
 -- of contacts (no guild, no channel), duplicates are dropped, forgeries are
 -- rejected, latecomers catch up, and floods are cut off.
 -- node run.js test_net.lua
@@ -57,7 +57,7 @@ do
   local f = P[5]
   local seq = os.time() + 100
   local body = "9~999999~kettles~0"
-  local text = table.concat({ "GALLYWIX-NET", HOST, "host", ("%.0f"):format(seq), ("%.0f"):format(seq + 900), body }, "|")
+  local text = table.concat({ "BILGEWATER-NET", HOST, "host", ("%.0f"):format(seq), ("%.0f"):format(seq + 900), body }, "|")
   local sig = f.ns.Fair.SignHex(text) -- signed with P5's key, not the host's
   f.ns.SendRaw(table.concat({ "NR", 1, HOST, "host", ("%.0f"):format(seq), ("%.0f"):format(seq + 900), body, sig }, "|"), "WHISPER", P[6].name)
   run(5)

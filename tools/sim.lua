@@ -1,9 +1,9 @@
 -- Monte Carlo RTP check for Engine.lua.  node run.js sim.lua [spins] [seed]
-local root = "../GallywixEmporium/"
+local root = "../BilgewaterCasino/"
 local ns = { RegisterGame = function() end }
-assert(loadfile(root .. "Libs/sha256.lua"))("GallywixEmporium", ns)
-assert(loadfile(root .. "Fair.lua"))("GallywixEmporium", ns)
-assert(loadfile(root .. "Engine.lua"))("GallywixEmporium", ns)
+assert(loadfile(root .. "Libs/sha256.lua"))("BilgewaterCasino", ns)
+assert(loadfile(root .. "Fair.lua"))("BilgewaterCasino", ns)
+assert(loadfile(root .. "Engine.lua"))("BilgewaterCasino", ns)
 local E = ns.Engine
 
 local N = tonumber(ARGS[1]) or 200000

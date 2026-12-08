@@ -1,8 +1,8 @@
 -- Monte Carlo RTP check for LunarEngine.lua.
 -- node run.js sim_lunar.lua [spins] [seed] [KEY=VALUE ...]
-local root = "../GallywixEmporium/"
+local root = "../BilgewaterCasino/"
 local ns = { RegisterGame = function() end }
-assert(loadfile(root .. "LunarEngine.lua"))("GallywixEmporium", ns)
+assert(loadfile(root .. "LunarEngine.lua"))("BilgewaterCasino", ns)
 local G = ns.LunarEngine
 
 local N = tonumber(ARGS[1]) or 200000

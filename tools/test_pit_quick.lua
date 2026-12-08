@@ -59,7 +59,7 @@ local function seatPlayer(name)
   local p = T.newClient(name, 300 * GOLD)
   p.fire("PLAYER_LOGIN")
   T.trade(p, host)
-  p.env.SlashCmdList.GALLYWIXKETTLES("play Grizzle")
+  p.env.SlashCmdList.BILGEWATERCASINO("play Grizzle")
   pump()
   host.ns.HouseSeat(p.name)
   pump()
@@ -110,7 +110,7 @@ check(rec and rec[#rec].won and rec[#rec].booked, "the winner's own record: won,
 
 print("2. three seats, Sudden Death, 3% rake: one loser, the other two split the pot less the rake")
 local a3 = seatPlayer("Fizzlebang")
-host.env.SlashCmdList.GALLYWIXKETTLES("pit rake 3")
+host.env.SlashCmdList.BILGEWATERCASINO("pit rake 3")
 pump()
 check(view(a1).houseRake == 3, "the table shows the new rake for the next round")
 local before = {}
@@ -139,7 +139,7 @@ check(sum == -450, "the players together are down exactly the rake")
 check(host.ns.Pit.HouseState().rakeTotal == 450, "the house has the rake on its record")
 
 print("3. eight seats, Last Man Standing: one winner takes the pot")
-host.env.SlashCmdList.GALLYWIXKETTLES("pit rake 0")
+host.env.SlashCmdList.BILGEWATERCASINO("pit rake 0")
 for _, n in ipairs({ "Gizmo", "Nixxa", "Rivvet", "Kezzle", "Boomer" }) do seatPlayer(n) end
 check(#players == 8, "eight players seated")
 for _, p in ipairs(players) do before[p] = p.session().balance end
@@ -231,7 +231,7 @@ a3.ns.Pit.Join() pump()
 -- Fizzlebang's client goes quiet before it can reveal
 local deliver = T.deliverOne
 T.deliverOne = function(x)
-  if x == host and x.queue and x.queue[1] and x.queue[1][1] == "GWPIT" and x.queue[1][2]:match("^REV|") and x.queue[1][4] == a3.name then
+  if x == host and x.queue and x.queue[1] and x.queue[1][1] == "BWPIT" and x.queue[1][2]:match("^REV|") and x.queue[1][4] == a3.name then
     table.remove(x.queue, 1) return true
   end
   return deliver(x)
@@ -358,7 +358,7 @@ U1:TogglePitPaytable()
 print("9. the practice table: ROLL plays a round against goblin bots, nothing booked")
 local solo = T.newClient("Loner", 100 * GOLD)
 solo.fire("PLAYER_LOGIN")
-solo.env.SlashCmdList.GALLYWIXKETTLES("practice")
+solo.env.SlashCmdList.BILGEWATERCASINO("practice")
 pump() run(2)
 local US = solo.ns.UI
 US:SetGame("pit") US.frame:Show()

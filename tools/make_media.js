@@ -1,10 +1,10 @@
 // Generates the addon's textures (.tga) and sound effects (.ogg via ffmpeg).
-// Usage: node make_media.js   -> writes ../GallywixEmporium/Media/
+// Usage: node make_media.js   -> writes ../BilgewaterCasino/Media/
 const fs = require("fs");
 const path = require("path");
 const { execFileSync } = require("child_process");
 
-const OUT = path.join(__dirname, "..", "GallywixEmporium", "Media");
+const OUT = path.join(__dirname, "..", "BilgewaterCasino", "Media");
 fs.mkdirSync(OUT, { recursive: true });
 
 // ---------------------------------------------------------------- textures

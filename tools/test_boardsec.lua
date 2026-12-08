@@ -20,7 +20,7 @@ local HOST, ME = house.name, a.name
 house.ns.SetHouseOpen(true)
 run(10)
 
-a.env.SlashCmdList.GALLYWIXKETTLES("play Hobart")
+a.env.SlashCmdList.BILGEWATERCASINO("play Hobart")
 pump()
 T.trade(a, house)
 a.ns.RequestDeposit(100 * GOLD)
@@ -39,7 +39,7 @@ run(5)
 local rq = a.db().myClaims[HOST].req
 check(rq and (rq.seenN or 0) >= 1 and rq.seen[w.name], "Wit told Sassy it has the request (" .. tostring(rq and rq.seenN) .. " so far)")
 local line = a.ns.Board.DeliveryLine(rq)
-check(line:find("seen by %d+ Gallywix Net member") and line:find("confirmed it"), "the line reads: " .. line)
+check(line:find("seen by %d+ Bilgewater Net member") and line:find("confirmed it"), "the line reads: " .. line)
 local n0 = rq.seenN
 a.db().myClaims[HOST].pubAt = 0
 a.ns.Board.CheckMyClaims()
@@ -100,7 +100,7 @@ local realPk = p.pk
 p.pk, p.relayed = newPk, true -- a relayer convinced Wit of a fake key for Sassy
 -- the relayer's fake record, signed with that fake key (Wit's own here), newer seq
 local fake = { origin = ME, kind = "owed:" .. HOST, seq = recNow.seq + 100, exp = recNow.seq + 86400, body = before and recNow.body:gsub("^%d+", "1") }
-local text = table.concat({ "GALLYWIX-NET", fake.origin, fake.kind, ("%.0f"):format(fake.seq), ("%.0f"):format(fake.exp), fake.body }, "|")
+local text = table.concat({ "BILGEWATER-NET", fake.origin, fake.kind, ("%.0f"):format(fake.seq), ("%.0f"):format(fake.exp), fake.body }, "|")
 fake.sig = w.ns.Fair.SignHex(text)
 N.NR = N.NR or w.ns.NetHandlers.NR
 w.ns.NetHandlers.NR("Mallory", 1, fake.origin, fake.kind, fake.seq, fake.exp, fake.body, fake.sig)

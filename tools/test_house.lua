@@ -15,7 +15,7 @@ H.autoSeat = true
 H.seats = 2
 
 local function seat(p)
-  p.env.SlashCmdList.GALLYWIXKETTLES("play Hobart")
+  p.env.SlashCmdList.BILGEWATERCASINO("play Hobart")
   pump()
 end
 local function deposit(p, gold)
@@ -153,7 +153,7 @@ local owedA = sa.balance
 a.ns.RequestCashout("mail")
 pump()
 check(house.acct(a).cashRequest and house.acct(a).cashRequest.mode == "mail", "house sees a mail cash-out request")
-check(house.popups[#house.popups].which == "GALLYWIXKETTLES_CASHOUT_MAIL", "with a popup")
+check(house.popups[#house.popups].which == "BILGEWATERCASINO_CASHOUT_MAIL", "with a popup")
 local houseGold = house.money
 HN.MailPayout(a.name)
 pump()
@@ -224,7 +224,7 @@ check(house.acct(a).balance > 0, "balances stay on the books")
 seat(c)
 check(not c.session(), "a closed house seats nobody")
 
-print("11. the Emporium menu")
+print("11. the casino menu")
 local found = a.ns.MatchGames("wolf")
 check(#found == 2 and found[1].id == "wolves" and found[2].id == "worgen", "search 'wolf' finds Spirit Wolves and Gilneas Moonrage")
 local jp = a.ns.MatchGames("jackpot")

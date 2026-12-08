@@ -1,5 +1,5 @@
 local ns = { RegisterGame = function() end }
-assert(loadfile("../GallywixEmporium/AnubisEngine.lua"))("GallywixEmporium", ns)
+assert(loadfile("../BilgewaterCasino/AnubisEngine.lua"))("BilgewaterCasino", ns)
 local G = ns.AnubisEngine
 G.Tune.w = { 0.6, 0.6, 0.8, 0.8, 1, 22, 24, 25, 26, 28 }
 G.Tune.red, G.Tune.blue, G.Tune.scat, G.Tune.refillRed, G.Tune.refillBlue = 0.6, 0.7, 0, 0.02, 0.02

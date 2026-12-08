@@ -1,6 +1,6 @@
 -- Fast check of the Plague Crew bonus kinds: node run.js sim_crew_bonus.lua [n] [k=v | t.k=v ...]
 local ns = { RegisterGame = function() end }
-assert(loadfile("../GallywixEmporium/CrewEngine.lua"))("GallywixEmporium", ns)
+assert(loadfile("../BilgewaterCasino/CrewEngine.lua"))("BilgewaterCasino", ns)
 local G = ns.CrewEngine
 local N = tonumber(ARGS[1]) or 20000
 for a = 3, #ARGS do

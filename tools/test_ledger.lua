@@ -27,7 +27,7 @@ local function spins(k)
 end
 
 print("1. a new seat starts both sides on the same chain")
-a.env.SlashCmdList.GALLYWIXKETTLES("play Hobart")
+a.env.SlashCmdList.BILGEWATERCASINO("play Hobart")
 pump()
 local ok, s, acct = same()
 check(ok and s.lc == 0, "same genesis head, no entries yet")
@@ -121,7 +121,7 @@ print("9. practice tables chain too")
 do
   local p = T.newClient("Nib", 100 * GOLD)
   p.fire("PLAYER_LOGIN")
-  p.env.SlashCmdList.GALLYWIXKETTLES("practice")
+  p.env.SlashCmdList.BILGEWATERCASINO("practice")
   run(1)
   p.ns.RequestDeposit(50 * GOLD)
   for i = 1, 20 do

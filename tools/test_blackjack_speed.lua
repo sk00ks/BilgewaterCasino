@@ -4,7 +4,7 @@ local T = dofile("harness.lua")
 local GOLD = 10000
 local p = T.newClient("Nib", 1000 * GOLD)
 p.fire("PLAYER_LOGIN")
-p.env.SlashCmdList.GALLYWIXKETTLES("practice")
+p.env.SlashCmdList.BILGEWATERCASINO("practice")
 T.run(1)
 p.ns.RequestDeposit(500 * GOLD)
 T.run(6, true)

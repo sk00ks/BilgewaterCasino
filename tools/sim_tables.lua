@@ -1,9 +1,9 @@
 -- RTP check for the table games: exact returns, then spins through each engine.
 -- node run.js sim_tables.lua [spins per bet] [seed]
-local root = "../GallywixEmporium/"
+local root = "../BilgewaterCasino/"
 local ns = { RegisterGame = function() end }
 for _, f in ipairs({ "RouletteEngine.lua", "KenoEngine.lua", "DiceEngine.lua", "PlinkoEngine.lua" }) do
-  assert(loadfile(root .. f))("GallywixEmporium", ns)
+  assert(loadfile(root .. f))("BilgewaterCasino", ns)
 end
 local R, K, D, P = ns.RouletteEngine, ns.KenoEngine, ns.DiceEngine, ns.PlinkoEngine
 local N = tonumber(ARGS[1]) or 100000

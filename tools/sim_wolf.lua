@@ -1,9 +1,9 @@
 -- Monte Carlo RTP check for WolfEngine.lua (Wolf Run Eclipse rules).
 -- The meters carry over from spin to spin, as they do at one bet size in play.
 -- node run.js sim_wolf.lua [spins] [seed] [buys] [KEY=VALUE ...]
-local root = "../GallywixEmporium/"
+local root = "../BilgewaterCasino/"
 local ns = { RegisterGame = function() end }
-assert(loadfile(root .. "WolfEngine.lua"))("GallywixEmporium", ns)
+assert(loadfile(root .. "WolfEngine.lua"))("BilgewaterCasino", ns)
 local G = ns.WolfEngine
 
 local N = tonumber(ARGS[1]) or 200000

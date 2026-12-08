@@ -1,8 +1,8 @@
 -- Monte Carlo RTP check for BassEngine.lua (Big Splash).
 -- node run.js sim_bass.lua [spins] [seed] [buys] [KEY=VALUE ...]   (w[3]=5 sets one weight)
-local root = "../GallywixEmporium/"
+local root = "../BilgewaterCasino/"
 local ns = { RegisterGame = function() end }
-assert(loadfile(root .. "BassEngine.lua"))("GallywixEmporium", ns)
+assert(loadfile(root .. "BassEngine.lua"))("BilgewaterCasino", ns)
 local G = ns.BassEngine
 
 local N = tonumber(ARGS[1]) or 200000

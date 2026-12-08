@@ -1,8 +1,8 @@
 -- Monte Carlo RTP check for FirelandsEngine.lua.
 -- node run.js sim_firelands.lua [spins] [seed] [buys] [KEY=VALUE ...]   (w[3]=5 sets one weight)
-local root = "../GallywixEmporium/"
+local root = "../BilgewaterCasino/"
 local ns = { RegisterGame = function() end }
-assert(loadfile(root .. "FirelandsEngine.lua"))("GallywixEmporium", ns)
+assert(loadfile(root .. "FirelandsEngine.lua"))("BilgewaterCasino", ns)
 local G = ns.FirelandsEngine
 
 local N = tonumber(ARGS[1]) or 100000

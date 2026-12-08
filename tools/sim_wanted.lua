@@ -1,9 +1,9 @@
 -- Monte Carlo RTP check for WantedEngine.lua.
 -- node run.js sim_wanted.lua [spins] [seed] [buys] [KEY=VALUE ...]
 --   w[3]=5 sets one weight, bonus.heist=0.05 sets one bonus chance
-local root = "../GallywixEmporium/"
+local root = "../BilgewaterCasino/"
 local ns = { RegisterGame = function() end }
-assert(loadfile(root .. "WantedEngine.lua"))("GallywixEmporium", ns)
+assert(loadfile(root .. "WantedEngine.lua"))("BilgewaterCasino", ns)
 local G = ns.WantedEngine
 
 local N = tonumber(ARGS[1]) or 100000

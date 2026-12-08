@@ -13,7 +13,7 @@ local HN, PN = host.ns, player.ns
 H.autoSeat, H.seats, H.bankroll = true, 1, 90 -- 90c at risk, one seat
 
 print("1. per-game max bets at 90c")
-player.env.SlashCmdList.GALLYWIXKETTLES("play Jessie")
+player.env.SlashCmdList.BILGEWATERCASINO("play Jessie")
 pump()
 local ps, ha = player.session(), host.acct(player)
 check(ps and ps.seated, "seated")

@@ -1,8 +1,8 @@
 -- Monte Carlo RTP check for KodoEngine.lua.
 -- node run.js sim_kodo.lua [spins] [seed] [KEY=VALUE ...]
-local root = "../GallywixEmporium/"
+local root = "../BilgewaterCasino/"
 local ns = { RegisterGame = function() end }
-assert(loadfile(root .. "KodoEngine.lua"))("GallywixEmporium", ns)
+assert(loadfile(root .. "KodoEngine.lua"))("BilgewaterCasino", ns)
 local G = ns.KodoEngine
 
 local N = tonumber(ARGS[1]) or 200000

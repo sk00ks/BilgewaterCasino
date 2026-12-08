@@ -1,8 +1,8 @@
 -- Monte Carlo RTP check for OnyxiaEngine.lua.
 -- node run.js sim_onyxia.lua [spins] [seed] [KEY=VALUE ...]
-local root = "../GallywixEmporium/"
+local root = "../BilgewaterCasino/"
 local ns = { RegisterGame = function() end }
-assert(loadfile(root .. "OnyxiaEngine.lua"))("GallywixEmporium", ns)
+assert(loadfile(root .. "OnyxiaEngine.lua"))("BilgewaterCasino", ns)
 local G = ns.OnyxiaEngine
 
 local N = tonumber(ARGS[1]) or 200000

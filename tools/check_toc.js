@@ -5,8 +5,8 @@
 // - every Lua file starts by taking the addon namespace (`local X, ns = ...`)
 // Prints "TOC PASSED" at the end, or the problems and exits 1.
 const fs = require("fs"), path = require("path");
-const A = path.join(__dirname, "../GallywixEmporium");
-const toc = fs.readFileSync(path.join(A, "GallywixEmporium.toc"), "utf8").split(/\r?\n/);
+const A = path.join(__dirname, "../BilgewaterCasino");
+const toc = fs.readFileSync(path.join(A, "BilgewaterCasino.toc"), "utf8").split(/\r?\n/);
 const bad = [];
 const meta = {};
 const files = [];
@@ -25,7 +25,7 @@ const walk = (d, rel = "") => fs.readdirSync(d, { withFileTypes: true }).flatMap
   e.isDirectory() ? walk(path.join(d, e.name), rel + e.name + "/") : [rel + e.name]);
 for (const f of walk(A)) if (f.endsWith(".lua") && !listed.has(f.toLowerCase())) bad.push(`not in the .toc: ${f}`);
 const syntax = fs.readFileSync(path.join(__dirname, "check_syntax.lua"), "utf8");
-if (!syntax.includes("GallywixEmporium.toc")) bad.push("check_syntax.lua no longer reads its file list from the .toc");
+if (!syntax.includes("BilgewaterCasino.toc")) bad.push("check_syntax.lua no longer reads its file list from the .toc");
 for (const f of files) {
   if (!f.endsWith(".lua") || !fs.existsSync(path.join(A, f))) continue;
   const src = fs.readFileSync(path.join(A, f), "utf8");

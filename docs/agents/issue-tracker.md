@@ -1,6 +1,6 @@
 # Issue tracker
 
-**Tracker:** GitHub Issues on `sk00ks/GallywixEmporium`. They are the single source of truth for
+**Tracker:** GitHub Issues on `sk00ks/BilgewaterCasino`. They are the single source of truth for
 work: what's planned, in progress, blocked or done. Markdown checklists (ROADMAP.md, plan files)
 are history and design notes only.
 
@@ -13,7 +13,7 @@ one; update it.
 ## How work flows
 
 1. **Find or create the issue.** Search open and closed issues first
-   (`gh api -X GET search/issues -f q='repo:sk00ks/GallywixEmporium <words>'`). No match: create
+   (`gh api -X GET search/issues -f q='repo:sk00ks/BilgewaterCasino <words>'`). No match: create
    one with a short problem statement, scope and an acceptance-criteria checklist. Triage it
    ([triage-labels.md](triage-labels.md)). No need to ask first.
 2. **Branch.** `agent/<short-name>`, one issue (or a tight group) per branch. Never commit to
@@ -32,7 +32,7 @@ one; update it.
 ## Using the API
 
 `gh issue`, `gh label` and `gh pr` use GraphQL, which some agent environments refuse. Use
-`gh api repos/sk00ks/GallywixEmporium/...` (REST). Pinning an issue is GraphQL-only, so agents
+`gh api repos/sk00ks/BilgewaterCasino/...` (REST). Pinning an issue is GraphQL-only, so agents
 that can't use GraphQL ask the owner to pin it in the web page's sidebar.
 
 Never put personal data, secrets or private messages in an issue, comment or PR.

@@ -8,9 +8,9 @@ host.fire("PLAYER_LOGIN") player.fire("PLAYER_LOGIN")
 T.trade(player, host)
 
 print("1. ask for a seat")
-player.env.SlashCmdList.GALLYWIXKETTLES("play Gallywix")
+player.env.SlashCmdList.BILGEWATERCASINO("play Gallywix")
 pump()
-check(host.popups[1] and host.popups[1].which == "GALLYWIXKETTLES_INVITE", "host is asked to seat a new player")
+check(host.popups[1] and host.popups[1].which == "BILGEWATERCASINO_INVITE", "host is asked to seat a new player")
 host.ns.HouseSeat(player.name)
 pump()
 local ps, hs = player.session(), host.acct(player)
@@ -160,7 +160,7 @@ local owed = ps.balance
 player.ns.RequestCashout("trade")
 pump()
 local pop = host.popups[#host.popups]
-check(pop.which == "GALLYWIXKETTLES_CASHOUT", "house sees the cash-out popup")
+check(pop.which == "BILGEWATERCASINO_CASHOUT", "house sees the cash-out popup")
 local playerGoldBefore = player.money
 host.ns.HousePayout(player.name, owed)
 pump() run(0.3, true) -- filled in once the player's addon accepts
@@ -173,7 +173,7 @@ pump()
 check(not player.session() and not hs.seated, "player left, seat freed")
 
 print("6. a cheating house is caught")
-player.env.SlashCmdList.GALLYWIXKETTLES("play Gallywix")
+player.env.SlashCmdList.BILGEWATERCASINO("play Gallywix")
 pump()
 host.ns.HouseSeat(player.name)
 pump()
@@ -195,7 +195,7 @@ pump()
 print("7. solo practice table")
 for _, c in ipairs(T.list) do c.queue = {} end
 local realGold = player.money
-player.env.SlashCmdList.GALLYWIXKETTLES("practice")
+player.env.SlashCmdList.BILGEWATERCASINO("practice")
 run(1, true)
 ps = player.session()
 local house = player.ns.practiceHouse

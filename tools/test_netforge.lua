@@ -21,7 +21,7 @@ house.ns.SetHouseOpen(true)
 run(10)
 
 -- Sassy deposits 100g and asks for 40g back: a real, signed claim against Hobart
-a.env.SlashCmdList.GALLYWIXKETTLES("play Hobart")
+a.env.SlashCmdList.BILGEWATERCASINO("play Hobart")
 pump()
 T.trade(a, house)
 a.ns.RequestDeposit(100 * GOLD)
@@ -47,10 +47,10 @@ local LC = 99999999
 local stSig = MF.SignHex(MF.Statement(HOST, ME, LC, "ffff", 0))
 local body = table.concat({ ("%.0f"):format(LC), "ffff", "0", stSig, mpk, "0", "0", "0", "0", "" }, "~")
 local seq, exp = now + 3000, now + 3000 + 20 * 86400
-local recText = table.concat({ "GALLYWIX-NET", ME, "owed:" .. HOST, ("%.0f"):format(seq), ("%.0f"):format(exp), body }, "|")
+local recText = table.concat({ "BILGEWATER-NET", ME, "owed:" .. HOST, ("%.0f"):format(seq), ("%.0f"):format(exp), body }, "|")
 local sig = MF.SignHex(recText)
 local nr = table.concat({ "NR", "1", ME, "owed:" .. HOST, ("%.0f"):format(seq), ("%.0f"):format(exp), body, sig }, "|")
-local function whisper(to, text, from) to.fire("CHAT_MSG_ADDON", "GWKETTLE", text, "WHISPER", from) end
+local function whisper(to, text, from) to.fire("CHAT_MSG_ADDON", "BWCASINO", text, "WHISPER", from) end
 -- (sent in pieces: a record this long doesn't fit one whisper)
 local id = "beef"
 local n = math.ceil(#nr / 220)

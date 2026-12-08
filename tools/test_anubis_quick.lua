@@ -8,7 +8,7 @@ local player = T.newClient("Sassy", 300 * 10000)   -- 300g
 host.fire("PLAYER_LOGIN") player.fire("PLAYER_LOGIN")
 T.trade(player, host)
 
-player.env.SlashCmdList.GALLYWIXKETTLES("play Gallywix")
+player.env.SlashCmdList.BILGEWATERCASINO("play Gallywix")
 pump()
 host.ns.HouseSeat(player.name)
 pump()

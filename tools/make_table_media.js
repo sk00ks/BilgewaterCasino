@@ -4,7 +4,7 @@
 const fs = require("fs");
 const path = require("path");
 const { execFileSync } = require("child_process");
-const OUT = path.join(__dirname, "../GallywixEmporium/media");
+const OUT = path.join(__dirname, "../BilgewaterCasino/media");
 
 // ---------------------------------------------------------------- helpers
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));

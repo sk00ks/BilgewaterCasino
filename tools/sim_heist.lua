@@ -1,8 +1,8 @@
 -- Monte Carlo RTP check for HeistEngine.lua (Golden Heist).
 -- node run.js sim_heist.lua [spins] [seed] [buys] [KEY=VALUE ...] [baseonly]   (w[3]=5 sets one weight)
-local root = "../GallywixEmporium/"
+local root = "../BilgewaterCasino/"
 local ns = { RegisterGame = function() end }
-assert(loadfile(root .. "HeistEngine.lua"))("GallywixEmporium", ns)
+assert(loadfile(root .. "HeistEngine.lua"))("BilgewaterCasino", ns)
 local G = ns.HeistEngine
 
 local N = tonumber(ARGS[1]) or 100000

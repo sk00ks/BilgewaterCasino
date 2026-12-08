@@ -10,7 +10,7 @@ const { lua, lauxlib, to_luastring } = require("fengari");
 
 const MAX_UPVALUES = 60 // LUAI_MAXUPVALUES in Lua 5.1
 const WARN_AT = 55
-const dir = path.join(__dirname, "..", "GallywixEmporium");
+const dir = path.join(__dirname, "..", "BilgewaterCasino");
 const files = fs.readdirSync(dir).filter((f) => f.endsWith(".lua")).map((f) => path.join(dir, f))
   .concat(fs.readdirSync(path.join(dir, "Libs")).filter((f) => f.endsWith(".lua")).map((f) => path.join(dir, "Libs", f)));
 

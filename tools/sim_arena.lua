@@ -1,8 +1,8 @@
 -- Monte Carlo RTP check for ArenaEngine.lua (Gurubashi Brawl).
 -- node run.js sim_arena.lua [spins] [seed] [buys] [key=value ...] [only=base,hunt,...]
-local root = "../GallywixEmporium/"
+local root = "../BilgewaterCasino/"
 local ns = { RegisterGame = function() end }
-assert(loadfile(root .. "ArenaEngine.lua"))("GallywixEmporium", ns)
+assert(loadfile(root .. "ArenaEngine.lua"))("BilgewaterCasino", ns)
 local G = ns.ArenaEngine
 
 local N = tonumber(ARGS[1]) or 100000

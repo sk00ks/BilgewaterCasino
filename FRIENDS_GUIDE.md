@@ -1,25 +1,25 @@
-# Gallywix's Emporium: quick start for friends
+# Bilgewater Casino: quick start for friends
 
 Thanks for testing! This is still a test build shared among friends, so expect rough edges.
 Please report anything odd (see "Something broke?" below).
 
 ## 1. Install (2 minutes)
 
-1. Unzip. Copy the `GallywixEmporium` folder into
+1. Unzip. Copy the `BilgewaterCasino` folder into
    `World of Warcraft\_forever_\Interface\AddOns\`.
-   Had an older test build? Delete the old `GallywixKettles` folder from `AddOns` first.
+   Had an older test build? Delete the old `GallywixEmporium` folder from `AddOns` first.
 2. **Fully restart WoW** (not just `/reload`). The art and sounds only load at startup.
-3. On the character screen, open **AddOns** and make sure **Gallywix's Emporium** is ticked. If it says "out of date", tick **Load out of date AddOns**.
+3. On the character screen, open **AddOns** and make sure **Bilgewater Casino** is ticked. If it says "out of date", tick **Load out of date AddOns**.
 
-Everyone at a table needs **the same build**. Type `/gallywix version`: it should match the
-host's (for this release, `v0.19.0`). This build changes the game math and the table
-protocol, so a v0.18 client can't sit at a v0.19 house or the other way round. If a house
+Everyone at a table needs **the same build**. Type `/bilgewater version`: it should match the
+host's (for this release, `v0.20.0`). This build renames the addon and its network messages,
+so a v0.19 client (still called Gallywix's Emporium) can't sit at a v0.20 house or the other way round. If a house
 turns you away for a "different build", grab the latest zip.
 
 ## 2. Try it with pretend gold first
 
-- `/gallywix practice` opens a table with a pretend 5000g bank. No real gold moves.
-- Click **GAME** on the machine (or `/gallywix menu` > Games) to pick a machine: 22 slots,
+- `/bilgewater practice` opens a table with a pretend 5000g bank. No real gold moves.
+- Click **GAME** on the machine (or `/bilgewater menu` > Games) to pick a machine: 22 slots,
   five table games (Roulette, Keno, Hi-Lo dice with Deathroll, Blackjack and Plinko) and
   **Gadgetzan Deathroll**, where you play the other players instead of the house.
 - `<` `>` set the bet, **SPIN** spins, **PAYTABLE** shows the rules. **AUTO** and **TURBO**
@@ -29,7 +29,7 @@ turns you away for a "different build", grab the latest zip.
 
 ## 3. Play for real at a friend's house
 
-1. Stand near the host. `/gallywix play HostName` (or Menu > My Table).
+1. Stand near the host. `/bilgewater play HostName` (or Menu > My Table).
 2. They click **Host** on their popup. You're seated.
 3. **Deposit**: type an amount and click **DEPOSIT BY TRADE**. The house's addon has to agree
    first; then a trade window opens and the gold is filled in. Check the amount, and both of
@@ -52,12 +52,12 @@ Your max bet is whatever the house's gold can cover for that game's top win.
   stood up loses the seat, never the gold, and nothing is asked for on your behalf: cashing
   out is always your own click.
 - **Cash out** with **CASH OUT BY TRADE** on My Table, **ASK FOR PAYOUT** beside the host on the
-  debt board ("Your gold with hosts"), or `/gallywix cashout HostName [copper]`. It works when
+  debt board ("Your gold with hosts"), or `/bilgewater cashout HostName [copper]`. It works when
   you're not seated and when the host is offline: the request goes out as soon as both of you
-  are online. `/gallywix cashout cancel HostName` takes it back.
+  are online. `/bilgewater cashout cancel HostName` takes it back.
 - **The host's addon signs a receipt** for your request when it hears it. Your request also
   goes on the debt board at once, showing how long it has been unpaid, and the page shows
-  "seen by N Gallywix Net members; the host's addon has (not) confirmed it". (N is a guide:
+  "seen by N Bilgewater Net members; the host's addon has (not) confirmed it". (N is a guide:
   one person can play many characters.)
 - **Settings > "Cash-out point"** only stops autospin when your balance reaches it and reminds
   you to cash out. It doesn't ask the host for anything.
@@ -66,7 +66,7 @@ Your max bet is whatever the house's gold can cover for that game's top win.
 
 - If your book and the house's book ever disagree, the account **freezes on both sides**: no
   spins, deposits or payouts between you until it's sorted. My Table shows FROZEN and why.
-- **BOOKS** (on My Table, or `/gallywix dispute HostName`) puts both books side by side. Both
+- **BOOKS** (on My Table, or `/bilgewater dispute HostName`) puts both books side by side. Both
   addons first try to fix it themselves: a deposit or payout the house booked that neither
   addon agreed to is reversed, and an agreed trade that never got booked is added. Anything
   else needs a correction.
@@ -76,25 +76,25 @@ Your max bet is whatever the house's gold can cover for that game's top win.
 - **Trade warnings:** if the other player's addon goes silent or offline in the middle of a
   table trade, your addon writes a signed note of what it saw. It doesn't book or freeze
   anything; it's evidence for the books window and shows as a count beside their name.
-  `/gallywix flags [name]` lists them.
+  `/bilgewater flags [name]` lists them.
 
 ## 4. Want to run a house?
 
-`/gallywix house open`. Players' deposits are kept separate from your bankroll, and max bets
+`/bilgewater house open`. Players' deposits are kept separate from your bankroll, and max bets
 are sized so you can always pay every seat's top win.
 
 - **My House** shows each player's **BALANCE** and **CASH-OUT ASKED** apart, with TRADE,
   BOOKS and STAND UP buttons. **PAY NEXT** opens a trade with the player whose cash-out has
   waited longest; their addon still has to accept before the gold goes in.
 - A trade you or the addon got wrong is fixed with a correction the player must accept:
-  `/gallywix house paid <name> <copper> [reason]` or `/gallywix house received <name>
+  `/bilgewater house paid <name> <copper> [reason]` or `/bilgewater house received <name>
   <copper> [reason]`, or the Credit and Debit buttons in the BOOKS window.
-- `/gallywix stats house` shows your house's totals: spins hosted, gold cashed in and out,
+- `/bilgewater stats house` shows your house's totals: spins hosted, gold cashed in and out,
   house net, by game and by player.
 - **Rehearse a busy house** (Settings) runs 4 to 40 bot seats against a pretend house inside
   your own client, to watch max bets and checks under load. Nothing is sent and no gold moves.
 - Running Gadgetzan Deathroll? Your house only holds the pot and referees. You may take a rake
-  of 0 to 3% (default 0): `/gallywix pit rake <0-3>`. Players see it before they sit.
+  of 0 to 3% (default 0): `/bilgewater pit rake <0-3>`. Players see it before they sit.
 
 ## Stay safe
 
@@ -102,7 +102,7 @@ are sized so you can always pay every seat's top win.
   client checks every result. What the addon *can't* do is force anyone to pay out, so only
   play at houses you trust and keep deposits small with new ones.
 - **Gold only moves when someone clicks Trade.** The **Is it safe?** page in the menu
-  (or `/gallywix safe`) spells out what the addon can and can't do with your gold.
+  (or `/bilgewater safe`) spells out what the addon can and can't do with your gold.
 - **Fake rolls mean nothing.** A real `/roll` is a yellow system message. A "rolls 37 (1-100)"
   line in /say, a whisper or coloured text is just typing. The addon never takes rolls from
   chat: Deathroll uses secrets every player commits to in advance.
@@ -110,59 +110,59 @@ are sized so you can always pay every seat's top win.
   promises in chat don't count.
 - **Run only addons you trust alongside this one, and never share your `WTF` folder** (or its
   SavedVariables). It holds your character's signing key: whoever has it can sign as you.
-  If you ever shared it, or think your key leaked, type `/gallywix rotate-key revoke` and then
+  If you ever shared it, or think your key leaked, type `/bilgewater rotate-key revoke` and then
   `/reload`. Your old key hands over to a new one; your balances, debts and cash-outs stay as
-  they are. (`/gallywix rotate-key` swaps keys without the hurry, once a day.)
+  they are. (`/bilgewater rotate-key` swaps keys without the hurry, once a day.)
 - **"Signing key contested"** beside someone means two different key changes came from their
   old key: someone else may have it. Gold with them freezes until they show you their key
-  themselves (being seated, or `/gallywix rotate-key confirm` on their side). "New key,
+  themselves (being seated, or `/bilgewater rotate-key confirm` on their side). "New key,
   unverified" means their key changed with no handover from the old one: be careful.
-- **Linked characters are public.** If you tick Link my characters, everyone on Gallywix Net
+- **Linked characters are public.** If you tick Link my characters, everyone on Bilgewater Net
   can see those characters belong together. Debt claims and host records travel the net too.
 - **Don't take our word for the fairness:** **History > SPIN CHECKER** re-runs any spin on
   your own PC and shows every check, and **REPLAY** plays it again with the proof, your bet and
-  your balance beside the machine. `/gallywix verify` checks the last spin in chat.
+  your balance beside the machine. `/bilgewater verify` checks the last spin in chat.
 - Next to every max bet you'll see the **most one spin can pay** at that house.
 - Moving gold for games of chance is at your own risk under Blizzard's rules. Keep it
   among friends; the addon never advertises.
 
-## Gallywix Net: who's around
+## Bilgewater Net: who's around
 
-Menu > **Gallywix Net** (or `/gallywix net`) shows everyone with the addon who's online, a net
+Menu > **Bilgewater Net** (or `/bilgewater net`) shows everyone with the addon who's online, a net
 chat, and your communities. You only see players, houses and communities on your own faction
 (and realm, where the client tells the addon its realm).
 
 - **Net chat:** one line every 10 seconds each, so nobody can flood it. Long messages wrap, up
   to 480 characters (sent as up to 3 lines). Net chat also shows in your chat window:
-  `/gallywix netchat off` (or the checkbox on the page) turns that off.
-- **Finding each other:** join a community whose name starts with **Gallywix**. The addon also
+  `/bilgewater netchat off` (or the checkbox on the page) turns that off.
+- **Finding each other:** join a community whose name starts with **Bilgewater**. The addon also
   finds addon users in your guild, group and friends list, and anyone you've played with. In a
   city, **Say hello** finds players standing near you.
-- **First time?** A **Welcome to Gallywix Net** popup offers a community to join. Join it:
-  that's how other addon players find you. The **Communities** list shows every Gallywix
+- **First time?** A **Welcome to Bilgewater Net** popup offers a community to join. Join it:
+  that's how other addon players find you. The **Communities** list shows every Bilgewater
   community on the net with its **join code**. **JOIN** puts Blizzard's own invite link in your
-  chat (click it to open WoW's join window) and shows the code to copy. `/gallywix communities`
+  chat (click it to open WoW's join window) and shows the code to copy. `/bilgewater communities`
   lists them too.
-- **Got a "Join Gallywix Net" popup?** A community member's addon invited you. Click
+- **Got a "Join Bilgewater Net" popup?** A community member's addon invited you. Click
   **Join** and you're in; **No thanks** and you won't be asked again for a week.
 - **Leading a community?** Your addon invites addon users who are in no community for you
-  (`/gallywix autoinvite off` to stop it). When it's nearly full the addon asks you to make the
-  next one (e.g. *Gallywix Net 2*). Give it an invite link that never expires (Communities
+  (`/bilgewater autoinvite off` to stop it). When it's nearly full the addon asks you to make the
+  next one (e.g. *Bilgewater Net 2*). Give it an invite link that never expires (Communities
   window, Invite Members) and the addon puts its join code on everyone's list by itself;
-  `/gallywix invite <code>` also works.
+  `/bilgewater invite <code>` also works.
 - **Several characters?** Tick **Link my characters** so the reputation you earn on one
   counts for all of them. Each character's own key signs the link, so nobody can fake it.
-- `/gallywix chat <text>` talks on net chat; `/gallywix mute Name` hides someone (or
+- `/bilgewater chat <text>` talks on net chat; `/bilgewater mute Name` hides someone (or
   right-click them in the list).
 
 ## Something broke?
 
-Type `/gallywix bug what you saw`, e.g. `/gallywix bug reels froze on Onyxia after free spins`.
+Type `/bilgewater bug what you saw`, e.g. `/bilgewater bug reels froze on Onyxia after free spins`.
 A box opens with the report already selected: **Ctrl+C**, then paste it to the host on
 Discord or in a whisper. It includes your build, the table, your last spins and any Lua
 errors from the addon. Nothing is sent automatically.
 
-Useful commands (`/casino` works the same as `/gallywix`; the old `/kettle` still works too):
-`/gallywix` (machine), `/gallywix menu`, `/gallywix leave`, `/gallywix cashout <host>`,
-`/gallywix dispute <name>`, `/gallywix debts`, `/gallywix stats`, `/gallywix log`,
-`/gallywix voices off`.
+Useful commands (`/casino` works the same as `/bilgewater`):
+`/bilgewater` (machine), `/bilgewater menu`, `/bilgewater leave`, `/bilgewater cashout <host>`,
+`/bilgewater dispute <name>`, `/bilgewater debts`, `/bilgewater stats`, `/bilgewater log`,
+`/bilgewater voices off`.

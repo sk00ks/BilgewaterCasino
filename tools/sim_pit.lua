@@ -5,7 +5,7 @@
 -- seat (first to sit, last to sit, the opener) has an edge. Expected: each of n seats wins
 -- Last Man about 1/n of the time and is Sudden Death's loser about 1/n of the time.
 local ns = {}
-local function load(f) assert(loadfile("../GallywixEmporium/" .. f))("GallywixEmporium", ns) end
+local function load(f) assert(loadfile("../BilgewaterCasino/" .. f))("BilgewaterCasino", ns) end
 load("Libs/sha256.lua")
 ns.RegisterGame = function() end
 load("Fair.lua")
