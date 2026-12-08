@@ -1040,7 +1040,7 @@ function L:RefreshTable()
     .. (function()
       local amt, req = ns.Board.Requested(s.partner)
       if not req or s.practice then return "" end
-      return ("\n|cffe0b75aCash-out asked %s:|r %s"):format(ns.Money(amt, true), ns.Board.DeliveryLine(req))
+      return ("\n|cffe0b75aCash-out asked %s:|r %s"):format(ns.Money(amt, true), ns.Board.DeliveryLine(req, s.partner))
     end)())
   local real = not s.practice
   self.depMail:SetEnabled(real and ns.MailOpen())
@@ -2480,6 +2480,16 @@ local STATUS_TIP = {
   settled = "The player reported the debt paid.",
 }
 
+-- Has the host received the cash-out request? (Board.lua B.Receipt)
+local RECEIPT_TEXT = {
+  yes = "|cff70d070yes, signed|r", no = "|cffffa040not yet|r", unchecked = "|cffc0a070signed, unchecked|r",
+}
+local RECEIPT_TIP = {
+  yes = "Host got it: the host's addon signed a receipt for this exact request, checked with the host's own key.",
+  no = "Host got it: not yet. The host's addon hasn't signed a receipt for this request (it may have been offline since the player asked). The player's addon keeps sending it.",
+  unchecked = "Host got it: a receipt is attached, but it's signed with a key we haven't had from the host directly, so it may be fake.",
+}
+
 -- A host's record with us, short (host list) or long (tooltip).
 function L.Reputation(st, short)
   if not st then return "no history with you" end
@@ -2557,8 +2567,8 @@ function L:BuildDebts(p)
     C_Timer.After(30, tickDebts)
   end
   C_Timer.After(30, tickDebts)
-  local COLS = { 0, 150, 300, 410, 530 }
-  for c, label in ipairs({ "HOST", "PLAYER", "CASH-OUT ASKED", "STATUS", "ASKED ON" }) do
+  local COLS = { 0, 120, 240, 340, 470, 570 }
+  for c, label in ipairs({ "HOST", "PLAYER", "CASH-OUT ASKED", "STATUS", "HOST GOT IT?", "ASKED ON" }) do
     local hd = text(p, BOLD, 9, "")
     hd:SetPoint("TOPLEFT", 20 + COLS[c], -104)
     hd:SetText("|cff7d7666" .. label .. "|r")
@@ -2571,7 +2581,7 @@ function L:BuildDebts(p)
     r.bg = box(r, "BACKGROUND", "ui_round", 6)
     r.bg:SetColor(1, 1, 1, i % 2 == 0 and 0.03 or 0.05)
     r.cells = {}
-    for c = 1, 5 do
+    for c = 1, 6 do
       local t = text(r, FRIZ, 10, "")
       t:SetPoint("LEFT", 4 + COLS[c], 0)
       t:SetWidth((COLS[c + 1] or (W - 90)) - COLS[c] - 8)
@@ -2585,6 +2595,7 @@ function L:BuildDebts(p)
       GameTooltip:SetOwner(r, "ANCHOR_RIGHT")
       GameTooltip:AddLine((r.status:gsub("^%l", string.upper)), 1, 0.82, 0.3)
       GameTooltip:AddLine(STATUS_TIP[r.status] or "", 0.85, 0.85, 0.85, true)
+      if r.receipt then GameTooltip:AddLine(RECEIPT_TIP[r.receipt], 0.75, 0.85, 0.75, true) end
       GameTooltip:Show()
     end)
     r:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -2620,7 +2631,7 @@ function L:RefreshDebts()
     elseif m.disputed then
       state = ("|cffffd100%s says you were paid|r - type /bilgewater paid %s if the gold arrived"):format(ns.ShortName(m.host), ns.ShortName(m.host))
     elseif m.req then
-      state = ("|cffff4040cash-out asked %s, unpaid %s|r - %s"):format(money(m.req.amount), B.Ago(now - (m.req.t or now)), B.DeliveryLine(m.req))
+      state = ("|cffff4040cash-out asked %s, unpaid %s|r - %s"):format(money(m.req.amount), B.Ago(now - (m.req.t or now)), B.DeliveryLine(m.req, m.host))
     else
       state = "|cffaaaaaabalance only, no cash-out asked|r"
     end
@@ -2647,9 +2658,10 @@ function L:RefreshDebts()
       r.cells[1]:SetText("|cffffffff" .. ns.ShortName(c.host) .. "|r" .. (ns.TradeWatch and ns.TradeWatch.Tag(c.host) or ""))
       r.cells[2]:SetText(ns.ShortName(c.player) .. (ns.TradeWatch and ns.TradeWatch.Tag(c.player) or ""))
       r.cells[3]:SetText(e.owed > 0 and money(e.owed) or ("|cff808080" .. ns.Money(c.bal, true) .. "|r"))
-      r.cells[4]:SetText("|cff" .. col .. B.Describe(c, e.status):gsub(", awaiting receipt", "") .. "|r"
-        .. (c.acked and e.owed > 0 and " |cff70d070signed receipt|r" or ""))
-      r.cells[5]:SetText(e.status == "mailed" and "|cffaaaaaaawaiting receipt|r" or (c.asked and c.asked > 0 and date("%m-%d %H:%M", c.asked)) or "?")
+      r.cells[4]:SetText("|cff" .. col .. B.Describe(c, e.status):gsub(", awaiting receipt", "") .. "|r")
+      r.receipt = e.owed > 0 and B.Receipt(c, e.status) or nil
+      r.cells[5]:SetText(RECEIPT_TEXT[r.receipt] or "|cff606060-|r")
+      r.cells[6]:SetText(e.status == "mailed" and "|cffaaaaaaawaiting receipt|r" or (c.asked and c.asked > 0 and date("%m-%d %H:%M", c.asked)) or "?")
     end
   end
   self.debtEmpty:SetText(#list == 0 and "|cffaaaaaaThe board is clear: no unpaid cash-outs reported.|r" or "")

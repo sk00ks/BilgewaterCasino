@@ -1042,3 +1042,30 @@ voice lines and lore. Everything above this section is history and keeps the old
 - The guide HTML is renamed `docs/BilgewaterCasino-Guide.html`; the PDF was only renamed and
   still shows the old name until it's reprinted with Edge on the owner's PC.
 - The GitHub repository is renamed `sk00ks/BilgewaterCasino` (owner's choice); GitHub redirects the old URL.
+
+## 2026-12-08: cash-out receipts and the host-offline warning (harness only)
+
+The owner asked that a cash-out request always says whether the host got it.
+- **Received:** when the host's addon signs its receipt (CACK) the player is told once,
+  in green: "<host> received your cash-out request for X (their addon signed a receipt)".
+- **Not received:** if our whisper to the host bounces, or no receipt comes back within
+  `B.ACK_WAIT` (8 s, the host is online but its addon isn't answering), the player is warned:
+  the host looks offline, how many Bilgewater Net members are online (signed presence
+  records, not counting the player or host; one person can play several characters), and that
+  the request is kept and goes to the host as soon as their addon is heard from. A warning
+  only: nothing is blocked. When the receipt arrives later the player is told.
+- **Relayed when possible:** besides the existing resend (B.Heard, the host's CQ at login),
+  the request now also travels along the net. The player's claim (owed:<host>, signed with
+  the player's own key) carries the request; a host whose addon never got it takes it from the
+  claim (`ns.HouseNetCash`, only under the player's first-hand key, only a request id it hasn't
+  had or closed, so a replayed claim can't bring one back) and answers with its signed receipt
+  both by whisper and as a net record `rcpt:<player>` (body id~amount~sig, 7 days). Only the
+  player it names uses it, through `B.CashAck`, which checks the signature under the host's
+  own key. So host and player never need to be online at the same time.
+- **Debt board:** a new column "HOST GOT IT?" per claim: "yes, signed" (the host's own key
+  signed a receipt for exactly that id and amount), "not yet", or "signed, unchecked" when the
+  claim's key isn't confirmed as the host's (a made-up claim can carry its own key and its own
+  receipt, so it never shows "yes"). The player's own rows say "the host received it (signed
+  receipt)" or "host offline, not received yet (N net members online; relayed when possible)".
+- No protocol or fingerprint change. Older clients ignore `rcpt:` records (the net only passes
+  on kinds it knows). New saved field: `account.netRcpt` (optional). Suite: `test_cashreceipt.lua`.
