@@ -47,6 +47,7 @@ Mail.lua
 Net.lua
 Board.lua
 Community.lua
+Keys.lua
 Sim.lua
 UI.lua
 WolfUI.lua

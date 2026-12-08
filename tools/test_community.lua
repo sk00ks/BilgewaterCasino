@@ -184,7 +184,9 @@ do
   local main, alt, other = P[4], P[5], P[1]
   -- the alt's key lives in the same account's saved data
   main.db().keys = main.db().keys or {}
-  main.db().keys[alt.name] = alt.db().keys[alt.name]
+  -- (the addon keeps seeds out of the saved table while it runs and puts them back at
+  -- logout, so a shared file holds the alt's seed: copy it the way the file would)
+  main.db().keys[alt.name] = { seed = alt.ns.Fair.SeedFor(alt.name), pk = alt.db().keys[alt.name].pk }
   main.db().altLink = true
   main.ns.Community.AnnounceAlts()
   run(10, true)

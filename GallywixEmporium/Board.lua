@@ -394,8 +394,14 @@ local function applyClaim(r)
       return
     end
   end
+  -- signed under a key the host has since said leaked (/gallywix rotate-key revoke), and new
+  -- to us: kept and still owed (revoking can't erase a debt) but not confirmed, since
+  -- whoever holds the leaked key could have signed it
+  local rv = F.RevokedAt(host, key)
+  local revokedKey = rv and now() >= rv or nil
   local claim = { player = player, host = host, lc = lc, lh = lh, bal = bal, sig = sig, hostPk = key,
-    asked = asked, mailed = mailed and mailed > 0 and mailed or nil, seen = now(), exp = r.exp, oldKey = oldKey, otherKey = otherKey }
+    asked = asked, mailed = mailed and mailed > 0 and mailed or nil, seen = now(), exp = r.exp, oldKey = oldKey, otherKey = otherKey,
+    revokedKey = revokedKey }
   if req then
     -- what was asked for (never more than the signed balance), and whether the host's
     -- own key signed a receipt for exactly that request
@@ -459,7 +465,12 @@ local function applyRebuttal(r)
   -- kept with the key it checks under; it only counts once that's the player's own key
   local known, direct = F.PinnedKey(player)
   local key = direct and known or playerPk
-  if not F.VerifyHex(key, statement(host, player, lc, lh, bal), sig) then
+  local text = statement(host, player, lc, lh, bal)
+  local ok = F.VerifyHex(key, text, sig)
+  if not ok and key ~= playerPk and F.OldKeyCounts(player, playerPk, now()) and F.VerifyHex(playerPk, text, sig) then
+    key, ok = playerPk, true -- the player rotated their key after countersigning: their old key still counts
+  end
+  if not ok then
     B.stats.invalid = B.stats.invalid + 1
     ns.Log("Debt board: %s's answer to %s isn't signed by %s; ignored.", host, player, player)
     return
@@ -594,7 +605,7 @@ function B.Status(claim)
   if rb and owed > 0 and rb.lc > claim.lc and rb.bal < claim.bal then
     -- the answer counts only under the player's own key
     local pk, direct = F.PinnedKey(claim.player)
-    if direct and rb.pk == pk then
+    if direct and (rb.pk == pk or F.OldKeyCounts(claim.player, rb.pk, rb.seen)) then
       if rb.bal <= 0 then return "answered", 0 end
       return "part paid", math.min(owed, rb.bal)
     end
@@ -605,6 +616,7 @@ function B.Status(claim)
     -- signed with a key the host used before: the debt stands (a reset can't erase it)
     if not F.WasKey(claim.host, claim.hostPk) then return "other key", 0 end
   end
+  if claim.revokedKey then return "unconfirmed", owed end
   if not direct then return "unconfirmed", owed end
   if claim.req and claim.req <= 0 then return "settled", 0 end -- nothing requested: nothing owed
   local dp = bdb().disputes[claim.player .. "/" .. claim.host]
@@ -618,9 +630,17 @@ end
 function B.Describe(c, st)
   st = st or B.Status(c)
   local t = now()
+  if c.revokedKey and st ~= "settled" and st ~= "answered" then
+    local d = B.Describe({ host = c.host, asked = c.asked, mailed = c.mailed }, st)
+    return d .. " (signed with a key the host reported leaked)"
+  end
   if c.hostPk and F.WasKey(c.host, c.hostPk) and st ~= "settled" and st ~= "answered" then
     local d = B.Describe({ host = c.host, asked = c.asked, mailed = c.mailed }, st)
     return d .. " (host changed key)"
+  end
+  local note = c.player and F.KeyNote(c.host) or ""
+  if note ~= "" and st ~= "settled" and st ~= "answered" then
+    return B.Describe({ host = c.host, asked = c.asked, mailed = c.mailed }, st) .. " (" .. note .. ")"
   end
   if st == "mailed" and c.mailed then return ("mailed %s ago, awaiting receipt"):format(B.Ago(t - c.mailed)) end
   if (st == "unpaid" or st == "part paid" or st == "disputed" or st == "unconfirmed") and c.asked and c.asked > 0 then

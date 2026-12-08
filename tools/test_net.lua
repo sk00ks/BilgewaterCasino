@@ -94,7 +94,9 @@ do
     P[8].ns.SendRaw(("NR|1|Ghost-Realm|host|%d|%d|x|%s"):format(os.time() + i, os.time() + 900 + i, string.rep("0", 128)), "WHISPER", P[9].name)
   end
   run(3)
-  check(P[9].ns.Net.stats.dropped >= 40, "P9 dropped everything past its per-minute allowance (" .. P[9].ns.Net.stats.dropped .. ")")
+  -- the message gate (Core.lua) cuts a flooding stranger off first; the net's own allowance backs it up
+  local cut = P[9].ns.Net.stats.dropped + P[9].ns.Gate.stats.dropped
+  check(cut >= 40, "P9 dropped everything past its allowance (" .. cut .. ")")
 end
 
 print("6. stale and junk messages do nothing")

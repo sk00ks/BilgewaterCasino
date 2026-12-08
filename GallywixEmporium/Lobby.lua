@@ -999,6 +999,11 @@ function L:RefreshTable()
           note = "  |cff9a927e" .. (via and ("as " .. ns.ShortName(via) .. ": ") or "") .. L.Reputation(st, true) .. "|r"
         end
         if lvl then note = ("  |cff9a927elvl %d|r"):format(lvl) .. note end
+        -- a recent key rotation, or a key nobody's old key vouched for, shows by the name
+        local kn = ns.Fair.KeyNote(e.name)
+        if kn ~= "" then
+          note = ("  |cff%s%s|r"):format(kn == "signing key contested" and "ff4040" or (kn == "new key, unverified" and "ffd100" or "9a927e"), kn) .. note
+        end
         r.rep = { st = st, d = d }
         local hr = e.h.risk or ns.RiskFromBase(e.h.maxBet)
         local top = ns.HouseTopPayout(hr, e.h.cap)
@@ -1958,6 +1963,11 @@ local TRUST = {
   { "What it can't promise",
     "A house can refuse to pay you out. That's what the debt board, reputation and deposit warnings are for. Play at houses"
     .. " you trust and keep deposits small with new ones." },
+  { "Your signing key: keep your saved data to yourself",
+    "Your key proves your balances and debts are yours. It lives in your SavedVariables file (WTF folder), and any other addon you"
+    .. " install can read it while WoW runs, so only use addons you trust. Never share that file. If you have (or think your key"
+    .. " leaked), type /gallywix rotate-key revoke: your old key hands over to a new one and your gold and debts stay as they are.",
+    wide = true },
 }
 
 function L:BuildTrust(p)
@@ -1968,14 +1978,15 @@ function L:BuildTrust(p)
   sub:SetPoint("BOTTOMLEFT", h, "BOTTOMRIGHT", 12, 2)
   sub:SetText("|cff9a927eWhat this addon can and can't do, in plain words|r")
   local colW = floor((W - 90) / 2)
+  local ROW = 86 -- four rows: three pairs and the full-width key warning
   for i, t in ipairs(TRUST) do
     local col, row = (i - 1) % 2, floor((i - 1) / 2)
     local head = text(p, SEMI, 12, "")
-    head:SetPoint("TOPLEFT", 20 + col * (colW + 20), -48 - row * 104)
+    head:SetPoint("TOPLEFT", 20 + col * (colW + 20), -48 - row * ROW)
     head:SetText("|cffe0b75a" .. t[1] .. "|r")
     local body = text(p, FRIZ, 10, "")
     body:SetPoint("TOPLEFT", head, "BOTTOMLEFT", 0, -5)
-    body:SetWidth(colW)
+    body:SetWidth(t.wide and colW * 2 + 20 or colW)
     body:SetJustifyH("LEFT")
     body:SetSpacing(2)
     body:SetTextColor(0.85, 0.85, 0.85)
@@ -1983,7 +1994,8 @@ function L:BuildTrust(p)
   end
   -- your own spins, re-checked now, per house
   local mh = text(p, SEMI, 12, "")
-  mh:SetPoint("TOPLEFT", 20, -48 - 3 * 104)
+  local statsY = -48 - 4 * ROW
+  mh:SetPoint("TOPLEFT", 20, statsY)
   mh:SetText("|cffe0b75aYour spins, worked out again on your PC|r")
   self.trustStats = text(p, FRIZ, 10, "")
   self.trustStats:SetPoint("TOPLEFT", mh, "BOTTOMLEFT", 0, -6)
@@ -1992,7 +2004,7 @@ function L:BuildTrust(p)
   self.trustStats:SetSpacing(3)
   -- opening the page only reads each spin's last verdict; these run the checks
   local again = skinButton(p, "CHECK ALL AGAIN", 130, 22, function() L:RunTrustCheck(true) end, { 0.2, 0.45, 0.2 })
-  again:SetPoint("TOPRIGHT", -20, -48 - 3 * 104)
+  again:SetPoint("TOPRIGHT", -20, statsY)
   again:SetScript("OnEnter", function(bt)
     GameTooltip:SetOwner(bt, "ANCHOR_TOP")
     GameTooltip:AddLine("Check all again", 1, 0.82, 0)

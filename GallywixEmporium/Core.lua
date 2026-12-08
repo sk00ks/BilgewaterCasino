@@ -31,6 +31,187 @@ function ns.WireNumber(x, base)
   return nil
 end
 
+---------------------------------------------------------------------------
+-- Inbound message gate (issue #12)
+---------------------------------------------------------------------------
+-- Whispers outside instances aren't throttled by the server, and some messages make us
+-- check an Ed25519 signature (about 20 ms of Lua each). Without a limit, one griefer
+-- whispering junk could freeze the game. Every addon message we handle (GWKETTLE,
+-- GWDISPUTE, GWPIT, GWTRADE) goes through ns.Admit first:
+--   * cheap checks first: a string within the client's limit, from a named sender;
+--   * each sender has a token bucket, sized by who they are:
+--       table    our host, our house's players, our dispute and trade partners: far above
+--                anything real play sends (8 seats on autospin, a resync after a /reload,
+--                an 8-seat Deathroll, a dispute book swap). Past it they're DELAYED, never
+--                dropped, so no game message is ever lost.
+--       known    characters whose key we hold, or Gallywix Net peers we know first-hand
+--       stranger anyone else
+--     known and stranger senders who run out are dropped: that's flooding;
+--   * all non-table senders together get a per-second allowance; past it their messages
+--     wait in a bounded queue (dropped when it's full);
+--   * queued messages are handled a few per frame, within a time budget, in the order
+--     each sender sent them.
+-- The numbers were checked against harness rehearsals of the heaviest real traffic
+-- (tools/test_gate.lua): real play never touches a limit.
+local Gate = { stats = { admitted = 0, delayed = 0, dropped = 0, peakQueue = 0, peakUse = 0 } }
+ns.Gate = Gate
+Gate.TIERS = {
+  table = { rate = 40, burst = 400 },
+  known = { rate = 12, burst = 200 },
+  stranger = { rate = 4, burst = 40 },
+}
+Gate.OUTSIDE_PER_SEC = 120  -- messages a second from everyone but table partners, all together
+Gate.QUEUE_MAX = 600        -- waiting messages from non-table senders
+Gate.TABLE_QUEUE_MAX = 5000 -- waiting messages from table partners (memory guard only)
+Gate.FRAME_MS = 8           -- time spent on waiting messages each frame
+
+local buckets, waiting, order = {}, {}, {}
+local queued, tableQueued, draining = 0, 0, false
+local win = { t0 = 0, n = 0 }
+
+-- Other files add checks for who counts as a table partner (Session, House, Dispute...).
+ns.PartnerChecks = {}
+function Gate.TierOf(name)
+  for _, f in ipairs(ns.PartnerChecks) do
+    local ok, yes = pcall(f, name)
+    if ok and yes then return "table" end
+  end
+  local d = ns.db
+  if d and d.pins and d.pins[name] then return "known" end
+  local peer = d and d.net and d.net.peers and d.net.peers[name]
+  if peer and ns.Net and ns.Net.TRUSTED and ns.Net.TRUSTED[peer.src] then return "known" end
+  return "stranger"
+end
+
+local function bucket(name, tier)
+  local now = GetTime()
+  local spec = Gate.TIERS[tier]
+  local b = buckets[name]
+  if not b then
+    b = { tokens = spec.burst, t = now }
+    buckets[name] = b
+  end
+  if b.tier and b.tier ~= tier then
+    -- moved up (seated, a key pinned): the bigger allowance applies at once; moved down: capped
+    b.tokens = b.tokens + math.max(0, spec.burst - Gate.TIERS[b.tier].burst)
+  end
+  b.tokens = math.min(spec.burst, b.tokens + (now - b.t) * spec.rate)
+  b.t, b.tier = now, tier
+  return b
+end
+
+local function outsideRoom()
+  local now = GetTime()
+  if now - win.t0 >= 1 then win.t0, win.n = now, 0 end
+  return win.n < Gate.OUTSIDE_PER_SEC
+end
+
+local drain
+local function enqueue(name, tier, item)
+  if tier == "table" then
+    if tableQueued >= Gate.TABLE_QUEUE_MAX then Gate.stats.dropped = Gate.stats.dropped + 1 return false end
+    tableQueued = tableQueued + 1
+  else
+    if queued >= Gate.QUEUE_MAX then Gate.stats.dropped = Gate.stats.dropped + 1 return false end
+    queued = queued + 1
+  end
+  item.tier = tier
+  local q = waiting[name]
+  if not q then q = {} waiting[name] = q order[#order + 1] = name end
+  q[#q + 1] = item
+  Gate.stats.delayed = Gate.stats.delayed + 1
+  Gate.stats.peakQueue = math.max(Gate.stats.peakQueue, queued + tableQueued)
+  if not draining then draining = true C_Timer.After(0, drain) end
+  return true
+end
+
+local function run(item)
+  local ok, err = pcall(item.fn, item.prefix, item.text, item.channel, item.sender)
+  if not ok and ns.Log then ns.Log("Error handling a queued message from %s: %s", tostring(item.sender), tostring(err)) end
+end
+
+function drain()
+  local start = debugprofilestop and debugprofilestop() or 0
+  local progress = true
+  while progress and #order > 0 do
+    progress = false
+    local i = 1
+    while i <= #order do
+      local name = order[i]
+      local q = waiting[name]
+      local item = q and q[1]
+      if not item then
+        waiting[name] = nil
+        table.remove(order, i)
+      else
+        local b = bucket(name, item.tier)
+        if b.tokens >= 1 and (item.tier == "table" or outsideRoom()) then
+          b.tokens = b.tokens - 1
+          if item.tier ~= "table" then win.n = win.n + 1 queued = queued - 1 else tableQueued = tableQueued - 1 end
+          table.remove(q, 1)
+          Gate.stats.admitted = Gate.stats.admitted + 1
+          run(item)
+          progress = true
+          if debugprofilestop and debugprofilestop() - start > Gate.FRAME_MS then
+            C_Timer.After(0, drain)
+            return
+          end
+        end
+        i = i + 1
+      end
+    end
+  end
+  if #order > 0 then
+    -- everyone left is waiting for tokens: look again shortly
+    C_Timer.After(0.05, drain)
+  else
+    draining = false
+  end
+end
+
+-- Should this message be handled now? false: dropped, or queued (fn runs it later).
+function ns.Admit(prefix, text, channel, sender, fn)
+  if type(text) ~= "string" or #text > ns.MAX_WIRE or type(sender) ~= "string" or sender == "" then return false end
+  local name = ns.FullName and ns.FullName(sender) or sender
+  if not name or name == "" then return false end
+  if ns.Me and name == ns.Me() then return true end
+  local tier = Gate.TierOf(name)
+  local b = bucket(name, tier)
+  local item = { prefix = prefix, text = text, channel = channel, sender = sender, fn = fn }
+  -- a sender with messages already waiting waits behind them (order matters)
+  if waiting[name] and waiting[name][1] then
+    if tier ~= "table" and b.tokens < 1 then Gate.stats.dropped = Gate.stats.dropped + 1 return false end
+    enqueue(name, tier, item)
+    return false
+  end
+  if b.tokens >= 1 and (tier == "table" or outsideRoom()) then
+    b.tokens = b.tokens - 1
+    if tier ~= "table" then win.n = win.n + 1 end
+    Gate.stats.admitted = Gate.stats.admitted + 1
+    local use = Gate.TIERS[tier].burst - b.tokens
+    if tier == "table" and use > Gate.stats.peakUse then Gate.stats.peakUse = use end
+    return true
+  end
+  if tier == "table" then enqueue(name, tier, item) return false end
+  if b.tokens < 1 then
+    -- out of allowance and not a table partner: flooding
+    Gate.stats.dropped = Gate.stats.dropped + 1
+    return false
+  end
+  enqueue(name, tier, item) -- has allowance, but strangers as a whole are busy: wait
+  return false
+end
+
+-- Forget buckets of senders quiet for a while (Gate.Tidy runs from the house tick).
+function Gate.Tidy()
+  local now = GetTime()
+  for name, b in pairs(buckets) do
+    if now - b.t > 300 and not waiting[name] then buckets[name] = nil end
+  end
+end
+function Gate.Waiting() return queued + tableQueued end
+function Gate.Reset() buckets, waiting, order, queued, tableQueued, draining = {}, {}, {}, 0, 0, false win.t0, win.n = 0, 0 end
+
 -- Games. Each engine calls ns.RegisterGame(engine, meta) when it loads; the
 -- game-select window lists them in this order.
 ns.GAME_ORDER, ns.GAMES = {}, {}
@@ -465,6 +646,8 @@ function ns.InitDB()
     __newindex = function(_, k, v) if ns.PER_CHAR[k] then charRec(db)[k] = v else db[k] = v end end,
   })
   charRec(db)
+  -- signing keys leave the saved table now and go back at logout (Fair.lua)
+  if ns.Fair and ns.Fair.HideKeys then ns.Fair.HideKeys() end
 end
 
 ---------------------------------------------------------------------------

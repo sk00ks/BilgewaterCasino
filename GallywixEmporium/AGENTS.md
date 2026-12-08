@@ -10,8 +10,8 @@ The folder that ships: it is copied into `Interface\AddOns\GallywixEmporium` as 
 Engines (`*Engine.lua`, `Engine.lua`, `PitEngine.lua`) own game math and are part of the build
 fingerprint. `*UI.lua`, `UI.lua`, `Lobby.lua`, `FX.lua`, `Voices.lua`, `Models.lua` own
 presentation. `Core.lua`, `Fair.lua`, `Session.lua`, `House.lua`, `Verify.lua`, `Net.lua`,
-`Board.lua`, `Community.lua`, `Dispute.lua`, `TradeWatch.lua`, `Mail.lua`, `Pit.lua` own money,
-fairness and networking. `Media/` holds art and sound made by `tools/make_*.js`.
+`Board.lua`, `Community.lua`, `Keys.lua`, `Dispute.lua`, `TradeWatch.lua`, `Mail.lua`, `Pit.lua` own
+money, fairness and networking. `Media/` holds art and sound made by `tools/make_*.js`.
 
 ## Local Contracts
 
@@ -39,6 +39,21 @@ fairness and networking. `Media/` holds art and sound made by `tools/make_*.js`.
 - **Forever names.** The client gives no realm: names are "First Surname" and whispers must not
   get a trailing "-". Use `ns.WhisperTarget` / `ns.ShortName`.
 - **Chat output** goes through `ns.Print`, never bare `print()`.
+- **Signing key secrets never sit in the saved table while the game runs.** `Fair.lua` moves
+  `db.keys[name].seed` / `.nextSeed` into a file-local vault at load (`F.HideKeys`, from
+  `ns.InitDB`) and writes them back on `PLAYER_LOGOUT` (`F.RestoreKeys`, its own frame). Read a
+  seed only through `F.SeedFor` / `F.MyKey` / `F.NextKey`; never copy one into `ns`, a log, a
+  message or any other saved field. New keys come from `F.NewKeySeed` (the stirred pool), not
+  `F.NewSecret`.
+- **Key changes never erase money records.** A rotation (`Keys.lua`) only moves the pin: the old
+  key goes into `pins[name].changes` so `F.WasKey` / `F.OldKeyCounts` keep debts and old
+  signatures valid; a revoked key's new signatures are shown, still owed, but unconfirmed. Two
+  handovers from one old key freeze money with that character until they show their key
+  themselves. Don't add a path where a key change clears a debt, a dispute or a cash-out.
+- **Every inbound addon message goes through `ns.Admit`** (Core.lua) before it is parsed. A new
+  prefix or handler calls it first; a new kind of table partner (someone we have a seat, gold or
+  a book with) registers in `ns.PartnerChecks` so it is delayed, never dropped. Don't lower the
+  allowances without re-running `tools/test_gate.lua`.
 - **Addon messages are untrusted input.** The server stamps the sender, nothing else. Every
   `CHAT_MSG_ADDON` handler checks the prefix, that the text is a string of at most `ns.MAX_WIRE`
   bytes, the channel (whisper only, except the PING/NP discovery pings) and that the sender is

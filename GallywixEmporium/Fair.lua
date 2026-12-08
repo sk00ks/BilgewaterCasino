@@ -81,6 +81,122 @@ end
 
 function F.CanSign() return ns.Ed25519 ~= nil and ns.db ~= nil end
 
+---------------------------------------------------------------------------
+-- Keeping signing keys out of sight (issue #11)
+---------------------------------------------------------------------------
+-- WoW gives addons no private storage: SavedVariables are a plain file, and every
+-- addon runs in the same Lua state, so any addon can read GallywixKettlesDB while
+-- the game runs. The secret halves of our keys (db.keys[name].seed, and a key
+-- waiting to take over after /gallywix rotate-key: .nextSeed) are moved into this
+-- file-local table as soon as the saved data loads, and written back at
+-- PLAYER_LOGOUT, just before WoW saves the file. Nothing else here can reach
+-- `vault`, and nothing outside the addon can reach ns.
+--
+-- Why a crash can't lose a key: WoW writes SavedVariables only on a clean logout,
+-- /reload or quit (after PLAYER_LOGOUT). A crash or disconnect writes nothing, so
+-- the file on disk keeps the copy (seed included) from the last clean save.
+-- The only way the file is written is through PLAYER_LOGOUT, which puts them back.
+local vault = {}       -- name -> { seed = hex, nextSeed = hex }
+local loadedNext = {}  -- names whose pending key was read from disk (it's saved)
+
+local SECRET_FIELDS = { "seed", "nextSeed" }
+
+-- Move every secret out of the saved table (safe to call again: it only moves what's there).
+function F.HideKeys()
+  local keys = ns.db and ns.db.keys
+  if type(keys) ~= "table" then return end
+  for name, k in pairs(keys) do
+    if type(k) == "table" then
+      for _, f in ipairs(SECRET_FIELDS) do
+        local s = k[f]
+        if type(s) == "string" and #s == 64 then
+          vault[name] = vault[name] or {}
+          vault[name][f] = s
+          if f == "nextSeed" then loadedNext[name] = true end
+        end
+        k[f] = nil
+      end
+    end
+  end
+end
+
+-- Put them back (PLAYER_LOGOUT: WoW writes the file right after).
+function F.RestoreKeys()
+  local db = GallywixKettlesDB
+  if type(db) ~= "table" then return end
+  db.keys = type(db.keys) == "table" and db.keys or {}
+  for name, v in pairs(vault) do
+    local k = db.keys[name]
+    if type(k) ~= "table" then k = {} db.keys[name] = k end
+    for _, f in ipairs(SECRET_FIELDS) do
+      if v[f] then k[f] = v[f] end
+    end
+  end
+end
+
+-- A character's secret (field "seed" or "nextSeed"), wherever it is right now.
+local function secret(name, f)
+  local v = vault[name]
+  if v and v[f] then return v[f] end
+  -- something put a seed straight into the table (an older build sharing the file,
+  -- or the test harness): take it into the vault
+  local k = ns.db and ns.db.keys and ns.db.keys[name]
+  if type(k) == "table" and type(k[f]) == "string" and #k[f] == 64 then
+    F.HideKeys()
+    return vault[name] and vault[name][f]
+  end
+end
+F.SeedFor = function(name) return secret(name, "seed") end
+
+local function setSecret(name, f, s)
+  vault[name] = vault[name] or {}
+  vault[name][f] = s
+end
+
+-- Our own logout handler, on its own frame and registered at load, so nothing else
+-- running at logout (another file's handler, another addon's error) can stop it.
+if CreateFrame then
+  local kf = CreateFrame("Frame")
+  kf:RegisterEvent("PLAYER_LOGOUT")
+  kf:SetScript("OnEvent", function() F.RestoreKeys() end)
+end
+
+---------------------------------------------------------------------------
+-- Entropy for long-lived keys (issue #14)
+---------------------------------------------------------------------------
+-- Round secrets are fine with entropyString(): commit-reveal protects them. A
+-- signing key lives for months, so its seed also mixes in a pool stirred for the
+-- first minute after login with frame timings (debugprofilestop has sub-ms
+-- resolution and jitters every frame), the cursor, and a few things that differ
+-- per player and per moment: the character's GUID, gold, memory use and table
+-- addresses.
+local function memUse() local ok, n = pcall(collectgarbage, "count") return ok and n or 0 end
+local pool = sha256("GALLYWIX-POOL|" .. entropyString())
+local stirs = 0
+local function stir(extra)
+  local x, y = 0, 0
+  if GetCursorPosition then x, y = GetCursorPosition() end
+  pool = sha256(table.concat({ pool, tostring(debugprofilestop and debugprofilestop() or 0), tostring(x), tostring(y),
+    tostring(GetTime and GetTime() or 0), tostring(memUse()), tostring({}), tostring(extra or "") }, "|"))
+  stirs = stirs + 1
+end
+if CreateFrame then
+  local ef, left = CreateFrame("Frame"), 60
+  ef:SetScript("OnUpdate", function(self, dt)
+    stir(dt)
+    left = left - (tonumber(dt) or 1)
+    if left <= 0 then self:SetScript("OnUpdate", nil) end
+  end)
+end
+
+-- A fresh 64-hex seed for a signing key.
+function F.NewKeySeed()
+  stir(table.concat({ tostring(UnitGUID and UnitGUID("player") or ""), tostring(GetMoney and GetMoney() or 0),
+    tostring(time and time() or 0), stirs }, ":"))
+  return sha256(table.concat({ "GALLYWIX-KEYSEED", pool, entropyString(), F.NewSecret(), F.NewSecret() }, "|"))
+end
+F.Stir = stir
+
 local myKey
 -- This character's key (made the first time it's needed, kept in saved data).
 function F.MyKey()
@@ -89,16 +205,70 @@ function F.MyKey()
   local E = ns.Ed25519
   ns.db.keys = ns.db.keys or {}
   local k = ns.db.keys[me]
-  if type(k) ~= "table" or type(k.seed) ~= "string" or #k.seed ~= 64 then
-    k = { seed = sha256(entropyString() .. F.NewSecret() .. F.NewSecret()), made = time(),
-      guid = UnitGUID and UnitGUID("player") or nil }
-    ns.db.keys[me] = k
+  if type(k) ~= "table" then k = {} ns.db.keys[me] = k end
+  local seed = secret(me, "seed")
+  if not seed then
+    seed = F.NewKeySeed()
+    setSecret(me, "seed", seed)
+    k.made, k.guid = time(), UnitGUID and UnitGUID("player") or nil
   end
-  local key = E.KeyFromSeed(E.FromHex(k.seed))
+  local key = E.KeyFromSeed(E.FromHex(seed))
   k.pk = E.ToHex(key.pk)
   myKey = { me = me, key = key, hex = k.pk }
   return key, k.pk
 end
+
+-- The key /gallywix rotate-key made and that waits to take over (nil if none).
+-- saved: it was read back from the saved file, so a crash can no longer lose it.
+function F.NextKey()
+  local me = ns.Me()
+  local seed = secret(me, "nextSeed")
+  if not seed then return nil end
+  local key = ns.Ed25519.KeyFromSeed(ns.Ed25519.FromHex(seed))
+  return key, ns.Ed25519.ToHex(key.pk), loadedNext[me] == true
+end
+
+function F.MakeNextKey()
+  local me = ns.Me()
+  setSecret(me, "nextSeed", F.NewKeySeed())
+  loadedNext[me] = nil
+  local _, pk = F.NextKey()
+  local k = ns.db.keys[me]
+  if k then k.nextPk, k.nextMade = pk, time() end
+  return pk
+end
+
+function F.DropNextKey()
+  local me = ns.Me()
+  if vault[me] then vault[me].nextSeed = nil end
+  loadedNext[me] = nil
+  local k = ns.db.keys and ns.db.keys[me]
+  if k then k.nextPk, k.nextMade = nil, nil end
+end
+
+-- The waiting key takes over: the old secret is forgotten (it can only sign the handover,
+-- which is done by now).
+function F.PromoteNextKey()
+  local me = ns.Me()
+  local nextSeed = secret(me, "nextSeed")
+  if not nextSeed then return nil end
+  local _, oldPk = F.MyKey()
+  setSecret(me, "seed", nextSeed)
+  vault[me].nextSeed = nil
+  loadedNext[me] = nil
+  myKey = nil
+  local k = ns.db.keys[me]
+  k.nextPk, k.nextMade = nil, nil
+  k.made = time()
+  k.retired = k.retired or {}
+  table.insert(k.retired, { pk = oldPk, t = time() })
+  while #k.retired > 10 do table.remove(k.retired, 1) end
+  local _, pk = F.MyKey()
+  return pk, oldPk
+end
+
+-- Sign with a given key (the handover is signed by both the old and the new key).
+function F.SignWith(key, text) return ns.Ed25519.ToHex(ns.Ed25519.Sign(key, text)) end
 
 function F.SignHex(text)
   local key = F.MyKey()
@@ -144,6 +314,12 @@ function F.PinKey(name, pkHex, relayed)
   if not isHex(pkHex, 64) then return nil end
   ns.db.pins = ns.db.pins or {}
   local p = ns.db.pins[name]
+  -- two handovers signed by the same old key (Keys.lua): the key the character shows us
+  -- themselves (the server stamps who sent it) settles which one is theirs
+  if p and p.contested and not relayed and ns.Keys then
+    ns.Keys.Resolve(name, pkHex)
+    return "same"
+  end
   if not p or not p.pk then
     p = p or { first = time() }
     p.pk, p.relayed = pkHex, relayed and true or nil
@@ -172,6 +348,9 @@ function F.PinKey(name, pkHex, relayed)
   table.insert(p.changes, { old = p.pk, new = pkHex, t = time() })
   ns.Log("SIGNING KEY CHANGED for %s: was %s, now %s", name, p.pk, pkHex)
   p.pk = pkHex
+  -- no handover signed by the old key (yet): shown as "new key, unverified". Debts signed
+  -- under the old key still count (F.WasKey); a handover arriving later links the two.
+  p.unlinked = time()
   ns.Print("|cffff8040%s is signing with a different key than before.|r Their older signed records still check out under the old key. (Reinstalling or a new computer also does this.)", ns.ShortName(name))
   return "changed"
 end
@@ -212,10 +391,11 @@ end
 -- The key we hold for a character, and whether it came from them directly
 -- (a session, or their own whisper). A key passed on by a third player can
 -- move records around the network but never confirms a debt or a payment.
+-- While two handovers fight over a character's key (Keys.lua) nothing counts as first-hand.
 function F.PinnedKey(name)
   local p = ns.db and ns.db.pins and ns.db.pins[name]
   if not p or not p.pk then return nil, false end
-  return p.pk, not p.relayed
+  return p.pk, not p.relayed and not p.contested
 end
 
 -- Was pk a key this character signed with before (one we had from them first-hand)?
@@ -224,6 +404,36 @@ function F.WasKey(name, pk)
   local p = ns.db and ns.db.pins and ns.db.pins[name]
   for _, c in ipairs(p and p.changes or {}) do if c.old == pk then return true end end
   return false
+end
+
+-- When the character said this key of theirs leaked (/gallywix rotate-key revoke), or nil.
+-- Signatures under it that we first see after that time don't confirm anything.
+function F.RevokedAt(name, pk)
+  local p = ns.db and ns.db.pins and ns.db.pins[name]
+  return p and p.revoked and p.revoked[pk] or nil
+end
+
+-- Does a signature under an earlier key of this character still count? Yes unless they
+-- revoked that key and we only saw the signature after they did.
+function F.OldKeyCounts(name, pk, seen)
+  if not F.WasKey(name, pk) then return false end
+  local r = F.RevokedAt(name, pk)
+  return not r or (seen or 0) < r
+end
+
+-- A short note on a character's signing key for lists and the debt board ("" if nothing to say).
+F.ROTATED_SHOW = 7 * 86400
+F.UNLINKED_SHOW = 30 * 86400
+function F.KeyNote(name)
+  local p = ns.db and ns.db.pins and ns.db.pins[name]
+  if not p then return "" end
+  local t = time()
+  if p.contested then return "signing key contested" end
+  if p.unlinked and t - p.unlinked < F.UNLINKED_SHOW then return "new key, unverified" end
+  if p.rotatedAt and t - p.rotatedAt < F.ROTATED_SHOW then
+    return p.lastMode == "revoke" and "replaced a leaked key" or "rotated key"
+  end
+  return ""
 end
 
 function F.VerifyLink(revealed, previous)

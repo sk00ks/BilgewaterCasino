@@ -753,7 +753,9 @@ end
 if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then C_ChatInfo.RegisterAddonMessagePrefix(P.PREFIX) end
 local frame = CreateFrame("Frame")
 frame:RegisterEvent("CHAT_MSG_ADDON")
-frame:SetScript("OnEvent", function(_, _, ...) P.OnMessage(...) end)
+frame:SetScript("OnEvent", function(_, _, prefix, text, channel, sender)
+  if prefix == P.PREFIX and ns.Admit(prefix, text, channel, sender, P.OnMessage) then P.OnMessage(prefix, text, channel, sender) end
+end)
 
 ns.On("LOADED", function() C_Timer.After(30, tidy) end)
 

@@ -346,7 +346,15 @@ end
 if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then C_ChatInfo.RegisterAddonMessagePrefix(D.PREFIX) end
 local frame = CreateFrame("Frame")
 frame:RegisterEvent("CHAT_MSG_ADDON")
-frame:SetScript("OnEvent", function(_, _, ...) D.OnMessage(...) end)
+frame:SetScript("OnEvent", function(_, _, prefix, text, channel, sender)
+  if prefix == D.PREFIX and ns.Admit(prefix, text, channel, sender, D.OnMessage) then D.OnMessage(prefix, text, channel, sender) end
+end)
+-- a host we played at, or anyone whose trades or books we hold, is a table partner (Core.lua gate)
+table.insert(ns.PartnerChecks, function(name)
+  local d = ns.db and ns.db.disputes
+  return d ~= nil and ((d.played and d.played[name] ~= nil) or (d.trades and d.trades[name] ~= nil)
+    or (d.got and (d.got[name .. "|H"] ~= nil or d.got[name .. "|P"] ~= nil)))
+end)
 
 ---------------------------------------------------------------------------
 -- Lining the books up
