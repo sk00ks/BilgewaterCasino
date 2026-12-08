@@ -100,6 +100,10 @@ check(ps.payWait == nil, "the waiting payout is booked by the host's hand entry"
 
 print("7. the books disagree (this client booked gold the house never did): frozen on both sides, never auto-picked")
 clearOut(player) clearOut(host)
+-- (this tests the freeze itself: the resolver's automatic fix, tested in test_dispute,
+-- is kept from answering for the player here)
+local autoAccept = player.ns.DisputeAutoAccept
+player.ns.DisputeAutoAccept = function() return false end
 ps.balance = ps.balance + 1 * GOLD -- what the mis-booked trade left behind
 run(player.ns.SYNC_EVERY + 5)
 pump()
@@ -161,6 +165,8 @@ check(ps.drift and ps.drift.why == "on rejoining" and (ps.dispute or ps.balance 
 host.ns.HouseRecordPaid(player.name, 1, "test")
 pump() player.ns.SettleAnswer(host.name, true) pump() run(3) pump()
 check(not ps.dispute and ps.balance == hs.balance, "settled by a correction both accept")
+
+player.ns.DisputeAutoAccept = autoAccept
 
 print("11. mail payout, unasked: offered, accepted, then sent and booked (old mail path, switched on)")
 host.ns.TABLE_MAIL, player.ns.TABLE_MAIL = true, true

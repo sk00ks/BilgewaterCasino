@@ -419,6 +419,7 @@ local function applyClaim(r)
   -- when we first saw this debt (kept through renewals, reset once it was paid)
   claim.first = old and old.bal > 0 and old.first or now()
   bdb().claims[id] = claim
+  B.SendSeen(claim)
   if not direct and ns.Net and ns.Net.AskKey then ns.Net.AskKey(host) end
   B.stats.claims = B.stats.claims + 1
   ns.Fire("BOARD_CHANGED", host)
@@ -491,6 +492,45 @@ local function gate(r)
     local old = bdb().rebuttals[id] or bdb().disputes[id]
     if old and old.lc > lc then return false end
   end
+end
+
+---------------------------------------------------------------------------
+-- Delivery tracker (owner, 2026-12-08): "80 members have seen the request, the host
+-- has not". Every Gallywix Net member that keeps a cash-out request tells the player
+-- once (NSEEN, a whisper: the server stamps who sent it, the net rate-limits it). The
+-- count is only a guide (one person can have many characters); only the host's signed
+-- receipt (CACK) proves the host has it.
+---------------------------------------------------------------------------
+function B.SendSeen(claim)
+  if not ns.Net or not claim.req or claim.req <= 0 or not claim.reqId or claim.player == ns.Me() then return end
+  local d = bdb()
+  d.seenSent = d.seenSent or {}
+  local k = claim.player .. "/" .. claim.host .. "#" .. claim.reqId
+  if d.seenSent[k] then return end
+  d.seenSent[k] = now()
+  ns.Net.Out(claim.player, "NSEEN|" .. claim.host .. "|" .. claim.reqId)
+end
+
+if ns.NetHandlers then
+  ns.NetHandlers.NSEEN = function(sender, host, reqId)
+    local c = host and mine()[host]
+    local r = c and c.req
+    if not r or r.id ~= tonumber(reqId) then return end
+    r.seen = r.seen or {}
+    if r.seen[sender] or (r.seenN or 0) >= 5000 then return end
+    r.seen[sender] = true
+    r.seenN = (r.seenN or 0) + 1
+    if sender == host then r.hostSaw = true end
+    ns.Fire("BOARD_CHANGED", host)
+  end
+end
+
+-- "seen by 80 Gallywix Net members; the host's addon has not confirmed it"
+function B.DeliveryLine(req)
+  if not req then return "" end
+  local n = req.seenN or 0
+  return ("seen by %d Gallywix Net member%s; %s"):format(n, n == 1 and "" or "s",
+    req.ack and "|cff70d070the host's addon confirmed it (signed)|r" or "|cffffa040the host's addon has not confirmed it yet|r")
 end
 
 -- record kinds "owed:<host>" and "paid:<player>"

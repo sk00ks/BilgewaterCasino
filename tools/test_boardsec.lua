@@ -34,6 +34,20 @@ local wc = w.db().board.claims[id]
 local st, owed = w.ns.Board.Status(wc)
 check(st == "unpaid" and owed == 40 * GOLD, "Wit sees 40g asked, unpaid (" .. st .. ")")
 
+print("0. the delivery tracker: members who hold the request tell the player once")
+run(5)
+local rq = a.db().myClaims[HOST].req
+check(rq and (rq.seenN or 0) >= 1 and rq.seen[w.name], "Wit told Sassy it has the request (" .. tostring(rq and rq.seenN) .. " so far)")
+local line = a.ns.Board.DeliveryLine(rq)
+check(line:find("seen by %d+ Gallywix Net member") and line:find("confirmed it"), "the line reads: " .. line)
+local n0 = rq.seenN
+a.db().myClaims[HOST].pubAt = 0
+a.ns.Board.CheckMyClaims()
+run(10)
+check(rq.seenN == n0, "a renewal isn't counted twice")
+a.ns.Lobby:Show("debts", true)
+check(true, "the debt board page draws with it")
+
 print("1. the host resets its key (reinstall): the debt still counts")
 local newPk = select(2, w.ns.Fair.MyKey()) -- any other valid key will do as "the host's new key"
 check(w.ns.Fair.PinKey(HOST, newPk, false) == "changed", "Wit hears the host's new key first-hand")

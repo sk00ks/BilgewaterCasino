@@ -1023,7 +1023,12 @@ function L:RefreshTable()
     .. (s.payWait and ("\n|cffffd040PAY OUT of " .. ns.Money(s.payWait.amount, true) .. " received: " .. (s.payWait.told and "the house hasn't booked it (the host can propose booking it; you accept)" or "waiting for the house to book it") .. "|r") or "")
     .. (s.dispute and ("\n|cffff4040FROZEN: your books disagree (%s). The house says %s, you have %s. No play, deposits or payouts until you both agree on a correction.|r"):format(
       s.dispute.why or "", ns.Money(s.dispute.host, true), ns.Money(s.dispute.mine, true)) or "")
-    .. (s.hostOffline and "\n|cffaaaaaaThe house is offline right now.|r" or ""))
+    .. (s.hostOffline and "\n|cffaaaaaaThe house is offline right now.|r" or "")
+    .. (function()
+      local amt, req = ns.Board.Requested(s.partner)
+      if not req or s.practice then return "" end
+      return ("\n|cffe0b75aCash-out asked %s:|r %s"):format(ns.Money(amt, true), ns.Board.DeliveryLine(req))
+    end)())
   local real = not s.practice
   self.depMail:SetEnabled(real and ns.MailOpen())
   self.cashMail:SetEnabled(real and s.balance > 0)
@@ -2477,7 +2482,7 @@ function L:BuildDebts(p)
   h:SetText("|cfff2c14eDebt board|r")
   local hsub = text(p, FRIZ, 11, "")
   hsub:SetPoint("BOTTOMLEFT", h, "BOTTOMRIGHT", 12, 2)
-  hsub:SetText("|cff9a927eEvery cash-out stays here until it's paid, backed by the host's own signature|r")
+  hsub:SetText("|cff9a927eEvery cash-out request stays here until it's paid, backed by the host's own signature|r")
   self.debtMine = text(p, FRIZ, 10, "")
   self.debtMine:SetPoint("TOPLEFT", 20, -44)
   self.debtMine:SetWidth(W - 80)
@@ -2496,7 +2501,8 @@ function L:BuildDebts(p)
     end, { 0.5, 0.4, 0.15 })
     row.b:SetPoint("TOPRIGHT", p, "TOPRIGHT", -24, -57 - (i - 1) * 15)
     tooltip(row.b, "Ask for a payout", "Asks this host to pay you, by trade, everything they hold of yours. You don't need to sit at their table, " ..
-      "and they needn't be online: it reaches their addon as soon as it is. Only a request goes on the debt board, with how long it's been unpaid, until it's paid.")
+      "and they needn't be online: it reaches their addon as soon as it is. Only a request goes on the debt board, with how long it's been unpaid, until it's paid. " ..
+      "\"Seen by N members\" is only a guide (one person can play many characters); only the host's signed receipt proves their addon has it.")
     row.x = skinButton(p, "CANCEL", 60, 14, function()
       if row.host then ns.Board.CancelCashout(row.host) end
     end, { 0.4, 0.15, 0.12 })
@@ -2573,8 +2579,7 @@ function L:RefreshDebts()
     elseif m.disputed then
       state = ("|cffffd100%s says you were paid|r - type /gallywix paid %s if the gold arrived"):format(ns.ShortName(m.host), ns.ShortName(m.host))
     elseif m.req then
-      state = ("|cffff4040cash-out asked %s, unpaid %s|r %s"):format(money(m.req.amount), B.Ago(now - (m.req.t or now)),
-        m.req.ack and "|cff70d070(host's addon confirmed)|r" or "|cffffa040(not yet confirmed by the host's addon)|r")
+      state = ("|cffff4040cash-out asked %s, unpaid %s|r - %s"):format(money(m.req.amount), B.Ago(now - (m.req.t or now)), B.DeliveryLine(m.req))
     else
       state = "|cffaaaaaabalance only, no cash-out asked|r"
     end
