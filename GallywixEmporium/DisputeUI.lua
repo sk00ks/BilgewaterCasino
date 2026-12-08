@@ -276,7 +276,8 @@ local function build()
     local ask = iAmHouse and D.db().asks[rep.player]
     local parts = {}
     if st then
-      local word = ({ offered = "waiting for " .. ps .. " to accept", accepting = "accepted, booking", accepted = "accepted",
+      local word = ({ offered = "waiting for " .. ps .. " to accept", accepting = "accepted, booking", accepted = "accepted, waiting for the house to book it",
+        booked = "booked, waiting for " .. ps .. "'s addon to acknowledge", complete = "done: both addons confirmed it",
         disputed = "REJECTED: still disputed" })[st.state] or st.state
       parts[#parts + 1] = ("Correction %s (%s): %s."):format(ns.SettleText(st), st.reason or "", word)
     end

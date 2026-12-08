@@ -516,6 +516,10 @@ end
 --   * a trade BOTH clients recorded as agreed that the house's book is missing is added;
 --   * anything else (the clients disagree, one has no record, spins differ) is left for a
 --     manual proposal.
+-- Only a COMPLETE answer is applied automatically: nothing left for a manual proposal, and,
+-- when the books are frozen, the fix must bring the house's balance exactly to the player's
+-- own figure (accepting a correction ends the dispute at the corrected figure). Otherwise the
+-- window shows what the automatic check found and the rest goes by proposal.
 -- The house's client then offers the total through the normal settlement (reason
 -- "auto:<key> ..."); the player's client accepts it without asking only if it computed the
 -- same key and amount itself. Everything before both clients kept trade records is left
@@ -570,12 +574,15 @@ function D.Auto(house, player, hbook, hw, pw, hfix, pfix)
   for _, e in ipairs(hbook.entries or {}) do
     local dir = TRADE_DIR[e.kind]
     local st = (tonumber(e.t) or 0) + (hw.off or 0)
-    if dir and st >= since and not isFix[e.c] then
+    if dir and not isFix[e.c] then
       local amount = tonumber(e.a) or 0
+      -- every entry claims its trade records, even one booked a moment before the records
+      -- began (the first record is written just after its booking), so no record is
+      -- ever taken for a trade the book is missing
       local h = find(hw.list, usedH, st, dir, amount)
       local p = find(pw.list, usedP, st, dir, amount)
       local id = "e" .. e.c
-      if settled[id] then
+      if st < since or settled[id] then
         -- handled already
       elseif h and p and h.agreed and p.agreed then
         -- agreed by both and booked: stands
@@ -653,9 +660,11 @@ function D.TryAuto(player)
   local a = H and not H.practice and H.accounts and H.accounts[player]
   if not a then return end
   local st = a.settle
-  if st and (st.state == "offered" or st.state == "accepting") then return end -- one at a time
+  if st and (st.state == "offered" or st.state == "accepting" or st.state == "booked") then return end -- one at a time
   local r = D.AutoFor(player, "H")
   if not r.key or #r.items == 0 or r.delta == 0 then return r end
+  if #r.manual > 0 then return r end
+  if a.dispute and a.dispute.player and a.balance + r.delta ~= a.dispute.player then return r end
   local n = #r.items
   local reason = ("auto:%s %d trade%s fixed"):format(r.key, n, n == 1 and "" or "s")
   ddb().autoOffered = ddb().autoOffered or {}
@@ -674,7 +683,11 @@ function ns.DisputeAutoAccept(host, st)
   local key = st and type(st.reason) == "string" and st.reason:match("^auto:(%x+)")
   if not key then return false end
   local r = D.AutoFor(host, "P")
-  if r.key == key and r.delta == st.delta and #r.items > 0 then
+  local s = ns.db.session
+  local got = ddb().got[host .. "|H"]
+  local closes = true
+  if s and not s.practice and s.partner == host and s.dispute then closes = got and got.bal and got.bal + st.delta == s.balance end
+  if r.key == key and r.delta == st.delta and #r.items > 0 and #r.manual == 0 and closes then
     markSettled(host, ns.Me(), idsOf(r))
     ns.Log("Accepted %s's automatic correction %s: both addons reached it on their own.", host, ns.SettleText(st))
     ns.Print("Automatic correction with %s: %s. Both addons found the same trades and agreed it.", ns.ShortName(host), ns.SettleText(st))
@@ -695,7 +708,8 @@ local function onSettleChanged()
   for player, a in pairs(H and not H.practice and H.accounts or {}) do
     local st = a.settle
     local pair = ns.Me() .. "|" .. player
-    if st and st.state == "accepted" and d.seenSettle[pair] ~= st.id then
+    -- booked: its ledger entry is there (the player's acknowledgement makes it complete)
+    if st and (st.state == "booked" or st.state == "complete") and d.seenSettle[pair] ~= st.id then
       d.seenSettle[pair] = st.id
       local e = a.ledger and a.ledger[#a.ledger]
       d.fixes[pair] = d.fixes[pair] or {}
@@ -709,7 +723,7 @@ local function onSettleChanged()
   for host, c in pairs(ns.db.myClaims or {}) do
     local st = c.settle
     local pair = host .. "|" .. ns.Me()
-    if st and st.state == "accepted" and d.seenSettle[pair] ~= st.id then
+    if st and st.state == "complete" and d.seenSettle[pair] ~= st.id then
       d.seenSettle[pair] = st.id
       d.fixes[pair] = d.fixes[pair] or {}
       table.insert(d.fixes[pair], { id = st.id, delta = st.delta })
@@ -719,6 +733,8 @@ local function onSettleChanged()
 end
 ns.On("HOUSE_CHANGED", onSettleChanged)
 ns.On("BOARD_CHANGED", onSettleChanged)
+ns.On("SESSION_CHANGED", onSettleChanged)
+ns.On("DISPUTE_CHANGED", onSettleChanged)
 
 ns.On("DISPUTE_LOG", function(other, theirSide)
   if theirSide == "P" and D.Book("H", other) and ddb().got[other .. "|P"] then D.TryAuto(other) end
@@ -743,7 +759,7 @@ local function autoFetch()
   local s = ns.db and ns.db.session
   if not s or s.practice or not s.partner then return end
   local key = s.partner .. "|H"
-  if lastAsk[key] and GetTime() - lastAsk[key] < 5 then return end
+  if lastAsk[key] and GetTime() - lastAsk[key] < 1 then return end
   D.Request(s.partner, "P")
   ns.Print("Fetching %s's ledger to compare with yours: |cffffd100/gallywix dispute|r shows where they differ.", ns.ShortName(s.partner))
 end
