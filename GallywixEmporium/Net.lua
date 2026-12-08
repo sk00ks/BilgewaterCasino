@@ -226,7 +226,11 @@ local function accept(r, direct)
   local d = db()
   local key = r.origin .. "/" .. r.kind
   local old = d.latest[key] and d.records[d.latest[key]]
-  if old and old.seq >= r.seq then return false end
+  -- a record checked under a key we had first-hand always replaces one that only checked
+  -- out under a passed-on key, whatever its number: that key may have been a fake, and a
+  -- forged record numbered far ahead would otherwise shut the real one out
+  r.direct = direct or nil
+  if old and old.seq >= r.seq and not (direct and not old.direct) then return false end
   if old and old.direct and not direct then N.stats.dropped = N.stats.dropped + 1 return false end
   local gate = N.gate[r.kind]
   if gate and gate(r) == false then N.stats.dropped = N.stats.dropped + 1 return false end
@@ -408,7 +412,7 @@ end
 function NH.NX(sender, raw)
   local id, i, n, piece = raw:match("^NX|(%x+)|(%d+)|(%d+)|(.*)$")
   i, n = tonumber(i), tonumber(n)
-  if not id or not i or not n or n > 8 or i > n then return end
+  if not id or #id > 16 or not i or not n or n < 1 or n > 8 or i < 1 or i > n then return end
   local key = sender .. "/" .. id
   local b = pieces[key]
   if not b then
