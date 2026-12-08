@@ -108,12 +108,65 @@ check(#PD.db().got[host.name .. "|H"].entries == before, "entries nobody asked f
 player.fire("CHAT_MSG_ADDON", "GWDISPUTE", "R|H|-100|x", "WHISPER", host.name)
 check(next(PD.db().asks) == nil, "a player can't be asked for a house correction")
 
+print("8. automatic resolution: both addons find the same trades on their own")
+-- earlier sections ran in the same wall-clock second: put their entries before the records began
+for _, e in ipairs(hs.ledger) do e.t = e.t - 100 end
+local now0 = os.time() - 5
+PD.db().tradesSince, HD.db().tradesSince = now0, now0
+local hb0 = hs.balance
+-- an agreed 2g deposit, booked by both: stands
+player.ns.RequestDeposit(2 * GOLD)
+pump()
+T.completeTrade()
+pump()
+player.ns.Fire("TABLE_TRADE", host.name, { role = "player", gave = 2 * GOLD, got = 0, agreed = true, booked = true })
+host.ns.Fire("TABLE_TRADE", player.name, { role = "house", gave = 0, got = 2 * GOLD, agreed = true, booked = true })
+check(hs.balance == hb0 + 2 * GOLD, "the agreed 2g is booked")
+-- a 1g private trade the house booked anyway (neither addon agreed): reversed automatically
+player.ns.Fire("TABLE_TRADE", host.name, { role = "player", gave = GOLD, got = 0, agreed = false, booked = false })
+host.ns.Fire("TABLE_TRADE", player.name, { role = "house", gave = 0, got = GOLD, agreed = false, booked = true })
+host.ns.Fair.LedgerAppend(hs, "dep", 0, GOLD, 0)
+hs.balance = hs.balance + GOLD
+-- a 3s deposit the clients disagree about: left for a manual proposal
+player.ns.Fire("TABLE_TRADE", host.name, { role = "player", gave = 300, got = 0, agreed = true, booked = true })
+host.ns.Fire("TABLE_TRADE", player.name, { role = "house", gave = 0, got = 300, agreed = false, booked = true })
+host.ns.Fair.LedgerAppend(hs, "dep", 0, 300, 0)
+hs.balance = hs.balance + 300
+local before = hs.balance
+run(4)
+player.ns.OpenDispute("Grizzle")
+pump()
+local ar = PD.AutoFor(host.name, "P")
+local hr = HD.AutoFor(player.name, "H")
+check(ar.key == hr.key and ar.delta == -GOLD and hr.delta == -GOLD, "both addons reach -1g on their own (key " .. tostring(ar.key) .. ")")
+check(#ar.items == 1 and #ar.manual == 1, "one fixed automatically, one left for a manual proposal: " .. (ar.manual[1] and ar.manual[1].what or ""))
+check(hs.settle and hs.settle.state == "offered" and hs.settle.delta == -GOLD and hs.settle.reason:find("^auto:" .. hr.key), "the house offered it automatically: " .. tostring(hs.settle and hs.settle.reason))
+local pst = player.db().myClaims[host.name].settle
+check(pst and pst.state == "offered" and pst.reason:find("^auto:"), "the player's addon has the automatic offer")
+if pst.state == "offered" then
+  -- (the money code calls this before showing the popup; until then the test plays its part)
+  check(player.ns.DisputeAutoAccept(host.name, pst), "the player's addon accepts it on its own check")
+  player.ns.SettleAnswer(host.name, true)
+end
+pump() run(3) pump()
+check(hs.balance == before - GOLD, "the 1g is off the house's book")
+-- a tampered offer (different amount, same key) is not accepted automatically
+check(not player.ns.DisputeAutoAccept(host.name, { reason = "auto:" .. hr.key .. " x", delta = -2 * GOLD, id = 99 }), "a different amount under the same key isn't accepted")
+pump()
+-- nothing is corrected twice
+player.ns.OpenDispute("Grizzle")
+pump()
+local again = HD.AutoFor(player.name, "H")
+check(#again.items == 0 and again.delta == 0, "the fixed trade is remembered on the house's side")
+check(#PD.AutoFor(host.name, "P").items == 0, "and on the player's side")
+check(hs.settle.state == "accepted", "no second offer went out")
+
 print("6. the player's book outlives the seat")
 player.env.SlashCmdList.GALLYWIXKETTLES("leave")
 pump()
 check(player.session() == nil, "left the table")
 local bk = PD.Book("P", host.name)
-check(bk and #bk.entries >= 1 and bk.lc == hs.lc and bk.bal == 10 * GOLD, "the book is still there, up to the house's head (" .. (bk and bk.lc or 0) .. ")")
+check(bk and #bk.entries >= 1 and bk.lc == hs.lc and bk.bal == hs.balance, "the book is still there, up to the house's head (" .. (bk and bk.lc or 0) .. ")")
 player.env.SlashCmdList.GALLYWIXKETTLES("dispute Grizzle")
 pump()
 check(PD.Report(host.name, "P").cmp, "and can still be compared after leaving")

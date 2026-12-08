@@ -12,12 +12,16 @@
 -- Wire: its own addon-message prefix (D.PREFIX), so clients without this file never see
 -- these messages and the table protocol (ns.PROTOCOL) and build fingerprint don't change.
 -- WHISPER only. side: H = the house's book of the player, P = the player's book at the house.
---   Q|side|from                 send me your book (side = which of yours), entries from count `from`
+--   Q|side|from|back            send me your book (side = which of yours), entries from count `from`;
+--                               back = 1: then ask for mine (an answer's ask carries 0, so it never loops)
 --   E|side|c|kind|ref|a|b|t|h   one ledger entry (the same fields Fair.lua chains)
 --   L|side|text                 one line from the sender's own log that mentions the other
 --   S|side|lc|lh|bal|n|own|sig  end of the book: head, balance, entries sent, the sender's own
 --                               count if it differs, and the sender's signature over all of it
 --   N|side|why                  no book to send
+--   W|side|st|lt|dir|amount|agreed|booked  one table trade the sender saw (see TABLE_TRADE below)
+--   V|side|since|off            when the sender started keeping those (server time), and its clock offset
+--   C|side|c|id|delta           a correction the sender saw accepted (c: its ledger entry, house only)
 --   R|H|delta|reason            player -> house: please offer me this correction
 local ADDON, ns = ...
 local F = ns.Fair
@@ -28,7 +32,7 @@ D.PREFIX = "GWDISPUTE"
 D.MAX_ENTRIES = 300
 D.MAX_LINES = 30
 D.ANSWER_GAP = 3    -- seconds between two answers to the same asker
-D.ASK_GAP = 30      -- seconds before we ask the same person again on our own
+D.MAX_TRADES = 100
 
 -- our copies of the other side's books, and our own player-side books across sittings
 ns.PER_CHAR.disputes = true
@@ -38,6 +42,9 @@ local function ddb()
   d.played = d.played or {} -- host -> { entries, lc, lh, bal, t }
   d.got = d.got or {}       -- "name|side" -> their book as they sent it
   d.asks = d.asks or {}     -- player -> correction they asked us (the house) to offer
+  d.trades = d.trades or {} -- partner -> { since, list }: every table trade this client saw
+  d.fixes = d.fixes or {}     -- "house|player" -> { {c, id, delta} } corrections accepted
+  d.settled = d.settled or {} -- "house|player" -> { [item id] = time } handled by a correction
   return d
 end
 D.db = ddb
@@ -206,7 +213,16 @@ function D.SendBook(to, side)
     local e = list[i]
     dsend(to, "E", side, e.c, e.kind, e.ref, e.a, e.b, e.t or 0, e.h)
   end
+  local pair = side == "H" and (ns.Me() .. "|" .. to) or (to .. "|" .. ns.Me())
+  for _, x in ipairs(ddb().fixes[pair] or {}) do dsend(to, "C", side, x.c or 0, x.id, x.delta) end
   for _, line in ipairs(D.LogLines(to)) do dsend(to, "L", side, line:sub(1, 240)) end
+  local w = ddb().trades[to]
+  if ddb().tradesSince then
+    dsend(to, "V", side, ddb().tradesSince, (GetServerTime and GetServerTime() or time()) - time())
+    for _, r in ipairs(w and w.list or {}) do
+      dsend(to, "W", side, r.st, r.lt, r.dir, r.amount, r.agreed and 1 or 0, r.booked and 1 or 0)
+    end
+  end
   local n = #list - first + 1
   local own = bk.own or ""
   local sig = ""
@@ -215,12 +231,12 @@ function D.SendBook(to, side)
 end
 
 -- Ask `other` for their book of our pair (mySide: my side of it).
-function D.Request(other, mySide)
+function D.Request(other, mySide, noBack)
   local theirs = opp(mySide)
   local key = other .. "|" .. theirs
-  inbox[key] = { entries = {}, lines = {}, t = GetTime() }
+  inbox[key] = { entries = {}, lines = {}, trades = {}, fixes = {}, t = GetTime() }
   lastAsk[key] = GetTime()
-  dsend(other, "Q", theirs, 0)
+  dsend(other, "Q", theirs, 0, noBack and 0 or 1)
 end
 
 -- Chain check on what arrived: each entry must hash from the one before it.
@@ -245,11 +261,11 @@ local function isHex(s, n) return type(s) == "string" and #s == n and not s:find
 
 local function finish(sender, side, f)
   local key = sender .. "|" .. side
-  local box = inbox[key] or { entries = {}, lines = {} }
+  local box = inbox[key] or { entries = {}, lines = {}, trades = {}, fixes = {} }
   inbox[key] = nil
   local lc, lh, bal, n, own, sig = f[1], f[2], f[3], f[4], f[5], f[6]
   local got = { entries = box.entries, lines = box.lines, lc = tonumber(lc) or 0, lh = isHex(lh, 64) and lh or nil,
-    bal = tonumber(bal) or 0, own = tonumber(own), t = time(), side = side }
+    bal = tonumber(bal) or 0, own = tonumber(own), t = time(), side = side, fixes = box.fixes, trades = box.since and box.since > 0 and { since = box.since, off = box.off, list = box.trades } or nil }
   got.complete = tonumber(n) == #box.entries
   got.breaks, got.gaps = checkChain(box.entries)
   local last = box.entries[#box.entries]
@@ -270,6 +286,7 @@ function D.OnMessage(prefix, text, channel, sender)
   local cmd, side, rest = text:match("^(%u)|([HP])|?(.*)$")
   if not cmd then return end
   local key = sender .. "|" .. side
+  local f = { strsplit("|", rest) }
   if cmd == "Q" then
     -- side names which of MY books they want
     if not D.Book(side, sender) then return dsend(sender, "N", side, "no book") end
@@ -277,13 +294,11 @@ function D.OnMessage(prefix, text, channel, sender)
     lastAnswer[key] = GetTime()
     D.SendBook(sender, side)
     -- and ask for theirs, so both sides can line the books up
-    local back = sender .. "|" .. opp(side)
-    if not lastAsk[back] or GetTime() - lastAsk[back] > D.ASK_GAP then D.Request(sender, side) end
-    ns.Fire("DISPUTE_LOG", sender, opp(side))
+    if f[2] ~= "0" then D.Request(sender, side, true) end
+    ns.Fire("DISPUTE_CHANGED", sender)
     return
   end
   -- everything else is about THEIR book of the given side
-  local f = { strsplit("|", rest) }
   if cmd == "E" then
     local box = inbox[key]
     if not box or #box.entries >= D.MAX_ENTRIES then return end -- not asked for, or too much
@@ -294,6 +309,19 @@ function D.OnMessage(prefix, text, channel, sender)
     local box = inbox[key]
     if not box or #box.lines >= D.MAX_LINES then return end
     box.lines[#box.lines + 1] = rest:sub(1, 240)
+  elseif cmd == "C" then
+    local box = inbox[key]
+    local c, id, delta = tonumber(f[1]), tonumber(f[2]), tonumber(f[3])
+    if box and c and id and delta and #box.fixes < 100 then box.fixes[#box.fixes + 1] = { c = c, id = id, delta = delta } end
+  elseif cmd == "V" then
+    local box = inbox[key]
+    if box then box.since, box.off = tonumber(f[1]), tonumber(f[2]) or 0 end
+  elseif cmd == "W" then
+    local box = inbox[key]
+    if not box or #box.trades >= D.MAX_TRADES then return end
+    local st, lt, dir, amount = tonumber(f[1]), tonumber(f[2]), f[3], tonumber(f[4])
+    if not st or not lt or (dir ~= "in" and dir ~= "out") or not amount or amount <= 0 then return end
+    box.trades[#box.trades + 1] = { st = st, lt = lt, dir = dir, amount = amount, agreed = f[5] == "1", booked = f[6] == "1" }
   elseif cmd == "S" then
     if not inbox[key] then return end
     finish(sender, side, f)
@@ -472,6 +500,241 @@ function D.Ask(host, delta, reason)
   ns.Log("Asked %s to offer a correction: %s (%s).", host, ns.SettleText({ delta = delta }), reason)
   ns.Print("Asked %s to offer a correction of %s. You'll get it to accept when they send it.", ns.ShortName(host), ns.SettleText({ delta = delta }))
 end
+
+---------------------------------------------------------------------------
+-- Automatic resolution (owner, 2026-12-08: "automated dispute resolution should run
+-- first ... if they can't, manual resolution via proposal").
+--
+-- Evidence: every finished trade between table partners, as each client saw it. The
+-- money code fires ns.Fire("TABLE_TRADE", partner, info) on both clients with
+--   info = { role = "house"|"player" (our role in this pair), gave = copper, got = copper,
+--            agreed = an accepted offer for exactly this amount and direction, booked = bool }
+-- Rules (both clients run them on the same two books and two trade lists, so both reach
+-- the same answer without trusting each other):
+--   * a deposit or payout on the house's book that NEITHER client recorded as agreed is
+--     reversed (owner: gold is booked only if both clients agreed first);
+--   * a trade BOTH clients recorded as agreed that the house's book is missing is added;
+--   * anything else (the clients disagree, one has no record, spins differ) is left for a
+--     manual proposal.
+-- The house's client then offers the total through the normal settlement (reason
+-- "auto:<key> ..."); the player's client accepts it without asking only if it computed the
+-- same key and amount itself. Everything before both clients kept trade records is left
+-- alone. Each item settled (automatically or by any accepted correction) is remembered on
+-- both sides so it is never corrected twice.
+---------------------------------------------------------------------------
+local function serverNow() return (GetServerTime and GetServerTime()) or time() end
+local function clockOffset() return serverNow() - time() end
+
+function D.NoteTrade(partner, info)
+  partner = partner and ns.FullName(partner) or partner
+  if not partner or type(info) ~= "table" or not ns.db then return end
+  local gave, got = tonumber(info.gave) or 0, tonumber(info.got) or 0
+  if (gave > 0) == (got > 0) then return end -- nothing moved, or gold both ways (never a table move)
+  local dir
+  if info.role == "house" then dir = got > 0 and "in" or "out"
+  elseif info.role == "player" then dir = gave > 0 and "in" or "out"
+  else return end
+  local d = ddb()
+  d.tradesSince = d.tradesSince or serverNow()
+  local w = d.trades[partner]
+  if not w then w = { list = {} } d.trades[partner] = w end
+  w.list[#w.list + 1] = { st = serverNow(), lt = time(), dir = dir, amount = gave > 0 and gave or got,
+    agreed = info.agreed and true or false, booked = info.booked and true or false }
+  while #w.list > D.MAX_TRADES do table.remove(w.list, 1) end
+end
+ns.On("TABLE_TRADE", D.NoteTrade)
+
+local TRADE_DIR = { dep = "in", pay = "out" }
+D.MATCH_GAP = 90 -- seconds between two clients' records of the same trade (server time)
+
+-- hbook: the house's book; hw, pw: the house's and the player's trade records
+-- ({ since, off, list }); off = that client's server time minus its own clock.
+-- hfix, pfix: the corrections each side saw accepted; an entry both agree was a correction is left alone.
+function D.Auto(house, player, hbook, hw, pw, hfix, pfix)
+  local r = { items = {}, manual = {}, delta = 0 }
+  if not hbook then r.why = "no house book yet" return r end
+  if not hw or not hw.since then r.why = ns.ShortName(house) .. "'s addon has no trade records yet" return r end
+  if not pw or not pw.since then r.why = ns.ShortName(player) .. "'s addon has no trade records yet" return r end
+  local since = math.max(hw.since, pw.since)
+  local settled = ddb().settled[house .. "|" .. player] or {}
+  local usedH, usedP = {}, {}
+  local isFix, pOk = {}, {}
+  for _, x in ipairs(pfix or {}) do pOk[x.id .. "|" .. x.delta] = true end
+  for _, x in ipairs(hfix or {}) do if x.c and pOk[x.id .. "|" .. x.delta] then isFix[x.c] = true end end
+  local function find(list, used, st, dir, amount)
+    for i, x in ipairs(list or {}) do
+      if not used[i] and x.dir == dir and x.amount == amount and math.abs(x.st - st) <= D.MATCH_GAP then used[i] = true return x end
+    end
+  end
+  local word = { ["in"] = "deposit", out = "payout" }
+  for _, e in ipairs(hbook.entries or {}) do
+    local dir = TRADE_DIR[e.kind]
+    local st = (tonumber(e.t) or 0) + (hw.off or 0)
+    if dir and st >= since and not isFix[e.c] then
+      local amount = tonumber(e.a) or 0
+      local h = find(hw.list, usedH, st, dir, amount)
+      local p = find(pw.list, usedP, st, dir, amount)
+      local id = "e" .. e.c
+      if settled[id] then
+        -- handled already
+      elseif h and p and h.agreed and p.agreed then
+        -- agreed by both and booked: stands
+      elseif not (h and h.agreed) and not (p and p.agreed) then
+        local fx = -D.Effect(e)
+        r.items[#r.items + 1] = { id = id, delta = fx, what = ("entry %d: %s of %s booked, but neither addon agreed to it"):format(e.c, word[dir], ns.Money(amount, true)) }
+        r.delta = r.delta + fx
+      else
+        r.manual[#r.manual + 1] = { id = id, what = ("entry %d: %s of %s: one addon has it as agreed, the other doesn't"):format(e.c, word[dir], ns.Money(amount, true)) }
+      end
+    end
+  end
+  -- agreed trades the house's book never booked
+  for i, h in ipairs(hw.list or {}) do
+    if not usedH[i] and h.st >= since and h.agreed then
+      local p = find(pw.list, usedP, h.st, h.dir, h.amount)
+      local id = ("m%d%s%d"):format(h.st, h.dir, h.amount)
+      if settled[id] then
+      elseif p and p.agreed then
+        local fx = h.dir == "in" and h.amount or -h.amount
+        r.items[#r.items + 1] = { id = id, delta = fx, what = ("agreed %s of %s at %s, never booked"):format(word[h.dir], ns.Money(h.amount, true), date("%H:%M", h.lt)) }
+        r.delta = r.delta + fx
+      else
+        r.manual[#r.manual + 1] = { id = id, what = ("%s of %s at %s: only %s's addon has it as agreed"):format(word[h.dir], ns.Money(h.amount, true), date("%H:%M", h.lt), ns.ShortName(house)) }
+      end
+    end
+  end
+  for i, p in ipairs(pw.list or {}) do
+    if not usedP[i] and p.st >= since and p.agreed then
+      local id = ("m%d%s%d"):format(p.st, p.dir, p.amount)
+      if not settled[id] then
+        r.manual[#r.manual + 1] = { id = id, what = ("%s of %s: only %s's addon has it as agreed"):format(word[p.dir], ns.Money(p.amount, true), ns.ShortName(player)) }
+      end
+    end
+  end
+  local ids = {}
+  for _, it in ipairs(r.items) do ids[#ids + 1] = it.id end
+  table.sort(ids)
+  r.key = ns.sha256(table.concat({ "GALLYWIX-AUTO", house, player, table.concat(ids, ","), tostring(r.delta) }, "|")):sub(1, 8)
+  return r
+end
+
+-- The automatic result for a pair, from my side of it (nil parts if the other book isn't here).
+function D.AutoFor(other, mySide)
+  local house, player = D.Pair(other, mySide)
+  local got = ddb().got[other .. "|" .. opp(mySide)]
+  local mineW = { since = ddb().tradesSince, off = clockOffset(), list = (ddb().trades[other] or {}).list or {} }
+  local theirW = got and not got.none and got.trades
+  local hbook = mySide == "H" and D.Book("H", other) or (got and not got.none and got or nil)
+  local hw = mySide == "H" and mineW or theirW
+  local pw = mySide == "H" and theirW or mineW
+  local mineF = ddb().fixes[house .. "|" .. player] or {}
+  local theirF = got and got.fixes or {}
+  local hfix = mySide == "H" and mineF or theirF
+  local pfix = mySide == "H" and theirF or mineF
+  return D.Auto(house, player, hbook, hw, pw, hfix, pfix), house, player
+end
+
+local function markSettled(house, player, ids)
+  local key = house .. "|" .. player
+  local s = ddb().settled[key] or {}
+  ddb().settled[key] = s
+  for _, id in ipairs(ids) do s[id] = time() end
+end
+local function idsOf(r, withManual)
+  local ids = {}
+  for _, it in ipairs(r.items) do ids[#ids + 1] = it.id end
+  if withManual then for _, it in ipairs(r.manual) do ids[#ids + 1] = it.id end end
+  return ids
+end
+
+-- As the house: once both books are here, offer the automatic correction.
+function D.TryAuto(player)
+  local H = ns.db.house
+  local a = H and not H.practice and H.accounts and H.accounts[player]
+  if not a then return end
+  local st = a.settle
+  if st and (st.state == "offered" or st.state == "accepting") then return end -- one at a time
+  local r = D.AutoFor(player, "H")
+  if not r.key or #r.items == 0 or r.delta == 0 then return r end
+  local n = #r.items
+  local reason = ("auto:%s %d trade%s fixed"):format(r.key, n, n == 1 and "" or "s")
+  ddb().autoOffered = ddb().autoOffered or {}
+  for _, it in ipairs(r.items) do ns.Log("Dispute with %s, automatic: %s.", player, it.what) end
+  D.Offer(player, r.delta, reason)
+  local now = a.settle
+  if now and now.state == "offered" and now.delta == r.delta then
+    ddb().autoOffered[player] = { id = now.id, ids = idsOf(r), key = r.key }
+  end
+  return r
+end
+
+-- As the player: the house's settlement offer is an automatic one we reached ourselves.
+local pendingAuto = {}
+function ns.DisputeAutoAccept(host, st)
+  local key = st and type(st.reason) == "string" and st.reason:match("^auto:(%x+)")
+  if not key then return false end
+  local r = D.AutoFor(host, "P")
+  if r.key == key and r.delta == st.delta and #r.items > 0 then
+    markSettled(host, ns.Me(), idsOf(r))
+    ns.Log("Accepted %s's automatic correction %s: both addons reached it on their own.", host, ns.SettleText(st))
+    ns.Print("Automatic correction with %s: %s. Both addons found the same trades and agreed it.", ns.ShortName(host), ns.SettleText(st))
+    return true
+  end
+  -- our copy of their book may be older than the offer: fetch it and look again
+  pendingAuto[host] = st.id
+  D.Request(host, "P")
+  return false
+end
+
+-- Things that settle items: our automatic offer accepted, or any correction accepted.
+local function onSettleChanged()
+  if not ns.db then return end
+  local H = ns.db.house
+  local d = ddb()
+  d.seenSettle = d.seenSettle or {}
+  for player, a in pairs(H and not H.practice and H.accounts or {}) do
+    local st = a.settle
+    local pair = ns.Me() .. "|" .. player
+    if st and st.state == "accepted" and d.seenSettle[pair] ~= st.id then
+      d.seenSettle[pair] = st.id
+      local e = a.ledger and a.ledger[#a.ledger]
+      d.fixes[pair] = d.fixes[pair] or {}
+      table.insert(d.fixes[pair], { c = e and e.c or 0, id = st.id, delta = st.delta })
+      local ao = d.autoOffered and d.autoOffered[player]
+      if ao and ao.id == st.id then markSettled(ns.Me(), player, ao.ids)
+      else markSettled(ns.Me(), player, idsOf(D.AutoFor(player, "H"), true)) end
+      if d.autoOffered then d.autoOffered[player] = nil end
+    end
+  end
+  for host, c in pairs(ns.db.myClaims or {}) do
+    local st = c.settle
+    local pair = host .. "|" .. ns.Me()
+    if st and st.state == "accepted" and d.seenSettle[pair] ~= st.id then
+      d.seenSettle[pair] = st.id
+      d.fixes[pair] = d.fixes[pair] or {}
+      table.insert(d.fixes[pair], { id = st.id, delta = st.delta })
+      if not (type(st.reason) == "string" and st.reason:find("^auto:")) then markSettled(host, ns.Me(), idsOf(D.AutoFor(host, "P"), true)) end
+    end
+  end
+end
+ns.On("HOUSE_CHANGED", onSettleChanged)
+ns.On("BOARD_CHANGED", onSettleChanged)
+
+ns.On("DISPUTE_LOG", function(other, theirSide)
+  if theirSide == "P" and D.Book("H", other) and ddb().got[other .. "|P"] then D.TryAuto(other) end
+  if theirSide == "H" and pendingAuto[other] then
+    local c = ns.db.myClaims and ns.db.myClaims[other]
+    local st = c and c.settle
+    local id = pendingAuto[other]
+    pendingAuto[other] = nil
+    if st and st.id == id and st.state == "offered" and ns.DisputeAutoAccept(other, st) then
+      pendingAuto[other] = nil
+      ns.SettleAnswer(other, true)
+    else
+      pendingAuto[other] = nil
+    end
+  end
+end)
 
 ---------------------------------------------------------------------------
 -- When the books disagree, fetch the other side's at once

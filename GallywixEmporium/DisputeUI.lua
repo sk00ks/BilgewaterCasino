@@ -5,7 +5,7 @@
 local ADDON, ns = ...
 local D = ns.Dispute
 
-local W, H = 720, 500
+local W, H = 720, 560
 local ROW_H = 16
 local COLS = { { 10, 44 }, { 58, 280 }, { 342, 280 }, { 626, 70 } } -- x, width: #, house, player, difference
 local STATUS_COLOR = { same = "|cff80ff80", samebody = "|cffffd040", differs = "|cffff6060", house = "|cffff9040",
@@ -150,7 +150,7 @@ local function build()
   f.summary:SetJustifyV("TOP")
 
   f.settle = fs(f, 11)
-  f.settle:SetPoint("TOPLEFT", 18, -396)
+  f.settle:SetPoint("TOPLEFT", 18, -470)
   f.settle:SetWidth(W - 36)
 
   -- the correction
@@ -241,8 +241,27 @@ local function build()
     f.list:SetHeight(math.max(170, #lines * ROW_H))
     f.logs:SetText(f.showLogs and "Entries" or "Logs")
     f.all:SetText(f.showAll and "Differences" or "Show all")
-    -- what it means
-    f.summary:SetText(rep.lines and table.concat(rep.lines, "\n") or "")
+    -- what it means: the automatic check first, then the line-by-line reading
+    local auto = rep.mine and D.AutoFor(f.other, f.mySide)
+    local alines = {}
+    if auto and auto.why then alines[1] = "|cff909090Automatic check: " .. auto.why .. ".|r"
+    elseif auto then
+      if #auto.items > 0 then
+        alines[#alines + 1] = ("|cff80ff80Automatic check: %d trade%s to fix, %s%s. %s|r"):format(#auto.items, #auto.items == 1 and "" or "s",
+          auto.delta > 0 and "+" or "-", ns.Money(math.abs(auto.delta), true),
+          iAmHouse and "Offered to them automatically." or "Accepted automatically when the house offers it.")
+        for _, it in ipairs(auto.items) do alines[#alines + 1] = "|cff80ff80  " .. it.what .. "|r" end
+      end
+      if #auto.manual > 0 then
+        alines[#alines + 1] = "|cffffd040Needs a manual proposal:|r"
+        for _, it in ipairs(auto.manual) do alines[#alines + 1] = "|cffffd040  " .. it.what .. "|r" end
+      end
+      if #auto.items == 0 and #auto.manual == 0 then alines[1] = "|cff80ff80Automatic check: every table trade both addons saw is booked right.|r" end
+    end
+    local all = {}
+    for _, l in ipairs(alines) do all[#all + 1] = l end
+    for _, l in ipairs(rep.lines or {}) do all[#all + 1] = l end
+    f.summary:SetText(table.concat(all, "\n"))
     f.use:SetShown(rep.cmp and rep.cmp.suggest ~= nil)
     -- corrections in flight
     local st
