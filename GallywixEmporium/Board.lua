@@ -81,7 +81,8 @@ ns.On("HOST_SIGNED", function(s)
   mine()[s.partner] = c
   if c.lc and c.lc >= hs.lc then return end
   c.lc, c.lh, c.bal, c.sig, c.hostPk, c.t = hs.lc, hs.lh, hs.bal, hs.sig, F.PinnedKey(s.partner), now()
-  if c.bal <= 0 and not c.mailed then c.asked = nil end
+  if c.req and c.req.amount > c.bal then c.req.amount = c.bal end
+  if c.bal <= 0 and not c.mailed then c.asked, c.req = nil, nil end
   B.CheckMyClaims() -- paid, part paid or mailed: the public claim follows at once
 end)
 
@@ -126,6 +127,7 @@ function B.AwayMessage(host, cmd, a1, a2, a3, a4, a5)
     local bal, kind, amount, lh, lc = tonumber(a1), a2, tonumber(a3) or 0, a4, tonumber(a5)
     if not bal or not lc or not lh then return end
     if kind == "mpay" then B.NoteMailed(host, amount) end
+    if kind == "pay" or kind == "mpay" then B.Paid(host, amount) end
     c.next = { bal = bal, lh = lh, lc = lc }
   elseif cmd == "SIG" then
     local lc, sig = tonumber(a1), a2
@@ -134,45 +136,189 @@ function B.AwayMessage(host, cmd, a1, a2, a3, a4, a5)
     local key, direct = F.PinnedKey(host)
     if not direct or not F.VerifyHex(key, F.Statement(host, ns.Me(), nx.lc, nx.lh, nx.bal), sig) then return end
     c.lc, c.lh, c.bal, c.sig, c.hostPk, c.t, c.next = nx.lc, nx.lh, nx.bal, sig, key, now(), nil
-    if c.bal <= 0 and not c.mailed then c.asked = nil end
+    if c.req and c.req.amount > c.bal then c.req.amount = c.bal end
+    if c.bal <= 0 and not c.mailed then c.asked, c.req = nil, nil end
     B.CheckMyClaims()
     ns.Fire("BOARD_CHANGED", host)
   end
 end
 
--- Ask a host for a payout without sitting at their table (or after being stood up).
-function B.AskPayout(host, mode)
+-- Cash-out requests (owner, 2026-12-08). A balance kept with a host and a request to
+-- be paid out are separate things: the balance is just held (seated or not), and only a
+-- request goes on the debt board. The player alone starts or cancels one (the one step
+-- that needs no agreement); everything else is both clients'. A request has its own id
+-- (per host, counting up) so a resend or a catch-up after either side was offline never
+-- counts twice. It goes to the host at once if their addon is online, and otherwise
+-- whenever we next hear from them; a host coming online asks every account holder what
+-- changed (CQ) and we answer with the request as it stands. The host's addon answers
+-- each one with a signed receipt (CACK), so it can't say it never saw it.
+--   player -> host  CASH|amount|mode|id     amount 0 = cancelled
+--   host -> player  CACK|id|amount|sig      sig over F.CashText(host, player, id, amount)
+--   host -> player  CQ                      "tell me your request" (after the host was offline)
+function F.CashText(host, player, id, amount)
+  return ("GWCASH|%s|%s|%d|%d"):format(host, player, tonumber(id) or 0, tonumber(amount) or 0)
+end
+
+local function sendReq(host, c)
+  local r = c.req
+  c.reqSent = GetTime()
+  if r then ns.Send(host, "CASH", r.amount, r.mode or "trade", r.id)
+  else ns.Send(host, "CASH", 0, "trade", c.reqSeq or 0) end
+end
+
+-- Ask a host to pay out `amount` (default: all they hold of ours), seated or not, online or not.
+function B.RequestCashout(host, amount, mode)
   host = host and ns.FullName(host)
-  mode = (mode == "mail" and ns.TABLE_MAIL) and "mail" or "trade"
-  local s = ns.db.session
-  if s and not s.practice and s.partner == host then return ns.RequestCashout(mode) end
   local c = host and mine()[host]
-  if not c or (c.bal or 0) <= 0 then
-    return ns.Print("%s doesn't hold any of your gold.", host and ns.ShortName(host) or "That host")
+  local s = ns.db.session
+  local held = (s and not s.practice and s.partner == host and s.balance) or (c and c.bal) or 0
+  if held <= 0 then return ns.Print("%s doesn't hold any of your gold.", host and ns.ShortName(host) or "That host") end
+  if not c then c = {} mine()[host] = c end
+  amount = math.floor(tonumber(amount) or held)
+  if amount <= 0 then return ns.Print("Enter an amount to cash out.") end
+  if amount > held then amount = held end
+  c.reqSeq = (c.reqSeq or 0) + 1
+  c.req = { id = c.reqSeq, amount = amount, t = now(), mode = (mode == "mail" and ns.TABLE_MAIL) and "mail" or nil }
+  c.asked = c.req.t
+  sendReq(host, c)
+  local away = s and s.partner == host and s.hostOffline
+  ns.Log("Cash-out request #%d to %s: %s.", c.req.id, host, ns.Money(amount, true))
+  ns.Print("Asked %s to pay out %s by " .. (c.req.mode or "trade") .. ".%s It's on the debt board until it's paid; CANCEL takes it back.", ns.ShortName(host), ns.Money(amount),
+    away and " They're offline: it reaches them as soon as their addon is." or " Accept their trade when it opens.")
+  B.CheckMyClaims()
+  ns.Fire("BOARD_CHANGED", host)
+  ns.Fire("SESSION_CHANGED")
+end
+
+-- Take a request back before it's paid.
+function B.CancelCashout(host)
+  host = host and ns.FullName(host)
+  local c = host and mine()[host]
+  if not c or not c.req then return ns.Print("You have no cash-out request with %s.", host and ns.ShortName(host) or "that host") end
+  ns.Log("Cash-out request #%d to %s cancelled.", c.req.id, host)
+  c.req, c.asked, c.reqCancelOpen = nil, nil, true
+  sendReq(host, c)
+  ns.Print("Cancelled your cash-out request with %s. Your balance there stays as it is.", ns.ShortName(host))
+  B.CheckMyClaims()
+  ns.Fire("BOARD_CHANGED", host)
+  ns.Fire("SESSION_CHANGED")
+end
+
+-- What we've asked this host for and not been paid yet (0 if nothing).
+function B.Requested(host)
+  local c = host and mine()[host]
+  return c and c.req and c.req.amount or 0, c and c.req
+end
+
+-- Gold the host paid us: it comes off the request; the rest stays requested.
+function B.Paid(host, amount)
+  local c = mine()[host]
+  if not c or not c.req or (amount or 0) <= 0 then return end
+  c.req.amount = c.req.amount - amount
+  if c.req.amount <= 0 then
+    ns.Log("Cash-out request #%d to %s paid in full.", c.req.id, host)
+    c.req, c.asked = nil, nil
+  else
+    ns.Log("Cash-out request #%d to %s part paid; %s still requested.", c.req.id, host, ns.Money(c.req.amount, true))
+    c.req.ack = nil -- the receipt was for the old amount; the host's next CACK covers the rest
   end
-  ns.Send(host, "CASH", c.bal, mode)
-  c.asked = c.asked or now()
-  ns.Print("Asked %s to %s you %s. It's on the debt board until it's paid.", ns.ShortName(host),
-    mode == "mail" and "mail" or "trade", ns.Money(c.bal))
   B.CheckMyClaims()
   ns.Fire("BOARD_CHANGED", host)
 end
 
--- Asking to be paid starts the clock.
-local requestCashout = ns.RequestCashout
-ns.RequestCashout = function(mode)
-  local s = ns.db.session
-  requestCashout(mode)
-  if s and not s.practice and (s.balance or 0) > 0 then
-    local c = mine()[s.partner]
-    if c and c.bal and c.bal > 0 and not c.asked then c.asked = now() end
-    B.CheckMyClaims()
-    ns.Fire("BOARD_CHANGED", s.partner)
-  end
+-- Any addon message from a host: anything it hasn't confirmed goes again.
+function B.Heard(host)
+  local c = mine()[host]
+  if not c or (c.req and c.req.ack) or (not c.req and not c.reqCancelOpen) then return end
+  if c.reqSent and GetTime() - c.reqSent < 30 then return end
+  sendReq(host, c)
 end
 
-local function claimBody(st, asked, mailedAt)
-  return table.concat({ num(st.lc), st.lh, num(st.bal), st.sig, st.hostPk or "", num(asked or 0), num(mailedAt or 0) }, "~")
+-- The host's signed receipt for a request.
+function B.CashAck(host, id, amount, sig)
+  local c = mine()[host]
+  id, amount = tonumber(id), tonumber(amount)
+  if not c or not id then return end
+  if not c.req then
+    if amount == 0 and id == c.reqSeq then c.reqCancelOpen = nil end
+    return
+  end
+  if c.req.id ~= id then return end
+  local key, direct = F.PinnedKey(host)
+  if not key or not F.VerifyHex(key, F.CashText(host, ns.Me(), id, amount), sig or "") then
+    ns.Log("%s's receipt for cash-out request #%d isn't signed with their key; ignored.", host, id)
+    return
+  end
+  if amount < c.req.amount then
+    -- the host says less is outstanding than we think. Only if our own addon accepted a
+    -- payout of exactly the difference (its trade finished while we weren't looking) is
+    -- that taken as paid; otherwise both figures are kept and we ask the player.
+    local gap, ok = c.req.amount - amount, c.payOK
+    if ok and ok.amount == gap and now() - (ok.t or 0) < 86400 then
+      c.payOK = nil
+      ns.Log("%s says your cash-out #%d was paid down by %s: your addon had accepted that payout. Booked.", host, id, ns.Money(gap, true))
+      ns.Print("%s paid you %s of your cash-out (a payout your addon accepted).", ns.ShortName(host), ns.Money(gap))
+      if amount <= 0 then
+        c.req, c.asked = nil, nil
+        B.CheckMyClaims()
+        ns.Fire("BOARD_CHANGED", host)
+        return
+      end
+      c.req.amount = amount
+    else
+      c.req.hostSays = amount
+      ns.Log("%s says only %s of your cash-out #%d is still owed; you asked for %s. Not changed without you.", host, ns.Money(amount, true), id, ns.Money(c.req.amount, true))
+      ns.Print("|cffff8040%s says only %s of your cash-out is still owed|r (you asked for %s). If they really paid you the rest, type |cffffd100/gallywix cashout confirm %s|r. Otherwise it stays as you asked.",
+        ns.ShortName(host), ns.Money(amount), ns.Money(c.req.amount), ns.ShortName(host))
+      ns.Fire("BOARD_CHANGED", host)
+      return
+    end
+  end
+  c.req.hostSays = nil
+  c.req.ack, c.req.ackAt, c.req.ackDirect = sig, now(), direct or nil
+  ns.Log("%s confirmed your cash-out request #%d (%s), signed.", host, id, ns.Money(amount, true))
+  B.CheckMyClaims()
+  ns.Fire("BOARD_CHANGED", host)
+end
+
+-- The player agrees that the host paid down their request to what it says.
+function B.ConfirmHostSays(host)
+  host = host and ns.FullName(host)
+  local c = host and mine()[host]
+  local r = c and c.req
+  if not r or not r.hostSays then return ns.Print("Nothing to confirm with %s.", host and ns.ShortName(host) or "that host") end
+  ns.Log("You confirmed %s's figure for cash-out #%d: %s still owed (was %s).", host, r.id, ns.Money(r.hostSays, true), ns.Money(r.amount, true))
+  if r.hostSays <= 0 then c.req, c.asked = nil, nil else r.amount, r.hostSays = r.hostSays, nil sendReq(host, c) end
+  B.CheckMyClaims()
+  ns.Fire("BOARD_CHANGED", host)
+end
+
+-- Coming online: send whatever the hosts haven't confirmed (they answer with a receipt).
+ns.On("LOGIN", function()
+  C_Timer.After(10, function()
+    for host, c in pairs(mine()) do
+      if c.req or c.reqCancelOpen then sendReq(host, c) end
+    end
+  end)
+end)
+
+-- The host was offline and asks what changed (CQ): our request as it stands, or that
+-- there is none (a cancel it may not have heard).
+function B.AnswerQuery(host)
+  local c = mine()[host]
+  if not c or not c.reqSeq then return end
+  sendReq(host, c)
+end
+
+-- Old name, kept for the buttons and /gallywix cashout.
+function B.AskPayout(host, mode) return B.RequestCashout(host, nil, mode) end
+
+-- fields 8-10 (since the balance/cash-out split): the amount requested (0 = no request,
+-- so nothing is owed whatever the balance), the request id, and the host's signed receipt
+-- for it (empty until the host's addon confirms it). Older clients read the first seven.
+local function claimBody(st, asked, mailedAt, req)
+  return table.concat({ num(st.lc), st.lh, num(st.bal), st.sig, st.hostPk or "", num(asked or 0), num(mailedAt or 0),
+    num(req and req.amount or 0), num(req and req.id or 0), req and req.ack or "" }, "~")
 end
 
 -- Publish our claim: the host's latest statement, or while a mail payout is on its
@@ -183,25 +329,30 @@ function B.PublishClaim(host, c)
   local st = m and m.pre or c
   if not st.sig then return end
   c.pubLc, c.pubAt, c.pubMailed = c.lc, now(), m and m.t or nil
+  c.pubReq = c.req and (c.req.amount .. "/" .. (c.req.ack and 1 or 0)) or "0"
   ns.Fire("BOARD_CHANGED", host)
-  return ns.Net.Publish("owed:" .. host, claimBody(st, c.asked, m and m.t), B.CLAIM_TTL)
+  return ns.Net.Publish("owed:" .. host, claimBody(st, c.asked, m and m.t, c.req), B.CLAIM_TTL)
 end
 
 function B.CheckMyClaims()
   local t = now()
   for host, c in pairs(mine()) do
     local mailedAt = c.mailed and c.mailed.t or nil
-    local stale = c.pubLc ~= c.lc or c.pubMailed ~= mailedAt or not c.pubAt or t - c.pubAt > 86400
+    local reqKey = c.req and (c.req.amount .. "/" .. (c.req.ack and 1 or 0)) or "0"
+    local stale = c.pubLc ~= c.lc or c.pubMailed ~= mailedAt or c.pubReq ~= reqKey or not c.pubAt or t - c.pubAt > 86400
     if c.mailed and c.asked then
       if stale then
         B.PublishClaim(host, c)
         ns.Log("Debt board: %s says it mailed you %s; shown as mailed until it reaches your mailbox.", host, ns.Money(c.mailed.amount, true))
       end
-    elseif c.bal and c.bal > 0 and c.asked and t - c.asked >= B.DEBT_DAYS * 86400 then
+    elseif c.bal and c.bal > 0 and c.req and c.asked and t - c.asked >= B.DEBT_DAYS * 86400 then
       if stale then
         B.PublishClaim(host, c)
-        ns.Log("Debt board: published that %s hasn't paid your %s cash-out (asked %s).", host, ns.Money(c.bal, true), date("%Y-%m-%d %H:%M", c.asked))
+        ns.Log("Debt board: published that %s hasn't paid your %s cash-out (asked %s).", host, ns.Money(c.req.amount, true), date("%Y-%m-%d %H:%M", c.asked))
       end
+    elseif not c.req and c.pubAt and c.pubReq ~= "0" and c.sig then
+      B.PublishClaim(host, c) -- the request was paid or cancelled: nothing is owed now
+      ns.Log("Debt board: published that you have no open cash-out with %s.", host)
     elseif c.bal == 0 and c.pubLc and (c.pubLc ~= c.lc or c.pubMailed) then
       B.PublishClaim(host, c) -- the same claim, now showing a balance of 0
       ns.Log("Debt board: published that %s paid you; the claim is cleared.", host)
@@ -220,8 +371,8 @@ local function applyClaim(r)
   local host = r.kind:sub(6)
   local player = r.origin
   if not F.ValidName(host) or host == player then return end
-  local lc, lh, bal, sig, hostPk, asked, mailed = strsplit("~", r.body)
-  lc, bal, asked, mailed = tonumber(lc), tonumber(bal), tonumber(asked), tonumber(mailed)
+  local lc, lh, bal, sig, hostPk, asked, mailed, req, reqId, ack = strsplit("~", r.body)
+  lc, bal, asked, mailed, req, reqId = tonumber(lc), tonumber(bal), tonumber(asked), tonumber(mailed), tonumber(req), tonumber(reqId)
   if not lc or not bal or not lh or not sig then return end
   -- the host's own key if we have it; otherwise the one the claim carries,
   -- which stays unconfirmed until the host's own key matches it
@@ -234,12 +385,19 @@ local function applyClaim(r)
   end
   local claim = { player = player, host = host, lc = lc, lh = lh, bal = bal, sig = sig, hostPk = key,
     asked = asked, mailed = mailed and mailed > 0 and mailed or nil, seen = now(), exp = r.exp }
+  if req then
+    -- what was asked for (never more than the signed balance), and whether the host's
+    -- own key signed a receipt for exactly that request
+    claim.req, claim.reqId = math.min(math.max(req, 0), bal), reqId
+    claim.acked = ack and ack ~= "" and reqId and F.VerifyHex(key, F.CashText(host, player, reqId, req), ack) or nil
+  end
   -- a claim against us gets answered even if it's an old one replayed
   if host == ns.Me() then B.Answer(claim) end
   local id = player .. "/" .. host
   local old = bdb().claims[id]
   if old and old.lc > lc then return end
-  if old and old.lc == lc and old.bal == bal and (old.mailed or 0) == (claim.mailed or 0) and (old.asked or 0) == (asked or 0) then
+  if old and old.lc == lc and old.bal == bal and (old.mailed or 0) == (claim.mailed or 0) and (old.asked or 0) == (asked or 0)
+    and old.req == claim.req and old.acked == claim.acked then
     old.exp, old.seen = claim.exp, claim.seen -- a renewal
     return
   end
@@ -354,23 +512,26 @@ end
 function B.Status(claim)
   local rb = bdb().rebuttals[claim.player .. "/" .. claim.host]
   if claim.bal <= 0 then return "settled", 0 end
+  -- a claim from a client with the balance/cash-out split owes only what was requested
+  local owed = claim.req and math.min(claim.req, claim.bal) or claim.bal
   if rb and rb.lc > claim.lc and rb.bal < claim.bal then
     -- the answer counts only under the player's own key
     local pk, direct = F.PinnedKey(claim.player)
     if direct and rb.pk == pk then
       if rb.bal <= 0 then return "answered", 0 end
-      return "part paid", rb.bal
+      return "part paid", math.min(owed, rb.bal)
     end
   end
   local known, direct = F.PinnedKey(claim.host)
   if claim.host == ns.Me() and F.CanSign() then known, direct = select(2, F.MyKey()), true end
   if direct and known ~= claim.hostPk then return "invalid", 0 end
-  if not direct then return "unconfirmed", claim.bal end
+  if not direct then return "unconfirmed", owed end
+  if claim.req and claim.req <= 0 then return "settled", 0 end -- nothing requested: nothing owed
   local dp = bdb().disputes[claim.player .. "/" .. claim.host]
-  if dp and dp.lc > claim.lc and dp.bal < claim.bal and dp.pk == known then return "disputed", claim.bal end
-  if claim.mailed then return "mailed", claim.bal end
-  if now() - (claim.first or 0) < B.GRACE then return "pending", claim.bal end
-  return "unpaid", claim.bal
+  if dp and dp.lc > claim.lc and dp.bal < claim.bal and dp.pk == known then return "disputed", owed end
+  if claim.mailed then return "mailed", owed end
+  if now() - (claim.first or 0) < B.GRACE then return "pending", owed end
+  return "unpaid", owed
 end
 
 -- A claim's standing in words, with how long: "unpaid 5 min", "mailed 2 hours ago".
@@ -429,7 +590,7 @@ function B.Mine()
   local list = {}
   for host, c in pairs(mine()) do
     if (c.bal and c.bal > 0) or c.mailed then
-      list[#list + 1] = { host = host, bal = c.mailed and c.mailed.amount or c.bal, asked = c.asked, mailed = c.mailed,
+      list[#list + 1] = { host = host, bal = c.mailed and c.mailed.amount or c.bal, asked = c.asked, mailed = c.mailed, req = c.req, settle = c.settle,
         published = c.pubLc == c.lc and c.pubAt or nil, disputed = bdb().disputes[ns.Me() .. "/" .. host] }
     end
   end
@@ -499,16 +660,24 @@ SlashCmdList.GALLYWIXKETTLES = function(input)
   if cmd == "debts" or cmd == "board" then return B.Print() end
   if cmd == "paid" then return B.AcceptPaid((input or ""):match("^%s*%S+%s+(.-)%s*$")) end
   if cmd == "cashout" then
-    -- /gallywix cashout <host> [mail|trade]: ask without sitting down
+    -- /gallywix cashout [host] [amount in copper]: ask, seated or not, host online or not
+    -- /gallywix cashout cancel [host]: take the request back
     local rest = (input or ""):match("^%s*%S+%s*(.-)%s*$") or ""
-    local mode = rest:match("%s(%a+)$")
-    if mode and (mode:lower() == "mail" or mode:lower() == "trade") then rest = rest:sub(1, -#mode - 2) else mode = nil end
+    rest = rest:gsub("%s+mail$", ""):gsub("%s+trade$", "")
+    local cancel = rest:lower():match("^cancel") ~= nil
+    local confirm = rest:lower():match("^confirm") ~= nil
+    if cancel or confirm then rest = rest:gsub("^%a+%s*", "") end
+    local amt = rest:match("%s(%d+)$") or rest:match("^(%d+)$")
+    if amt then rest = rest:sub(1, -#amt - 1):gsub("%s+$", "") end
+    local s = ns.db.session
     if rest == "" then
-      local s = ns.db.session
-      if s and not s.practice then return ns.RequestCashout(mode and mode:lower() or "trade") end
-      return ns.Print("Usage: /gallywix cashout <host> [mail|trade]")
+      if s and not s.practice then rest = s.partner
+      else return ns.Print("Usage: /gallywix cashout <host> [amount in copper]   or   /gallywix cashout cancel <host>") end
     end
-    return B.AskPayout(rest, mode and mode:lower() or "trade")
+    if cancel then return B.CancelCashout(rest) end
+    if confirm then return B.ConfirmHostSays(rest) end
+    if s and not s.practice and s.partner == ns.FullName(rest) then return ns.RequestCashout("trade", tonumber(amt)) end
+    return B.RequestCashout(rest, tonumber(amt))
   end
   return slash(input)
 end

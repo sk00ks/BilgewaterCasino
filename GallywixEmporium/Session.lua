@@ -242,6 +242,7 @@ end
 function ns.Spin(bet, game, buy, opt)
   local s = S()
   if not s or not s.seated or s.pending or not s.verified then return false end
+  if s.dispute then return false, "your books and the house's disagree: play is frozen until you both agree on a correction" end
   local c = s.cancelled
   if c and c.n == s.nonce + 1 then
     -- a spin we gave up on may have reached the house: finish that one first
@@ -391,8 +392,9 @@ function playerHandlers.ACC(s, head, maxBet, balance, nonce, cap, lh, lc, risk)
     ns.Log("%s %s: host has balance %s at spin %d, you had %s at spin %d.", asked and "Rejoined" or "Re-seated without asking by",
       s.partner, ns.Money(balance, true), nonce, ns.Money(mine, true), s.nonce)
     if balance ~= mine then
-      -- a seat (or reseat after a reload or relog) always takes the house's figure, and says so
-      ns.SyncAdopt(s, balance, asked and "on rejoining" or "re-seated")
+      -- spins we missed explain it: take their result. Anything else is a disagreement.
+      if nonce > s.nonce and (p or s.cancelled or s.lastReveal) then ns.SyncFollow(s, balance, asked and "on rejoining" or "re-seated")
+      else ns.SyncAdopt(s, balance, asked and "on rejoining" or "re-seated") end
       local st = not s.practice and hostStat(s.partner)
       if st and not asked then st.reseats = (st.reseats or 0) + 1 end
     end
@@ -576,27 +578,52 @@ function ns.SyncCheck(why)
   return true
 end
 
--- Take the house's figure; the warning stays up and both are logged.
+-- The two books disagree (owner, 2026-12-08, "option C"): neither figure wins. The
+-- account freezes on both sides (no spins, deposits or payouts between them) until a
+-- correction both accept brings them together (ns.SettleBooked clears it). Both figures
+-- are kept and shown; the dispute resolver (Dispute.lua) works from them.
+--   player -> house  DSP|mine|theirs|why     DSPX  (cleared)
 local function adopt(s, bal, why)
   local mine = s.balance
   if bal == mine then s.mismatch = nil return end
-  s.balance = bal
+  s.mismatch = nil
+  local d = s.dispute
+  if d and d.mine == mine and d.host == bal then return end -- already frozen on these figures
+  s.dispute = { mine = mine, host = bal, t = time(), why = why }
   local hs = s.hostSig
   local signed = hs and hs.bal == bal and hs.lc == s.lc
-  s.drift = { mine = mine, host = bal, t = time(), why = why, signed = signed or nil }
+  s.drift = { mine = mine, host = bal, t = time(), why = why, signed = signed or nil, frozen = true }
   s.drifts = s.drifts or {}
   table.insert(s.drifts, s.drift)
   while #s.drifts > 20 do table.remove(s.drifts, 1) end
-  s.mismatch = nil
-  local diff = bal - mine
-  ns.Print("|cffff4040Balance out of sync with %s (%s):|r their ledger says %s, this client had %s (%s%s). Now showing theirs, the one they %s. Both are in /gallywix log.",
-    ns.ShortName(s.partner), why, ns.Money(bal), ns.Money(mine), diff > 0 and "+" or "-", ns.Money(math.abs(diff)),
-    signed and "signed" or "pay from")
-  ns.Log("BALANCE SYNC with %s (%s): host ledger %s at entry %s, this client had %s. Took the host's figure.", s.partner, why,
+  send(s.partner, "DSP", mine, bal, (tostring(why or ""):gsub("[|~]", " ")))
+  ns.Print("|cffff4040Your books and %s's disagree (%s):|r their ledger says %s, yours says %s. Play, deposits and payouts with them are frozen until you both agree on a correction (the resolver, or a proposal you both accept).",
+    ns.ShortName(s.partner), why, ns.Money(bal), ns.Money(mine))
+  ns.Log("DISPUTE with %s (%s): host ledger %s at entry %s, this client %s. Frozen until both agree.", s.partner, why,
     ns.Money(bal, true), tostring(s.lc), ns.Money(mine, true))
   ns.Fire("BALANCE_DRIFT", s)
+  ns.Fire("DISPUTE_CHANGED", s.partner)
+  ns.Fire("SESSION_CHANGED")
 end
 ns.SyncAdopt = adopt
+
+-- Spins this client missed (a reload or relog with spins in flight): the house settled
+-- them from secrets both committed to, so its figure is the result of those spins, not a
+-- disagreement. Take it, say so, keep both figures in the log.
+local function follow(s, bal, why)
+  local mine = s.balance
+  if bal == mine then return end
+  s.balance = bal
+  s.drift = { mine = mine, host = bal, t = time(), why = why }
+  s.drifts = s.drifts or {}
+  table.insert(s.drifts, s.drift)
+  while #s.drifts > 20 do table.remove(s.drifts, 1) end
+  ns.Print("|cffffd040%s settled spins you missed (%s):|r balance %s (you had %s).", ns.ShortName(s.partner), why, ns.Money(bal), ns.Money(mine))
+  ns.Log("Spins settled while away from %s (%s): host %s, this client had %s. Took the result of those spins.", s.partner, why,
+    ns.Money(bal, true), ns.Money(mine, true))
+  ns.Fire("BALANCE_DRIFT", s)
+end
+ns.SyncFollow = follow
 
 -- The house booked the trade payout this client was holding as waiting: take it off now.
 function ns.BookPayWait(s)
@@ -617,7 +644,6 @@ local function compare(s, balance, what)
   if balance == s.balance then s.mismatch = nil return end
   -- right after a spin both sides have settled the same spin and nothing else (whispers
   -- arrive in order), unless a trade of ours is still on its way to their books
-  if what:find("^after spin") and GetTime() - (s.tradeAt or -1e9) > 10 then return adopt(s, balance, what) end
   s.mismatch = balance -- shown as "checking" until it settles one way or the other
   ns.Log("Balance differs %s with %s: host %s, this client %s. Checking again.", what, s.partner, ns.Money(balance, true), ns.Money(s.balance, true))
   local token = {}
@@ -664,6 +690,8 @@ local function checked(s, balance, lh, lc)
     adopt(s, balance, ask and ask.why or "check")
   else
     s.mismatch = nil
+    -- both books show the same figure again (spins we missed settled, say): open again
+    if s.dispute then ns.DisputeClear(s.partner, ns.Me(), "both books show " .. ns.Money(balance, true)) end
   end
 end
 
@@ -800,7 +828,27 @@ function playerHandlers.BAL(s, balance, kind, amount, lh, lc)
   if amount ~= 0 and (kind == "dep" or kind == "pay" or kind == "mdep" or kind == "mpay" or kind == "late") then
     chainStep(s, lh, lc, "after " .. kind, kind, 0, amount, 0)
   end
-  if kind == "late" then
+  local cl = not s.practice and ns.db.myClaims and ns.db.myClaims[s.partner]
+  local adj = cl and cl.settle
+  if adj and adj.state == "accepted" and not adj.booked and (kind == "pay" or kind == "dep") and amount == math.abs(adj.delta)
+      and (kind == "pay") == (adj.delta < 0) then
+    -- the correction we accepted (ns.SettleAnswer), now booked and signed by the house
+    adj.booked = true
+    adj.state = "complete"
+    send(s.partner, "ADJK", adj.id)
+    if kind == "pay" and s.payWait and s.payWait.amount == amount then s.payWait = nil end -- the trade it corrects
+    if s.dispute then
+      s.balance = balance or math.max(0, s.dispute.host + adj.delta) -- the figure both just agreed to
+      s.dispute = nil
+      send(s.partner, "DSPX", s.balance)
+      ns.Print("|cff40ff40Your books and %s's agree again.|r Play is open.", ns.ShortName(s.partner))
+      ns.Fire("DISPUTE_CHANGED", s.partner)
+    else
+      s.balance = math.max(0, s.balance + adj.delta)
+    end
+    ns.Log("%s booked the correction you accepted: %s (%s). Balance %s.", s.partner, ns.SettleText(adj), adj.reason, ns.Money(s.balance, true))
+    ns.Print("Correction booked: %s. Balance: %s", ns.SettleText(adj), ns.Money(s.balance))
+  elseif kind == "late" then
     s.balance = s.balance + amount
     ns.Log("%s paid %s for a spin whose reveal reached it late. Balance %s.", s.partner, ns.Money(amount, true), ns.Money(s.balance, true))
     ns.Print("A spin that got lost in transit was settled late: you won %s.", ns.Money(amount))
@@ -823,6 +871,7 @@ function playerHandlers.BAL(s, balance, kind, amount, lh, lc)
   compare(s, balance, "after " .. (kind == "mdep" and "mail deposit" or kind == "mpay" and "mail payout" or kind == "late" and "late settlement" or "trade"))
   if amount ~= 0 then noteAnn(s, lc, lh, balance, kind) end
   local st = not s.practice and amount ~= 0 and hostStat(s.partner)
+  if not s.practice and (kind == "pay" or kind == "mpay") and ns.Board then ns.Board.Paid(s.partner, amount) end
   if st then
     if kind == "dep" or kind == "mdep" then st.deposited = (st.deposited or 0) + amount end
     if kind == "pay" or kind == "mpay" then
@@ -867,8 +916,8 @@ function playerHandlers.KICK(s, reason)
   ns.Print("%s closed your seat (%s).%s", ns.ShortName(s.partner), reason or "",
     s.balance > 0 and (" They still hold " .. ns.Money(s.balance) .. " of yours; it's in your log.") or "")
   if s.balance <= 0 and not s.cancelled then endSession("seat closed") return end
-  -- stood up with gold there: ask for it at once, and it goes on the debt board
-  if s.cashAsked ~= s.balance then ns.RequestCashout("mail") end -- (by trade while table mail is off)
+  -- stood up with gold there: it stays as your balance with them. Cash-out is manual
+  -- only (owner, 2026-12-08): nothing is requested for you.
   ns.Fire("SESSION_CHANGED")
 end
 
@@ -894,14 +943,13 @@ function ns.RequestDeposit(copper)
   end
   if copper > GetMoney() then return ns.Print("You don't have that much gold.") end
   if copper ~= math.floor(copper) then return ns.Print("Deposits are whole coppers.") end
+  if s.dispute then return ns.Print("|cffff4040Your books and %s's disagree:|r deposits are frozen until you both agree on a correction.", ns.ShortName(s.partner)) end
   -- offer it: the house's client accepts (TRA) and only then does the trade count at either table
   s.pendingDeposit = { amount = copper, t = GetTime() }
   send(s.partner, "TRI", "dep", copper)
-  if ns.trade and ns.trade.partner == s.partner then
-    SetTradeMoney(copper)
-  else
-    ns.OpenTrade(s.partner)
-  end
+  -- the gold goes in only once the house's addon accepts (TradeAccepted)
+  if not (ns.trade and ns.trade.partner == s.partner) then ns.OpenTrade(s.partner) end
+  ns.WatchAnswer(s.partner, "player")
 end
 
 -- Reasons to think twice before leaving more gold with this host, or nil.
@@ -944,15 +992,14 @@ StaticPopupDialogs["GALLYWIXKETTLES_DEPOSIT_WARN"] = {
   timeout = 0, whileDead = true, hideOnEscape = true,
 }
 
--- Auto cash-out: once the balance reaches the player's amount, stop autospin
--- and ask for a mail payout (works even if the host isn't standing nearby).
+-- Auto cash-out point: once the balance reaches the player's amount, stop autospin and
+-- say so. It doesn't ask the host for anything: cash-out is manual only (owner, 2026-12-08).
 function ns.CheckAutoCashout(s)
   local at = ns.db.protect.autoCashout or 0
   if s.practice or at <= 0 or s.autoCashed or s.pending or (s.balance or 0) < at then return end
   s.autoCashed = true
   ns.Fire("AUTO_CASHOUT")
-  ns.Print("|cff40ff40Auto cash-out:|r your balance reached %s.", ns.Money(at))
-  ns.RequestCashout("mail")
+  ns.Print("|cff40ff40Cash-out point:|r your balance reached %s. Autospin stopped; press CASH OUT to ask for it.", ns.Money(at))
 end
 
 -- A character's permanent ID, when the game shows us one (target, group, trade).
@@ -963,8 +1010,9 @@ function ns.SeeUnit(unit)
   if name and guid and name ~= ns.Me() then F.PinGuid(name, guid) end
 end
 
--- mode: "trade" (default) or "mail"
-function ns.RequestCashout(mode)
+-- Cash out at the table we're seated at (Board.lua B.RequestCashout does the work, and
+-- works the same unseated). amount: nil = everything they hold of ours.
+function ns.RequestCashout(mode, amount)
   local s = S()
   if not s then return end
   if s.balance <= 0 then return ns.Print("Your balance is empty.") end
@@ -972,23 +1020,17 @@ function ns.RequestCashout(mode)
     ns.PracticeCashout()
     return
   end
-  mode = (mode == "mail" and ns.TABLE_MAIL) and "mail" or "trade"
-  s.cashAsked = s.balance -- what we asked for; a changed balance asks again on leaving
   -- ask for what the host has signed for; if our own ledger says otherwise, say so
-  local amount = s.balance
+  local held = s.balance
   local hs = s.hostSig
   if hs and hs.bal and hs.bal ~= s.balance and hs.lc and s.lc and hs.lc >= s.lc then
-    ns.Print("|cffff4040%s's signed ledger says %s, yours says %s.|r Asking for their %s; the difference is in /gallywix log.",
+    ns.Print("|cffff4040%s's signed ledger says %s, yours says %s.|r Asking for at most their %s; the difference is in /gallywix log.",
       ns.ShortName(s.partner), ns.Money(hs.bal), ns.Money(s.balance), ns.Money(hs.bal))
     ns.Log("Cash-out: %s signed %s at entry %d; this client's ledger says %s.", s.partner, ns.Money(hs.bal, true), hs.lc, ns.Money(s.balance, true))
-    amount = hs.bal
+    held = hs.bal
   end
-  send(s.partner, "CASH", amount, mode)
-  if mode == "mail" then
-    ns.Print("Asked %s to mail you %s. Mail with gold can take up to an hour to arrive.", ns.ShortName(s.partner), ns.Money(amount))
-  else
-    ns.Print("Asked %s to pay out %s by trade. Accept their trade when it opens (meet up when you're both online).", ns.ShortName(s.partner), ns.Money(amount))
-  end
+  s.cashAsked = s.balance
+  ns.Board.RequestCashout(s.partner, math.min(tonumber(amount) or held, held), mode)
 end
 
 function ns.EndSession()
@@ -1002,8 +1044,8 @@ function ns.EndSession()
   if s.balance > 0 then
     ns.Print("You're leaving %s of yours with %s. Your account stays open: come back with /gallywix play %s.",
       ns.Money(s.balance), ns.ShortName(s.partner), ns.ShortName(s.partner))
-    -- leaving with gold there always asks for it (by mail), and that goes on the debt board
-    if s.cashAsked ~= s.balance then ns.RequestCashout("mail") end
+    -- it stays as a balance with them; cash-out is manual only (owner, 2026-12-08)
+    ns.Print("To be paid out, use CASH OUT (My table or the Debt board), or /gallywix cashout %s. You can ask any time, seated or not.", ns.ShortName(s.partner))
   end
   send(s.partner, "LEAVE")
   endSession("you left")
@@ -1019,9 +1061,22 @@ local function onAddonMessage(prefix, text, channel, sender)
   if sender == ns.Me() and channel ~= "WHISPER" then return end -- our own PING echoed back
   local args = split(text)
   local cmd = args[1]
+  if ns.Board and ns.Board.Heard then ns.Board.Heard(sender) end
+  if cmd == "CACK" then
+    if channel ~= "WHISPER" then return end
+    return ns.Board.CashAck(sender, args[2], args[3], args[4])
+  end
+  if cmd == "CQ" then
+    if channel ~= "WHISPER" then return end
+    return ns.Board.AnswerQuery(sender)
+  end
   if cmd == "ADJ" then
     if channel ~= "WHISPER" or sender == ns.Me() then return end
     return ns.SettleOffer(sender, args[2], args[3], args[4])
+  end
+  if cmd == "ADJB" then
+    if channel ~= "WHISPER" or sender == ns.Me() then return end
+    return ns.SettleBooked(sender, args[2], args[3])
   end
   if cmd == "TRI" or cmd == "TRA" then
     if channel ~= "WHISPER" or sender == ns.Me() then return end
@@ -1124,8 +1179,22 @@ function ns.TradeOffer(sender, kind, amount)
     return
   end
   if not ok then return end
+  -- a disputed account moves no gold until the books agree again (option C)
+  local sd = S()
+  local houseSide = (kind == "dep" or kind == "mdep") and ns.db.house.accounts[sender]
+  if (houseSide and houseSide.dispute) or (not houseSide and sd and sd.partner == sender and sd.dispute) then
+    ns.Log("%s offered a %s while your books disagree: not accepted until a correction is agreed.", sender, kind)
+    return
+  end
   ns.tradeIntent[sender] = ns.tradeIntent[sender] or {}
   ns.tradeIntent[sender][kind] = { amount = amount, t = GetTime() }
+  if kind == "pay" and ns.db.myClaims then
+    -- kept across a reload or logout: if the trade finishes while our addon is off, the
+    -- host's receipt for the smaller request matches this, and we know we agreed to it
+    local c = ns.db.myClaims[sender] or {}
+    ns.db.myClaims[sender] = c
+    c.payOK = { amount = amount, t = ns.Board.Now() }
+  end
   send(sender, "TRA", kind, amount)
   if ns.trade and ns.trade.partner == sender then ns.Fire("TRADE_SHOW", (kind == "dep" or kind == "mdep") and "house" or "player", sender) end
   if kind == "mpay" then ns.Log("%s offered to mail you %s; accepted.", sender, ns.Money(amount, true)) end
@@ -1137,10 +1206,18 @@ function ns.TradeAccepted(sender, kind, amount)
   local s, H = S(), ns.db.house
   if kind == "dep" then
     local pd = s and s.partner == sender and fresh(s.pendingDeposit)
-    if pd and pd.amount == amount then pd.acked = true ns.Fire("SESSION_CHANGED") end
+    if pd and pd.amount == amount then
+      pd.acked = true
+      if ns.trade and ns.trade.partner == sender then SetTradeMoney(amount) end
+      ns.Fire("SESSION_CHANGED")
+    end
   elseif kind == "pay" then
     local pp = fresh(H.pendingPayout)
-    if pp and pp.name == sender and pp.amount == amount then pp.acked = true ns.Fire("HOUSE_CHANGED") end
+    if pp and pp.name == sender and pp.amount == amount then
+      pp.acked = true
+      if ns.trade and ns.trade.partner == sender then SetTradeMoney(amount) end
+      ns.Fire("HOUSE_CHANGED")
+    end
   elseif kind == "mpay" and ns.MailOfferAccepted then
     ns.MailOfferAccepted(sender, amount)
   end
@@ -1170,6 +1247,9 @@ function ns.SettleOffer(sender, id, delta, reason)
   id, delta = tonumber(id), tonumber(delta)
   if not id or not delta or delta == 0 or delta ~= math.floor(delta) then return end
   local held = heldBy(sender)
+  local sd = S()
+  local disp = sd and not sd.practice and sd.partner == sender and sd.dispute
+  if disp then held = disp.host end -- the correction is to the house's figure
   if not myHost(sender) and delta < 0 then return end -- they hold nothing of ours to correct
   ns.db.myClaims = ns.db.myClaims or {}
   local c = ns.db.myClaims[sender] or {}
@@ -1187,11 +1267,96 @@ function ns.SettleOffer(sender, id, delta, reason)
     ns.SettleText(c.settle), reason, ns.Money(held, true), ns.Money(after, true))
   ns.Print("|cffffd100%s proposes a correction to your balance with them:|r %s (%s). Accept or reject it in the popup.",
     ns.ShortName(sender), ns.SettleText(c.settle), reason)
-  local txt = ("%s proposes a correction to your balance with them:\n\n|cffffd100%s|r  (%s)\n\nYour balance there: %s -> %s.\n\nAccept only if that's right. If you reject it, nothing changes and it stays disputed on both sides.")
+  local txt = ((disp and ("|cffff4040Your books disagree: theirs says " .. ns.Money(disp.host) .. ", yours " .. ns.Money(disp.mine) .. ".|r\n\n") or "")
+    .. "%s proposes a correction to your balance with them:\n\n|cffffd100%s|r  (%s)\n\nYour balance there: %s -> %s.\n\nAccept only if that's right. If you reject it, nothing changes and it stays disputed on both sides.")
     :format(ns.ShortName(sender), ns.SettleText(c.settle), reason, ns.Money(held), ns.Money(after))
+  -- a correction the dispute resolver worked out the same way on this side is taken
+  -- without asking (Dispute.lua); anything else waits for the player
+  if ns.DisputeAutoAccept and ns.DisputeAutoAccept(sender, c.settle) then return ns.SettleAnswer(sender, true) end
   local dialog = StaticPopup_Show("GALLYWIXKETTLES_SETTLE", txt)
   if dialog then dialog.data = sender end
   ns.Fire("BOARD_CHANGED", sender)
+end
+
+-- The dispute freeze, for both sides (and the dispute resolver).
+function ns.DisputeOpen(house, player)
+  if house == ns.Me() then
+    local a = ns.db.house.accounts[player]
+    return a and a.dispute ~= nil or false
+  end
+  local s = S()
+  if s and not s.practice and s.partner == house and s.dispute then return true end
+  return false
+end
+function ns.DisputeMark(house, player, why)
+  if house == ns.Me() then
+    local a = ns.db.house.accounts[player]
+    if a and not a.dispute then
+      a.dispute = { t = time(), why = why or "marked", house = a.balance }
+      send(player, "DSP", 0, a.balance, "the house: " .. tostring(why or ""):gsub("[|~]", " "))
+      ns.Fire("HOUSE_CHANGED") ns.Fire("DISPUTE_CHANGED", player)
+    end
+    return
+  end
+  local s = S()
+  if s and s.partner == house and not s.dispute then
+    s.dispute = { mine = s.balance, host = (s.hostView and s.hostView.bal) or s.balance, t = time(), why = why or "marked" }
+    send(house, "DSP", s.dispute.mine, s.dispute.host, tostring(why or ""):gsub("[|~]", " "))
+    ns.Fire("SESSION_CHANGED") ns.Fire("DISPUTE_CHANGED", house)
+  end
+end
+function ns.DisputeClear(house, player, why)
+  if house == ns.Me() then
+    local a = ns.db.house.accounts[player]
+    if a and a.dispute then
+      a.dispute = nil
+      ns.Log("Dispute with %s cleared (%s).", player, why or "")
+      ns.Fire("HOUSE_CHANGED") ns.Fire("DISPUTE_CHANGED", player)
+    end
+    return
+  end
+  local s = S()
+  if s and s.partner == house and s.dispute then
+    s.dispute = nil
+    send(house, "DSPX", s.balance)
+    ns.Log("Dispute with %s cleared (%s).", house, why or "")
+    ns.Print("|cff40ff40Your books and %s's agree again|r (%s). Play is open.", ns.ShortName(house), why or "")
+    ns.Fire("SESSION_CHANGED") ns.Fire("DISPUTE_CHANGED", house)
+  end
+end
+
+-- The house says it booked the correction we accepted. If our side hasn't booked it yet
+-- (we were away from the table: the debt board follows its signed statement), book it
+-- now, then acknowledge: only then is it complete on both sides.
+function ns.SettleBooked(host, id, delta)
+  local c = ns.db.myClaims and ns.db.myClaims[host]
+  local st = c and c.settle
+  id, delta = tonumber(id), tonumber(delta)
+  if not st or st.id ~= id or st.delta ~= delta then return end
+  if st.state == "accepted" and not st.booked then
+    st.booked = true
+    local s = S()
+    if s and not s.practice and s.partner == host then
+      if s.dispute then
+        -- a correction to a disputed account brings ours to the house's figure after it
+        s.balance = math.max(0, s.dispute.host + delta)
+      else
+        s.balance = math.max(0, s.balance + delta)
+      end
+      if delta < 0 and s.payWait and s.payWait.amount == -delta then s.payWait = nil end
+      ns.Fire("SESSION_CHANGED")
+    end
+    if delta < 0 and ns.Board then ns.Board.Paid(host, -delta) end
+    ns.Log("%s booked the correction you accepted: %s (%s).", host, ns.SettleText(st), st.reason)
+    ns.Print("Correction with %s booked: %s.", ns.ShortName(host), ns.SettleText(st))
+  end
+  if st.booked or st.state == "complete" then
+    st.state = "complete"
+    send(host, "ADJK", id)
+    local s = S()
+    if s and s.partner == host and s.dispute then ns.DisputeClear(host, ns.Me(), "a correction you both accepted") end
+    ns.Fire("BOARD_CHANGED", host)
+  end
 end
 
 -- yes: accept the host's correction (the balance follows when its signed BAL arrives).
@@ -1205,6 +1370,15 @@ function ns.SettleAnswer(host, yes)
   ns.Print("You %s %s's correction %s.%s", yes and "accepted" or "rejected", ns.ShortName(host), ns.SettleText(st),
     yes and "" or " It stays disputed; your balance there is unchanged.")
   ns.Fire("BOARD_CHANGED", host)
+end
+
+-- An offer the other addon hasn't answered within a few seconds: the trade note says so,
+-- plainly (their addon is off, out of date, or they're not running it).
+ns.ANSWER_SECONDS = 4
+function ns.WatchAnswer(partner, role)
+  C_Timer.After(ns.ANSWER_SECONDS + 0.5, function()
+    if ns.trade and ns.trade.partner == partner then ns.Fire("TRADE_SHOW", role, partner) end
+  end)
 end
 
 local function unitFor(name)
@@ -1261,8 +1435,11 @@ local function onTradeShow()
   local acct = ns.HouseAccountFor(partner)
   if not (seat or acct or pd or pp or inDep or inPay or myHost(partner)) then return end
   ns.trade = { partner = partner, playerMoney = 0, targetMoney = 0 }
-  if pd then SetTradeMoney(pd.amount) elseif pp then SetTradeMoney(pp.amount) end
-  ns.Fire("TRADE_SHOW", (pp or (acct and not seat)) and "house" or "player", partner)
+  -- fill in the gold only for an offer the other addon has accepted
+  if pd and pd.acked then SetTradeMoney(pd.amount) elseif pp and pp.acked then SetTradeMoney(pp.amount) end
+  local role = (pp or (acct and not seat)) and "house" or "player"
+  ns.Fire("TRADE_SHOW", role, partner)
+  if (pd and not pd.acked) or (pp and not pp.acked) then ns.WatchAnswer(partner, role) end
 end
 
 -- A trade window closed without completing. A DEPOSIT or PAY OUT offer covers one trade
@@ -1296,7 +1473,7 @@ local function notBooked(t, why, hint)
   ns.Fire("TRADE_UNBOOKED", t.partner, why)
 end
 
-local function onTradeComplete()
+local function tradeComplete()
   local t = ns.trade
   if not t then return end
   ns.trade = nil
@@ -1331,6 +1508,8 @@ local function onTradeComplete()
     end
     return
   end
+  local short = (kind == "player dep" or kind == "house dep") and "dep" or "pay"
+  t.tt = { kind = short, agreed = false, booked = false, role = kind:match("^house") and "house" or "player" }
   if not acked then
     local who = kind == "house pay" and "the player's" or "the house's"
     return notBooked(t, who .. " addon never accepted the offer (out of date, or not running?)",
@@ -1339,6 +1518,8 @@ local function onTradeComplete()
   if amount ~= agreed then
     return notBooked(t, ("the agreed amount was %s but %s moved"):format(ns.Money(agreed), ns.Money(amount)))
   end
+  t.tt.agreed = true
+  t.tt.booked = kind ~= "player pay" -- (a payout to us counts once the house books it)
   if kind == "house dep" then return ns.HouseTradeDone(t.partner, amount) end
   if kind == "house pay" then return ns.HouseTradeDone(t.partner, -amount) end
   -- our own seat (or a host that still holds our gold after we left)
@@ -1374,6 +1555,22 @@ local function onTradeComplete()
   -- the house's BAL should say the same; ask anyway once it has had time to book it
   C_Timer.After(5, function() if ns.db.session == seat then ns.SyncCheck("after a trade") end end)
   ns.Fire("SESSION_CHANGED")
+end
+
+-- Every finished trade with a table partner, booked or not, for the dispute resolver
+-- (Dispute.lua): ns.Fire("TABLE_TRADE", partner, { role = "house"|"player" (ours),
+-- kind = "dep"|"pay"|"private", amount, agreed, booked, gave, got, t }).
+local function onTradeComplete()
+  local t = ns.trade
+  if not t then return end
+  tradeComplete()
+  local gave, got = t.playerMoney or 0, t.targetMoney or 0
+  if gave == 0 and got == 0 then return end
+  local s = S()
+  local tt = t.tt or { kind = "private", agreed = false, booked = false,
+    role = (s and not s.practice and s.partner == t.partner) and "player" or (ns.db.house.accounts[t.partner] and "house" or "player") }
+  tt.amount, tt.gave, tt.got, tt.t = gave > 0 and gave or got, gave, got, time()
+  ns.Fire("TABLE_TRADE", t.partner, tt)
 end
 
 -- A trade that finishes while the HOUSE is reloading (audit leftover, 2026-12-08). The
@@ -1421,7 +1618,10 @@ function ns.CheckReloadTrade()
       hit.name, hit.delta > 0 and "deposit of" or "payout of", ns.Money(math.abs(hit.delta), true))
     ns.Print("A trade with %s finished while you were reloading (exactly the agreed %s). Booked now.", ns.ShortName(hit.name),
       ns.Money(math.abs(hit.delta)))
-    return ns.HouseTradeDone(hit.name, hit.delta)
+    ns.HouseTradeDone(hit.name, hit.delta)
+    ns.Fire("TABLE_TRADE", hit.name, { role = "house", kind = hit.delta > 0 and "dep" or "pay", amount = math.abs(hit.delta), agreed = true, booked = true,
+      gave = hit.delta < 0 and -hit.delta or 0, got = hit.delta > 0 and hit.delta or 0, t = time(), reload = true })
+    return
   end
   -- not sure enough to book it: say what we saw, and how to book it if it was a table trade
   local lines = {}

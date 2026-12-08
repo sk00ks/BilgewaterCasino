@@ -82,6 +82,14 @@ function ns.HouseAccountFor(name)
   return nil
 end
 
+-- What players have asked to be paid out (part of HouseOwed, not on top of it).
+function ns.HouseAsked(H)
+  H = H or db()
+  local t = 0
+  for _, a in pairs(H.accounts) do if a.cashRequest then t = t + min(a.cashRequest.amount or 0, a.balance) end end
+  return t
+end
+
 function ns.HouseOwed(H)
   H = H or db()
   local t = 0
@@ -460,6 +468,7 @@ function HH.SPIN(H, name, n, bet, hashE, game, buy, opt)
     send(H, name, "REJ", n, why)
   end
   if not a then return reject("you have no seat here") end
+  if a.dispute and not a.pending then return reject("your books and the house's disagree: play is frozen until you both agree on a correction") end
   local p = a.pending
   if p and p.n == n and p.hashE == hashE then -- they retried; repeat ourselves
     if p.dealt then return end                 -- a dealt hand answers their REV, never with the seed early
@@ -568,16 +577,52 @@ end
 -- Money
 ---------------------------------------------------------------------------
 
-function HH.CASH(H, name, amount, mode)
+-- A cash-out request (Board.lua B.RequestCashout): the player alone starts or cancels one.
+-- Each has an id; we keep the newest and answer each with a signed receipt (CACK), the
+-- same one again for a resend, so the player can show we had it.
+function HH.CASH(H, name, amount, mode, id)
   local a = account(H, name)
   if not a then return end
-  amount = min(tonumber(amount) or a.balance, a.balance)
+  id = tonumber(id)
+  amount = tonumber(amount)
+  local cr = a.cashRequest
+  if id and cr and cr.id and id < cr.id then return end -- an old one, overtaken
+  local function receipt(amt)
+    if id and F.CanSign() then send(H, name, "CACK", id, amt, F.SignHex(F.CashText(ns.Me(), name, id, amt))) end
+  end
+  if id and amount == 0 then
+    -- cancelled (or, after we were offline, "there is none")
+    if cr and (not cr.id or cr.id <= id) then
+      a.cashRequest = nil
+      feed(H, "%s cancelled their cash-out request", ns.ShortName(name))
+      changed(H)
+    end
+    a.cashSeq = math.max(a.cashSeq or 0, id)
+    receipt(0)
+    return
+  end
+  amount = min(amount or a.balance, a.balance)
   if amount <= 0 then return end
-  a.cashRequest = { amount = amount, mode = (mode == "mail" and ns.TABLE_MAIL) and "mail" or "trade", t = time() }
-  feed(H, "%s asked for %s by %s", ns.ShortName(name), ns.Money(amount), a.cashRequest.mode)
+  if id and cr and cr.id == id then receipt(min(cr.amount, a.balance)) return end -- a resend: same request
+  if id and (a.cashSeq or 0) >= id and not cr then receipt(0) return end -- one we already closed
+  a.cashRequest = { amount = amount, mode = (mode == "mail" and ns.TABLE_MAIL) and "mail" or "trade", t = time(), id = id }
+  a.cashSeq = math.max(a.cashSeq or 0, id or 0)
+  feed(H, "%s asked to cash out %s", ns.ShortName(name), ns.Money(amount))
+  receipt(amount)
   ns.Fire("CASHOUT_REQUEST", name, amount, a.cashRequest.mode)
   changed(H)
 end
+
+-- Back online: ask everyone who holds a balance here what changed while we were away
+-- (a cash-out asked for, or cancelled). Their addons answer with CASH; bounces are quiet.
+function ns.HouseCatchUp()
+  local H = db()
+  if H.practice then return end
+  for name, a in pairs(H.accounts) do
+    if (a.balance or 0) > 0 or a.cashRequest then send(H, name, "CQ") end
+  end
+end
+ns.On("LOGIN", function() C_Timer.After(8, ns.HouseCatchUp) end)
 
 function HH.MAIL(H, name, amount)
   local a = account(H, name, true)
@@ -624,15 +669,21 @@ function ns.HousePayout(name, amount)
   local H = db()
   local a = name and account(H, name)
   if not a then return ns.Print("No account for %s.", tostring(name)) end
-  amount = min(amount or a.balance, a.balance)
+  amount = min(amount or (a.cashRequest and a.cashRequest.amount) or a.balance, a.balance)
   if amount <= 0 then return ns.Print("You don't owe %s anything.", ns.ShortName(name)) end
+  if a.dispute then
+    return ns.Print("|cffff4040Your books and %s's disagree|r (yours %s, theirs %s): payouts are frozen until you both agree on a correction.",
+      ns.ShortName(name), ns.Money(a.balance), a.dispute.player and ns.Money(a.dispute.player) or "?")
+  end
   if GetMoney() < amount then
     return ns.Print("|cffff4040You don't have enough gold to pay %s.|r", ns.Money(amount))
   end
   -- offer it: it counts only once their client accepts (TRA) and the trade moves exactly this
   H.pendingPayout = { name = name, amount = amount, t = GetTime() }
   send(H, name, "TRI", "pay", amount)
-  if ns.trade and ns.trade.partner == name then SetTradeMoney(amount) else ns.OpenTrade(name) end
+  -- the gold goes in only once their addon accepts (Session.lua TradeAccepted)
+  if not (ns.trade and ns.trade.partner == name) then ns.OpenTrade(name) end
+  ns.WatchAnswer(name, "house")
 end
 
 -- A completed trade with an account holder: delta > 0 means they paid us.
@@ -646,7 +697,11 @@ function ns.HouseTradeDone(name, delta)
       a.withdrawn = (a.withdrawn or 0) - delta
     end
     local asked = delta < 0 and (a.cashRequest and "payout they asked for" or "payout the house sent unasked") or "deposit"
-    if delta < 0 then a.cashRequest = nil end
+    if delta < 0 and a.cashRequest then
+      -- a part payout leaves the rest requested
+      a.cashRequest.amount = (a.cashRequest.amount or 0) + delta
+      if a.cashRequest.amount <= 0 then a.cashRequest = nil end
+    end
     if delta < 0 and -delta > a.balance then
       ns.Print("|cffff8040You paid %s %s more than their balance.|r That part is a gift: it isn't on the books.", ns.ShortName(name), ns.Money(-delta - a.balance))
       ns.Log("Overpaid %s by %s (balance was %s).", name, ns.Money(-delta - a.balance, true), ns.Money(a.balance, true))
@@ -725,6 +780,9 @@ end
 -- is offered again whenever the player's addon is heard from.
 --   house -> player  ADJ|id|delta|reason     (delta in copper: + credits them, - debits them)
 --   player -> house  ADJA|id|delta  accepted  ADJR|id  rejected
+--   house -> player  ADJB|id|delta  booked (sent again until acknowledged)
+--   player -> house  ADJK|id        the player's addon booked it too: complete
+-- (owner, 2026-12-08: nothing is complete until both sides have acknowledged it.)
 ns.SETTLE_RESEND = 60
 
 local function settleText(st)
@@ -741,7 +799,9 @@ end
 function ns.HouseSettleNudge(H, name)
   local a = H.accounts[name]
   local st = a and a.settle
-  if st and st.state == "offered" and (not st.sent or GetTime() - st.sent > ns.SETTLE_RESEND) then offerSettle(H, name, st) end
+  if not st or (st.sent and GetTime() - st.sent <= ns.SETTLE_RESEND) then return end
+  if st.state == "offered" then offerSettle(H, name, st)
+  elseif st.state == "booked" then st.sent = GetTime() send(H, name, "ADJB", st.id, st.delta) end
 end
 
 local function proposeSettle(name, delta, reason)
@@ -804,14 +864,59 @@ local function applySettle(H, name, a, st)
     a.deposited = (a.deposited or 0) + amount
     kind = "dep"
   end
-  st.state, st.done = "accepted", time()
+  st.state, st.done, st.sent = "booked", time(), GetTime()
   ns.Log("%s accepted the correction %s (%s). Balance %s.", name, settleText(st), st.reason, ns.Money(a.balance, true))
-  ns.Print("%s accepted your correction: %s (%s). Their balance: %s", ns.ShortName(name), settleText(st), st.reason, ns.Money(a.balance))
-  feed(H, "%s accepted %s (%s)", ns.ShortName(name), settleText(st), st.reason)
+  ns.Print("%s accepted your correction: %s (%s). Booked; their balance: %s. Complete once their addon confirms it.", ns.ShortName(name), settleText(st), st.reason, ns.Money(a.balance))
+  feed(H, "%s accepted %s (%s): booked", ns.ShortName(name), settleText(st), st.reason)
   if amount > 0 then F.LedgerAppend(a, kind, 0, amount, 0) end
   send(H, name, "BAL", a.balance, kind, amount, a.lh, a.lc)
   signHead(H, name, a)
+  send(H, name, "ADJB", st.id, st.delta)
   updateLimits(H)
+  changed(H)
+end
+
+-- The player's addon says our books and theirs disagree (Session.lua adopt): freeze.
+function HH.DSP(H, name, mine, theirs, why)
+  local a = account(H, name)
+  if not a then return end
+  mine = tonumber(mine)
+  local d = a.dispute
+  if d and d.player == mine then return end
+  a.dispute = { player = mine, house = a.balance, t = time(), why = why }
+  ns.Log("DISPUTE: %s's addon says their balance is %s; yours says %s (%s). Frozen until you both agree.", name,
+    ns.Money(mine or 0, true), ns.Money(a.balance, true), tostring(why))
+  ns.Print("|cffff4040%s's books and yours disagree:|r they have %s, you have %s. Play, deposits and payouts with them are frozen until you both agree on a correction.",
+    ns.ShortName(name), ns.Money(mine or 0), ns.Money(a.balance))
+  feed(H, "%s: books disagree (%s vs your %s), frozen", ns.ShortName(name), ns.Money(mine or 0), ns.Money(a.balance))
+  ns.Fire("DISPUTE_CHANGED", name)
+  changed(H)
+end
+
+-- They agree again (a correction both accepted).
+function HH.DSPX(H, name, theirs)
+  local a = H.accounts[name]
+  if not a or not a.dispute then return end
+  -- only when they now show our figure exactly
+  if tonumber(theirs) ~= a.balance then return end
+  a.dispute = nil
+  feed(H, "%s: books agree again", ns.ShortName(name))
+  ns.Fire("DISPUTE_CHANGED", name)
+  changed(H)
+end
+
+function HH.ADJK(H, name, id)
+  local a = account(H, name)
+  local st = a and a.settle
+  if not st or st.id ~= tonumber(id) or st.state ~= "booked" then return end
+  st.state = "complete"
+  if a.dispute then
+    a.dispute = nil
+    feed(H, "%s: books agree again", ns.ShortName(name))
+    ns.Fire("DISPUTE_CHANGED", name)
+  end
+  ns.Log("%s's addon confirmed the correction %s is booked on their side too. Complete.", name, settleText(st))
+  feed(H, "Correction %s with %s complete (both sides booked it)", settleText(st), ns.ShortName(name))
   changed(H)
 end
 
@@ -839,7 +944,7 @@ end
 function ns.HouseTidy()
   local H = db()
   for name, a in pairs(H.accounts) do
-    if not a.seated and a.balance <= 0 and not a.pending and not (a.settle and a.settle.state ~= "accepted") then
+    if not a.seated and a.balance <= 0 and not a.pending and not (a.settle and a.settle.state ~= "complete") then
       -- keep the last proof of where the account stood, to answer a debt claim later (Board.lua)
       if a.lc and a.lh then
         H.proofs = H.proofs or {}

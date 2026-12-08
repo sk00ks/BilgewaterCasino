@@ -19,6 +19,7 @@ check(ps.lastHash == hs.chain[0], "player holds the house's seed commitment")
 
 print("2. deposit 50g through the trade window")
 player.ns.RequestDeposit(50 * 10000)
+pump() -- the gold goes in once the house's addon accepts
 check(T.tradeOpen() and player.tradeMoney == 500000, "trade opened with 50g filled in")
 T.completeTrade()
 check(ps.balance == 500000 and hs.balance == 500000, "both ledgers show 50g")
@@ -66,8 +67,11 @@ end
 
 print("4. a host swaps its seed commitment in the middle of a blackjack hand")
 do
-  -- put the account back in a clean state first
+  -- put the account back in a clean state first (the hand-sent late reveal above moved
+  -- only the house's book)
   hs.pending = nil
+  ps.balance = hs.balance
+  ps.dispute, hs.dispute = nil, nil
   player.ns.Send(host.name, "INV", player.ns.PROTOCOL, hs.nonce, "", "", "", player.ns.VERSION, player.ns.BuildPrint())
   pump()
   check(ps.seated and not ps.pending and ps.verified ~= false, "the player is seated and nothing is in flight")

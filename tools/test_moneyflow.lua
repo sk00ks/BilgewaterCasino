@@ -78,6 +78,7 @@ clearOut(host)
 dropping(host, "TRA", function()
   host.ns.HousePayout(player.name, 2 * GOLD)
   pump()
+  host.env.SetTradeMoney(2 * GOLD) -- (unanswered: the addon leaves it empty; the host fills it in anyway)
   T.completeTrade()
 end)
 check(hs.balance == 7 * GOLD, "the house didn't book it")
@@ -97,25 +98,44 @@ print("      house " .. hs.balance .. " player " .. ps.balance .. " " .. tostrin
 check(hs.balance == 5 * GOLD and ps.balance == 5 * GOLD, "accepted: both books show 5g")
 check(ps.payWait == nil, "the waiting payout is booked by the host's hand entry")
 
-print("7. the bug from the live test: this client booked gold the house never did")
-clearOut(player)
+print("7. the books disagree (this client booked gold the house never did): frozen on both sides, never auto-picked")
+clearOut(player) clearOut(host)
 ps.balance = ps.balance + 1 * GOLD -- what the mis-booked trade left behind
 run(player.ns.SYNC_EVERY + 5)
 pump()
-check(ps.balance == hs.balance, "the regular check brought it back to the house's figure: " .. player.ns.Money(ps.balance, true))
-check(ps.drift and ps.drift.mine == 6 * GOLD and ps.drift.host == 5 * GOLD, "both figures are kept")
-check(said(player, "out of sync"), "and the player is told plainly")
+check(ps.balance == 6 * GOLD and hs.balance == 5 * GOLD, "neither figure was taken over the other")
+check(ps.dispute and ps.dispute.mine == 6 * GOLD and ps.dispute.host == 5 * GOLD, "both figures are kept")
+check(hs.dispute and hs.dispute.player == 6 * GOLD, "the house's addon is told and freezes too")
+check(said(player, "disagree") and said(host, "disagree"), "both are told plainly")
+local okSpin, whySpin = player.ns.Spin(player.ns.AllowedBets(ps, "kettles")[1], "kettles", false, "")
+check(not okSpin and tostring(whySpin):find("frozen"), "no play while frozen")
+host.ns.HousePayout(player.name, 1 * GOLD)
+check(not host.house().pendingPayout, "no payout while frozen")
 player.ns.Lobby:Show("table", true)
 check(true, "My table page draws with the warning")
+print("   7b. a correction both accept clears it")
+host.env.SlashCmdList.GALLYWIXKETTLES("house received Pitboss 10000 the 1g trade")
+pump()
+player.ns.SettleAnswer(host.name, true)
+pump() run(3) pump()
+check(not ps.dispute and not hs.dispute and ps.balance == 6 * GOLD and hs.balance == 6 * GOLD, "both books 6g, open again")
+-- (back to where the rest of this test expects it)
+host.env.SlashCmdList.GALLYWIXKETTLES("house paid Pitboss 10000 undo")
+pump() player.ns.SettleAnswer(host.name, true) pump() run(3) pump()
+check(ps.balance == 5 * GOLD and hs.balance == 5 * GOLD, "and back to 5g the same way")
 
-print("8. a stale figure on a SYNC settles to the house's after a CHK")
+print("8. a figure that differs after a spin: checked again, and frozen if it still differs (never auto-picked)")
 ps.balance = ps.balance - 123
 local b = player.ns.AllowedBets(ps, "kettles")[1]
 check(player.ns.Spin(b, "kettles", false, ""), "spin")
 pump()
 run(5)
 pump()
-check(ps.balance == hs.balance and not ps.mismatch, "settled to the house's ledger after the spin")
+check(ps.dispute and hs.dispute and ps.balance ~= hs.balance, "after the CHK it still differs: frozen on both sides")
+local fix = hs.balance - ps.balance
+host.ns.HouseRecordPaid(player.name, 1, "test") -- the resolver's job; here a 1c correction both accept
+pump() player.ns.SettleAnswer(host.name, true) pump() run(3) pump()
+check(not ps.dispute and not hs.dispute and ps.balance == hs.balance, "a correction both accepted settles it at the house's figure after it")
 
 print("9. stood up mid-spin: the spin is kept and settles when the house gives up on it")
 local b2 = player.ns.AllowedBets(ps, "kettles")[1]
@@ -130,21 +150,24 @@ run(host.ns.GIVEUP_SECONDS + 130)
 pump()
 check(ps.balance == hs.balance, "after the house counts it lost both books agree: " .. player.ns.Money(ps.balance, true))
 
-print("10. rejoining with a different figure: the house's, with the warning")
+print("10. rejoining with a different figure and no missed spins: frozen, not taken")
 ps.balance = ps.balance + 777
 ps.drift = nil
 player.ns.Resume()
 pump()
 host.ns.HouseSeat(player.name)
 pump()
-check(ps.balance == hs.balance and ps.drift and ps.drift.why == "on rejoining", "rejoin takes the house's figure and records it")
+check(ps.drift and ps.drift.why == "on rejoining" and (ps.dispute or ps.balance == hs.balance), "rejoin with a different figure is never just taken: frozen until the books show one figure")
+host.ns.HouseRecordPaid(player.name, 1, "test")
+pump() player.ns.SettleAnswer(host.name, true) pump() run(3) pump()
+check(not ps.dispute and ps.balance == hs.balance, "settled by a correction both accept")
 
 print("11. mail payout, unasked: offered, accepted, then sent and booked (old mail path, switched on)")
 host.ns.TABLE_MAIL, player.ns.TABLE_MAIL = true, true
 host.fire("MAIL_SHOW") player.fire("MAIL_SHOW")
 run(2)
 local owed = hs.balance
-check(hs.cashRequest and hs.cashRequest.mode == "trade", "(being stood up with gold there asked for it, by trade while mail was off)")
+check(hs.cashRequest == nil, "(being stood up asked for nothing: cash-out is manual only)")
 hs.cashRequest = nil -- start from an unasked account
 host.ns.MailPayout(player.name, 1 * GOLD)
 pump()

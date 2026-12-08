@@ -19,6 +19,7 @@ check(ps.lastHash == hs.chain[0], "player holds the house's seed commitment")
 
 print("2. deposit 50g through the trade window")
 player.ns.RequestDeposit(50 * 10000)
+pump() -- the gold goes in once the house's addon accepts
 check(T.tradeOpen() and player.tradeMoney == 500000, "trade opened with 50g filled in")
 T.completeTrade()
 check(ps.balance == 500000 and hs.balance == 500000, "both ledgers show 50g")
@@ -162,6 +163,7 @@ local pop = host.popups[#host.popups]
 check(pop.which == "GALLYWIXKETTLES_CASHOUT", "house sees the cash-out popup")
 local playerGoldBefore = player.money
 host.ns.HousePayout(player.name, owed)
+pump() -- filled in once the player's addon accepts
 check(host.tradeMoney == owed, "house's trade filled with the payout")
 T.completeTrade()
 check(ps.balance == 0 and hs.balance == 0, "ledgers zeroed")

@@ -193,7 +193,7 @@ local function scanInbox()
   for _, m in ipairs(goldMails()) do
     local acct = H.accounts[m.sender]
     if m.subject == ns.MAIL_PAYOUT and acct then
-      flag(m, ("a payout mail you sent came back (returned or expired). Your books still have it as paid: put it back on their balance with /gallywix house received %s %d, then pay them by trade"):format(ns.ShortName(m.sender), m.money))
+      flag(m, ("a payout mail you sent came back (returned or expired). Your books still have it as paid: propose putting it back on their balance with /gallywix house received %s %d (they accept it), then pay them by trade"):format(ns.ShortName(m.sender), m.money))
     elseif m.subject == ns.MAIL_DEPOSIT and isMyHost(m.sender) then
       -- our own deposit came back from the house unopened
       flag(m, "your deposit came back (returned or expired). It was never credited")
@@ -202,9 +202,9 @@ local function scanInbox()
         for i, ms in ipairs(s.mailSent) do if ms.amount == m.money then table.remove(s.mailSent, i) break end end
       end
     elseif acct and m.subject == ns.MAIL_DEPOSIT and not ns.TABLE_MAIL then
-      flag(m, ("table gold doesn't move by mail any more, so it won't be booked. RETURN it to them (the mail's Return button), or if you keep it, book it: /gallywix house received %s %d"):format(ns.ShortName(m.sender), m.money))
+      flag(m, ("table gold doesn't move by mail any more, so it won't be booked. RETURN it to them (the mail's Return button), or if you keep it, propose booking it with /gallywix house received %s %d (they accept it)"):format(ns.ShortName(m.sender), m.money))
     elseif acct and not isDeposit(m) then
-      flag(m, ("it isn't tagged as a deposit and doesn't match one they said they mailed (was the subject changed?). If it's for the table, collect it and type /gallywix house received %s %d"):format(ns.ShortName(m.sender), m.money))
+      flag(m, ("it isn't tagged as a deposit and doesn't match one they said they mailed (was the subject changed?). If it's for the table, collect it and propose booking it: /gallywix house received %s %d (they accept it)"):format(ns.ShortName(m.sender), m.money))
     elseif isMyHost(m.sender) and m.subject ~= ns.MAIL_PAYOUT then
       flag(m, "it isn't tagged as a payout (was the subject changed?). Your balance there follows the host's signed ledger")
     end

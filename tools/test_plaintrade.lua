@@ -84,7 +84,8 @@ check(not host.ns.TradeHelper.btn, "no ACCEPT TRADE button beside Blizzard's Tra
 cancelTrade(host, player)
 
 print("7. the host can't fix a phantom deposit alone: /gallywix house paid proposes it, the player decides")
-hs.balance = 5 * GOLD -- what the old build left behind
+hs.balance = 5 * GOLD -- what the old build left behind (on both sides)
+player.session().balance = 5 * GOLD
 host.out = {}
 host.env.SlashCmdList.GALLYWIXKETTLES("house paid Ama Lia 20000 phantom deposits")
 pump() run(3) pump()
@@ -101,7 +102,7 @@ host.env.SlashCmdList.GALLYWIXKETTLES("house paid Ama Lia 20000 phantom deposits
 pump()
 player.ns.SettleAnswer(host.name, true)
 pump() run(6) pump()
-check(hs.balance == 3 * GOLD and hs.settle.state == "accepted", "the house's book is back to 3g")
+check(hs.balance == 3 * GOLD and hs.settle.state == "complete", "the house's book is back to 3g, and both sides acknowledged it")
 check(player.session().balance == 3 * GOLD, "the player's client follows the house's signed ledger")
 print("   7c. a replayed acceptance books nothing twice")
 host.ns.HouseHandlers.ADJA(host.house(), player.name, hs.settle.id, -2 * GOLD)

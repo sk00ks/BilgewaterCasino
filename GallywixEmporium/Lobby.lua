@@ -1020,9 +1020,9 @@ function L:RefreshTable()
     money(gMax), gmeta.name, gmeta.engine.MAX_WIN_X, ns.ShortGold(ns.MaxPayout(gmeta.id, gMax)), s.nonce,
     s.verified and "|cff40ff40every seed verified|r" or "|cffff2020FAIRNESS CHECK FAILED - cash out|r")
     .. (s.mismatch and ("\n|cffffd040Checking your balance with the house: it says " .. ns.Money(s.mismatch, true) .. "|r") or "")
-    .. (s.payWait and ("\n|cffffd040PAY OUT of " .. ns.Money(s.payWait.amount, true) .. " received: " .. (s.payWait.told and "the house hasn't booked it, so your balance is still what it says (the host can book it)" or "waiting for the house to book it") .. "|r") or "")
-    .. ((s.drift and time() - (s.drift.t or 0) < ns.DRIFT_SHOW) and ("\n|cffff4040Synced %s ago (%s): the house's ledger says %s, this client had %s. Showing the house's.|r"):format(
-      ns.Board and ns.Board.Ago(time() - s.drift.t) or "", s.drift.why or "", ns.Money(s.drift.host, true), ns.Money(s.drift.mine, true)) or "")
+    .. (s.payWait and ("\n|cffffd040PAY OUT of " .. ns.Money(s.payWait.amount, true) .. " received: " .. (s.payWait.told and "the house hasn't booked it (the host can propose booking it; you accept)" or "waiting for the house to book it") .. "|r") or "")
+    .. (s.dispute and ("\n|cffff4040FROZEN: your books disagree (%s). The house says %s, you have %s. No play, deposits or payouts until you both agree on a correction.|r"):format(
+      s.dispute.why or "", ns.Money(s.dispute.host, true), ns.Money(s.dispute.mine, true)) or "")
     .. (s.hostOffline and "\n|cffaaaaaaThe house is offline right now.|r" or ""))
   local real = not s.practice
   self.depMail:SetEnabled(real and ns.MailOpen())
@@ -1054,7 +1054,8 @@ function L:BuildHouse(p)
   self.moneyWarn:SetWidth(W - 80)
   self.moneyWarn:SetJustifyH("LEFT")
 
-  local cols = { { "PLAYER", 8, 120 }, { "STATUS", 132, 80 }, { "BALANCE", 216, 128 }, { "SPINS", 348, 40 }, { "HOUSE NET", 392, 110 } }
+  -- balance and cash-out asked are separate columns (owner, 2026-12-08)
+  local cols = { { "PLAYER", 8, 112 }, { "STATUS", 122, 78 }, { "BALANCE", 202, 76 }, { "CASH-OUT ASKED", 280, 96 }, { "SPINS", 378, 36 }, { "HOUSE NET", 416, 90 } }
   for _, c in ipairs(cols) do
     local t = text(p, BOLD, 9, "")
     t:SetPoint("TOPLEFT", 14 + c[2], -114)
@@ -1077,8 +1078,8 @@ function L:BuildHouse(p)
       r.cells[k] = t
     end
     r.trade = skinButton(r, "TRADE", 54, 18, function() ns.HousePayout(r.acct) end, { 0.55, 0.45, 0.1 })
-    r.trade:SetPoint("RIGHT", -124, 0)
-    tooltip(r.trade, "Pay by trade", "Opens a trade with their balance filled in. Stand next to them.")
+    r.trade:SetPoint("RIGHT", ns.TABLE_MAIL and -124 or -68, 0)
+    tooltip(r.trade, "Pay by trade", "Offers them a payout of what they asked for (or their whole balance) and opens a trade. It's filled in once their addon accepts. Stand next to them.")
     r.mail = skinButton(r, "MAIL", 50, 18, function() ns.MailPayout(r.acct) end, { 0.5, 0.4, 0.15 })
     r.mail:SetPoint("RIGHT", -68, 0)
     tooltip(r.mail, "Pay by mail", "Mails them their balance. You must be at a mailbox; postage is 30c.")
@@ -1154,15 +1155,17 @@ function L:RefreshHouse()
   local topPay = ns.HouseTopPayout(seatRisk, hs.maxBetCap)
   local biggest, bigGame = ns.BiggestMaxBet(seatRisk, hs.maxBetCap)
   local capped = (hs.maxBetCap or 0) > 0 and biggest >= hs.maxBetCap
-  self.money:SetText(("|cffe0b75aYour gold|r  %s      |cffe0b75aOwed to players|r  %s |cffaaaaaa(never risked)|r\n"
+  local asked = ns.HouseAsked(hs)
+  self.money:SetText(("|cffe0b75aYour gold|r  %s      |cffe0b75aPlayers' balances|r  %s |cffaaaaaa(never risked)|r      |cffe0b75aCash-out asked|r  %s\n"
     .. "|cffe0b75aBankroll at risk|r  %s%s      |cffe0b75aSeats|r  %d / %d      |cffe0b75aPer seat|r  %s\n"
     .. "|cffe0b75aBiggest max bet|r  %s %s      |cffe0b75aBiggest payout|r  %s"):format(
-    money(gold), money(owed), money(risk), (hs.bankroll or 0) > 0 and (" |cffaaaaaa(limit " .. ns.Money(hs.bankroll, true) .. ")|r") or "",
+    money(gold), money(owed), asked > 0 and money(asked) or "|cffaaaaaanone|r", money(risk), (hs.bankroll or 0) > 0 and (" |cffaaaaaa(limit " .. ns.Money(hs.bankroll, true) .. ")|r") or "",
     seated, hs.seats, money(seatRisk),
     money(biggest), capped and "|cffaaaaaa(your cap)|r" or (bigGame and ("|cffaaaaaa(" .. ns.GAMES[bigGame].name .. ", auto)|r") or "|cffaaaaaa(auto)|r"),
     money(topPay)))
   -- the short-of-gold warning wins the line below; otherwise it says which games seats can play
-  self.moneyWarn:SetText(gold < owed and "|cffff2020You hold less gold than you owe. Top up before anyone cashes out.|r"
+  self.moneyWarn:SetText(gold < asked and "|cffff2020You hold less gold than players have asked to cash out. Top up, then pay them.|r"
+    or gold < owed and "|cffffa040You hold less gold than your players' balances. Top up before anyone cashes out.|r"
     or L.PlayableLine(seatRisk, hs.maxBetCap))
 
   local list = {}
@@ -1181,12 +1184,16 @@ function L:RefreshHouse()
       r.acct = a.name
       local net = (a.wagered or 0) - (a.won or 0)
       r.cells[1]:SetText("|cffffffff" .. ns.ShortName(a.name) .. "|r")
-      r.cells[2]:SetText(a.cashRequest and ("|cffe0b75awants " .. a.cashRequest.mode .. "|r")
+      local st = a.settle
+      r.cells[2]:SetText(a.dispute and "|cffff4040FROZEN|r" or st and st.state == "offered" and "|cffffd040fix offered|r"
+        or st and st.state == "disputed" and "|cffff8040disputed|r"
+        or st and st.state == "booked" and "|cffffd040fix unconfirmed|r"
         or ((a.seated and (a.pending and "|cffe0b75aspinning|r" or "|cff40ff40seated|r") or "|cff888888away|r")
         .. ((a.mailExpected or 0) > 0 and " |cff80c0ff(mail)|r" or "")))
       r.cells[3]:SetText(money(a.balance))
-      r.cells[4]:SetText(tostring(a.spins or 0))
-      r.cells[5]:SetText((net >= 0 and "|cff40ff40+" or "|cffff4040-") .. ns.Money(math.abs(net), true) .. "|r")
+      r.cells[4]:SetText(a.cashRequest and ("|cffe0b75a" .. ns.Money(min(a.cashRequest.amount or 0, a.balance), true) .. "|r") or "|cff666666-|r")
+      r.cells[5]:SetText(tostring(a.spins or 0))
+      r.cells[6]:SetText((net >= 0 and "|cff40ff40+" or "|cffff4040-") .. ns.Money(math.abs(net), true) .. "|r")
       r.trade:SetEnabled(a.balance > 0)
       r.mail:SetEnabled(a.balance > 0 and ns.MailOpen())
       r.kick:SetEnabled(a.seated)
@@ -2484,11 +2491,16 @@ function L:BuildDebts(p)
     row.t:SetJustifyH("LEFT")
     if row.t.SetWordWrap then row.t:SetWordWrap(false) end
     row.b = skinButton(p, "ASK FOR PAYOUT", 110, 14, function()
-      if row.host then ns.Board.AskPayout(row.host, "trade") end
+      if row.host then ns.Board.RequestCashout(row.host) end
     end, { 0.5, 0.4, 0.15 })
     row.b:SetPoint("TOPRIGHT", p, "TOPRIGHT", -24, -57 - (i - 1) * 15)
-    tooltip(row.b, "Ask for a payout", "Asks this host to pay you, by trade, everything they hold of yours. You don't need to sit at their table. " ..
-      "It's on the debt board, with how long it's been unpaid, until it's paid.")
+    tooltip(row.b, "Ask for a payout", "Asks this host to pay you, by trade, everything they hold of yours. You don't need to sit at their table, " ..
+      "and they needn't be online: it reaches their addon as soon as it is. Only a request goes on the debt board, with how long it's been unpaid, until it's paid.")
+    row.x = skinButton(p, "CANCEL", 60, 14, function()
+      if row.host then ns.Board.CancelCashout(row.host) end
+    end, { 0.4, 0.15, 0.12 })
+    row.x:SetPoint("RIGHT", row.b, "LEFT", -6, 0)
+    tooltip(row.x, "Cancel the request", "Takes your cash-out request back. Your balance with them stays as it is.")
     self.debtMineRows[i] = row
   end
   -- the "unpaid 5 min" times move on while the page is open
@@ -2498,7 +2510,7 @@ function L:BuildDebts(p)
   end
   C_Timer.After(30, tickDebts)
   local COLS = { 0, 150, 300, 410, 530 }
-  for c, label in ipairs({ "HOST", "PLAYER", "OWED", "STATUS", "ASKED" }) do
+  for c, label in ipairs({ "HOST", "PLAYER", "CASH-OUT ASKED", "STATUS", "ASKED ON" }) do
     local hd = text(p, BOLD, 9, "")
     hd:SetPoint("TOPLEFT", 20 + COLS[c], -104)
     hd:SetText("|cff7d7666" .. label .. "|r")
@@ -2552,20 +2564,23 @@ function L:RefreshDebts()
     local state
     row.host = m and m.host
     row.b:SetShown(m ~= nil and not m.mailed)
+    row.x:SetShown(m ~= nil and m.req ~= nil and not m.mailed)
     if not m then
       row.t:SetText("")
     elseif m.mailed then
       state = ("|cffe0c060mailed %s ago, awaiting receipt|r - open a mailbox to confirm"):format(B.Ago(now - m.mailed.t))
     elseif m.disputed then
       state = ("|cffffd100%s says you were paid|r - type /gallywix paid %s if the gold arrived"):format(ns.ShortName(m.host), ns.ShortName(m.host))
-    elseif m.asked then
-      state = ("|cffff4040unpaid %s|r - on the board"):format(B.Ago(now - m.asked))
+    elseif m.req then
+      state = ("|cffff4040cash-out asked %s, unpaid %s|r %s"):format(money(m.req.amount), B.Ago(now - (m.req.t or now)),
+        m.req.ack and "|cff70d070(host's addon confirmed)|r" or "|cffffa040(not yet confirmed by the host's addon)|r")
     else
-      state = "|cffaaaaaanot asked for yet|r"
+      state = "|cffaaaaaabalance only, no cash-out asked|r"
     end
+    if m and m.settle and m.settle.state == "disputed" then state = state .. " |cffff8040correction disputed|r" end
     if m then
       row.t:SetText(("%s %s %s of yours  %s"):format(ns.ShortName(m.host), m.mailed and "mailed you" or "holds", money(m.bal), state))
-      row.b:SetText(m.asked and "ASK AGAIN" or "ASK FOR PAYOUT")
+      row.b:SetText(m.req and "ASK AGAIN" or "ASK FOR PAYOUT")
     end
   end
   self.debtMine:SetText("|cfff2c14eYour gold with hosts|r" .. (#mine == 0 and "  |cffaaaaaanone: every host has paid you out|r"
@@ -2585,7 +2600,8 @@ function L:RefreshDebts()
       r.cells[1]:SetText("|cffffffff" .. ns.ShortName(c.host) .. "|r")
       r.cells[2]:SetText(ns.ShortName(c.player))
       r.cells[3]:SetText(e.owed > 0 and money(e.owed) or ("|cff808080" .. ns.Money(c.bal, true) .. "|r"))
-      r.cells[4]:SetText("|cff" .. col .. B.Describe(c, e.status):gsub(", awaiting receipt", "") .. "|r")
+      r.cells[4]:SetText("|cff" .. col .. B.Describe(c, e.status):gsub(", awaiting receipt", "") .. "|r"
+        .. (c.acked and e.owed > 0 and " |cff70d070signed receipt|r" or ""))
       r.cells[5]:SetText(e.status == "mailed" and "|cffaaaaaaawaiting receipt|r" or (c.asked and c.asked > 0 and date("%m-%d %H:%M", c.asked)) or "?")
     end
   end

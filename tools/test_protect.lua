@@ -72,9 +72,9 @@ for _ = 1, 3 do
   assert(a.ns.Spin(list[1], "kettles"), "spin refused")
   pump()
 end
-check(a.session().autoCashed and said(a, "Auto cash%-out"), "balance reached: auto cash-out")
-check(house.acct(a).cashRequest and house.acct(a).cashRequest.mode == "trade", "the host got a payout request (by trade: table mail is off)")
-check(count(a, "Auto cash%-out") == 1, "asked once, not on every spin")
+check(a.session().autoCashed and said(a, "Cash%-out point"), "balance reached: autospin stops and the player is told")
+check(house.acct(a).cashRequest == nil, "nothing is asked for them: cash-out is manual only")
+check(count(a, "Cash%-out point") == 1, "said once, not on every spin")
 
 print("4. the host deletes and remakes their character")
 house.guid = "Player-1-HobartRemade"

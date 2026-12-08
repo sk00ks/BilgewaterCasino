@@ -82,16 +82,18 @@ pump() run(6) pump()
 check(hs.balance == 25 * GOLD and ps.balance == hs.balance, "the host can still propose booking it; the player accepts")
 host.fire("MAIL_CLOSED") player.fire("MAIL_CLOSED")
 
-print("5. leaving with gold asks for a trade payout, on the debt board")
+print("5. leaving with gold asks for nothing (cash-out is manual); asking from the board asks for a trade")
 host.popups = {}
+hs.cashRequest = nil -- (whatever earlier sections asked for)
 player.ns.EndSession()
 pump()
-check(hs.cashRequest and hs.cashRequest.mode == "trade", "the house got a trade payout request")
-local c = player.ns.db.myClaims[host.name]
-check(c and c.asked, "it's on the player's debt board")
+check(hs.cashRequest == nil, "leaving files no request")
 clearOut(player)
 player.env.SlashCmdList.GALLYWIXKETTLES("cashout Grizzle")
 pump()
-check(said(player, "trade you"), "asking from the board asks for a trade")
+check(hs.cashRequest and hs.cashRequest.mode == "trade", "the house got a trade payout request")
+local c = player.ns.db.myClaims[host.name]
+check(c and c.asked and c.req, "it's on the player's debt board")
+check(said(player, "by trade"), "asking from the board asks for a trade")
 
 print("ALL NOMAIL TESTS PASSED")

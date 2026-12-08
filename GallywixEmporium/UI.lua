@@ -3761,7 +3761,9 @@ local function showTradeHelper(role, partner)
     local s = S()
     local pd = s and ns.FreshAgreement(s.pendingDeposit)
     local pay = s and ns.IntentOf(partner, "pay")
-    txt = pd and ("Depositing " .. ns.Money(pd.amount) .. "\n" .. (pd.acked and "|cff40ff40the house accepted|r" or "|cffffd040waiting for the house to accept|r"))
+    local quiet = pd and not pd.acked and GetTime() - pd.t > ns.ANSWER_SECONDS
+    txt = quiet and ("|cffff4040The house's addon hasn't answered.|r\nDon't put gold in: it won't\nbe counted. They need the\naddon on, same version.")
+      or pd and ("Depositing " .. ns.Money(pd.amount) .. "\n" .. (pd.acked and "|cff40ff40the house accepted|r" or "|cffffd040waiting for the house to accept|r"))
       or pay and ("Cash-out of " .. ns.Money(pay.amount) .. "\nfrom the house. Check it,\nthen press Trade.")
       or "Not a table trade:\nit won't be counted.\nTo deposit, press DEPOSIT first."
   else
@@ -3769,12 +3771,15 @@ local function showTradeHelper(role, partner)
     local a = ns.db.house.accounts[partner]
     local dep = ns.IntentOf(partner, "dep")
     pp = ns.FreshAgreement(pp)
-    txt = (pp and pp.name == partner) and ("Paying out " .. ns.Money(pp.amount) .. " to " .. ns.ShortName(partner) .. "\n"
+    local quiet = pp and pp.name == partner and not pp.acked and GetTime() - pp.t > ns.ANSWER_SECONDS
+    txt = quiet and ("|cffff4040" .. ns.ShortName(partner) .. "'s addon hasn't answered.|r\nDon't put gold in: it won't\nbe counted. They need the\naddon on, same version.")
+      or (pp and pp.name == partner) and ("Paying out " .. ns.Money(pp.amount) .. " to " .. ns.ShortName(partner) .. "\n"
         .. (pp.acked and "|cff40ff40they accepted|r" or "|cffffd040waiting for them to accept|r"))
       or dep and (ns.ShortName(partner) .. " is depositing " .. ns.Money(dep.amount) .. ".\nTheir balance after: " .. ns.Money((a and a.balance or 0) + dep.amount) .. ".\nCheck it, then press Trade.")
       or ("Not a table trade:\nit won't be counted")
   end
   helper.text:SetText(txt)
+  ns.TradeHelperText = txt
   helper:Show()
 end
 

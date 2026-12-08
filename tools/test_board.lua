@@ -60,6 +60,7 @@ check(sum.owed == c.bal and sum.players == 1 and sum.days >= 4, "Wit sees it: ow
 check(said(house, "says you owe them"), "the host is told what to do")
 local before = {}
 for k, v in pairs(c) do before[k] = v end
+if c.req then before.req = { id = c.req.id, amount = c.req.amount, t = c.req.t, ack = c.req.ack } end -- (a snapshot: the live one is paid down later)
 
 print("2. a doctored claim is rejected")
 do
