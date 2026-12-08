@@ -7,7 +7,7 @@ Catch**, **Al'Akir's Four Winds**, **The Horseman's Hallow's Treats**, **Westfal
 **Ahn'Qiraj's Hand of the Anubisath**, **Booty Bay Boys: Fully Loaded**, **Lady Katrana's Onyxia's Hoard**, **Cairne Bloodhoof's Mulgore
 Gold**, **Zin-Azshari's Queen Azshara**, **The Ironforge Mint's Ironforge Vault**, **Ragnaros's Firelands 1000**,
 **Greatfather Winter's Smokywood Sweets 1000**, **The Elders' Lunar Fortunes** and **Short John Mithril's Gurubashi Brawl**, plus the table games
-**Steamwheedle Roulette**, **Tinker Town Keno**, **Grim Guzzler Dice** (Hi-Lo and Deathroll), **Undermine Blackjack** and **Darkmoon Drop** (Plinko), for now, with more to come. Each one copies the rules and odds of a real
+**Steamwheedle Roulette**, **Tinker Town Keno**, **Grim Guzzler Dice** (Hi-Lo and Deathroll), **Undermine Blackjack** and **Darkmoon Drop** (Plinko), and one game you play against the other players at the table, **Marin Noggenfogger's Gadgetzan Deathroll**, for now, with more to come. Each one copies the rules and odds of a real
 slot (with its own Warcraft names and art). A player who runs a
 **house** banks the games with their own gold and can seat several players at once.
 Players deposit gold by trade and spin against it. Everyone involved needs the addon.
@@ -946,6 +946,36 @@ left. The **Gurubashi Idol** is wild; a line of wilds alone pays as the Stormwin
 
 The free spins, charges and the roar swing hard, so even long runs differ by several percent;
 the base game's figure is worked out from the exact token odds and the measured bonus averages.
+
+## Game rules: Marin Noggenfogger's Gadgetzan Deathroll (player vs player)
+
+A deathroll for 2 to 8 players at one house's table. You play the other players, not the house:
+the pot is everyone's stakes, the house only holds it and referees, and it risks none of its gold.
+
+- **Open a round** from the pit: pick **Last Man Standing** or **Sudden Death**, a start (100, 1,000
+  or 10,000) and the seats (2 to 8). Your BET is the stake; everyone puts in the same. Others at the
+  table **JOIN**; the round starts when the seats fill, or when the opener presses **START** with 2 or more.
+- Everyone rolls in turn, 1 to the last number rolled. Who opens is drawn from the round's secrets.
+  - **Last Man Standing**: roll a 1 and you're out; the range goes back to the start. The last one left
+    takes the pot. Heads-up that's **2x** your stake.
+  - **Sudden Death**: the first 1 loses their stake; everyone else splits the whole pot.
+- **Rail bets** (Last Man only): players at the table who aren't in the round can **BACK** a player with
+  their BET. The rail pool goes to everyone who backed the winner, in proportion to their bets. If
+  nobody backed the winner, every rail bet is handed back.
+- **Rake**: the house may take 0 to 3% of each pot and rail pool (default 0%). It's shown on the table
+  before anyone sits and signed into the round, so it can't change mid-round. Set it with
+  `/gallywix pit rake <0-3>`.
+- **Fair by design**: every seat commits to a secret before the round locks. The house signs the round's
+  terms and every commitment; your client checks that, and that its own commitment is there, before it
+  reveals its secret. The rolls come from all the secrets together, so nobody (player or house) can pick a
+  number, and every client plays the round itself. Stakes, rail bets and winnings are entries on your
+  signed ledger with the house, and your client checks each one against the round. A wrong or missing
+  one freezes your books with that house until it's resolved.
+- A seat that never sends its secret (offline, or walking away) is out first and its stake stays in the
+  pot, so walking away costs exactly what losing does. Known limit: in a round of 3 or more, a dishonest
+  house working with two seats could drop one of them to redraw a round they're losing, at the cost of
+  that seat's stake. Heads-up rounds can't be gamed this way.
+- At the practice table, ROLL plays a round against goblin bots for show. No gold moves.
 
 ## Table games
 

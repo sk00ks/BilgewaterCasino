@@ -841,3 +841,23 @@ No protocol or fingerprint change (protocol 8). Harness-tested only.
 - Tests: `tools/test_nomail.lua` (new). test_moneyflow and test_house run their mail sections
   with mail switched back on; test_protect expects a trade request.
 - The guide HTML is updated; the PDF needs reprinting with Edge on the owner's PC.
+
+## 2026-12-08: Gadgetzan Deathroll, player vs player (harness only)
+
+The owner asked for a multiplayer deathroll (idea from the Gamble Mate audit; nothing copied).
+Game id `pit`: PitEngine.lua (rules, payouts), Pit.lua (wire prefix GWPIT, house and player
+sides), PitUI.lua (the cabinet), tools/test_pit_quick.lua, tools/sim_pit.lua.
+
+- 2 to 8 seats, Last Man Standing (heads-up pays 2x) or Sudden Death (first 1 loses, the rest
+  split the pot). Rail bets on Last Man rounds (the owner chose "even split, add rail bets").
+- House rake 0-3%, default 0, shown before sitting and signed into the lock (the owner approved).
+- Fairness: group commit-reveal among the seats; the house signs the lock (terms, every
+  commitment, every rail bet); secrets go out only when all are in; every client plays the round.
+  Chose commit-reveal over reading /roll lines: it needs no group, no chat parsing (Forever's
+  "First Last" names), and the result is the same on every client by construction.
+- Money: ledger kinds pits (stake), pitb (rail bet), pitw (winnings), signed and countersigned like
+  every entry; each player's client checks them against its own result and freezes the pair
+  (ns.DisputeMark) on a wrong or missing one. Locked pots count as owed (ns.PitHeld).
+- Known limit: 3+ seats, a dishonest house plus two colluding seats can drop one seat to redraw a
+  losing round (costs that seat's stake). Heads-up is immune.
+- New game, so the build fingerprint changes: the whole table needs the same build.
