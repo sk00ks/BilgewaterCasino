@@ -815,3 +815,29 @@ protocol or fingerprint, so it works at any v0.18.7 table. Harness-tested only.
 - Table BY GAME (spins, wagered, paid out, house net, return, biggest win) or BY PLAYER (spins,
   wagered, house net, cashed in, cashed out, last seen). RESET zeroes the totals only.
 - Tests: `tools/test_housestats.lua` (new).
+
+## 2026-12-08: table gold moves by trade only (mail turned off)
+
+The owner spotted that mail collected with the addon off (or on another computer) leaves nothing to
+read back: Blizzard keeps no record of collected mail. We looked at making the sender's record
+count, with the mail system as the witness (a player's gold mail can only be taken or returned,
+not deleted), and at having the recipient confirm. Neither holds against a tampered addon: a
+sender's client could claim a mail it never sent, and a recipient's could deny one it took. Only
+a trade is seen by both clients at the same moment. The owner's call: **turn off table mail**.
+No protocol or fingerprint change (protocol 8). Harness-tested only.
+
+- `ns.TABLE_MAIL = false` (Core.lua). The old mail code stays behind it.
+- No DEPOSIT BY MAIL, CASH OUT BY MAIL, house MAIL buttons, mailbox panel or auto-collect
+  setting. `ns.MailDeposit` / `ns.MailPayout` refuse with a note to use trade.
+- Every cash-out request is by trade: the button, the cash-out popup (no By Mail), auto cash-out,
+  leaving or being stood up with gold, `/gallywix cashout <host>` and the debt board's ASK FOR
+  PAYOUT. A "mail" CASH from an older client is booked as a trade request.
+- Older versions: a mail-deposit or mail-payout offer (TRI mdep/mpay) isn't accepted, so an
+  older house can't mail a new player. An older player who mails a deposit anyway: the house is
+  told (MAIL), the mail is flagged in the inbox ("RETURN it, or keep it and book it with
+  /gallywix house received NAME AMOUNT"), and collecting it books nothing.
+- A payout mail that comes back now names the command that puts it back on the balance.
+- "Is it safe?" page: "Table gold moves by trade only" replaces the mail entry.
+- Tests: `tools/test_nomail.lua` (new). test_moneyflow and test_house run their mail sections
+  with mail switched back on; test_protect expects a trade request.
+- The guide HTML is updated; the PDF needs reprinting with Edge on the owner's PC.

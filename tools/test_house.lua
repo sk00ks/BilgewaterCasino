@@ -136,7 +136,8 @@ seat(a)
 local sa = a.session()
 check(sa.seated and sa.balance == aBal and sa.nonce == house.acct(a).nonce, "Sassy came back to the same balance and spin count")
 
-print("7. deposit and cash out by mail")
+print("7. deposit and cash out by mail (the old mail path, switched back on for this test)")
+a.ns.TABLE_MAIL, house.ns.TABLE_MAIL = true, true
 local depMail = 25 * GOLD
 house.mail[#house.mail + 1] = { sender = "Stranger", subject = "Happy birthday", money = 5 * GOLD } -- not ours, never touched
 a.fire("MAIL_SHOW")
@@ -159,6 +160,7 @@ pump()
 check(house.money == houseGold - owedA - 30, "house mailed " .. HN.Money(owedA, true) .. " (+30c postage)")
 check(sa.balance == 0 and house.acct(a).balance == 0 and not house.acct(a).cashRequest, "both ledgers zeroed")
 check(a.mail[#a.mail].money == owedA and a.mail[#a.mail].subject == HN.MAIL_PAYOUT, "the gold is in Sassy's mailbox")
+a.ns.TABLE_MAIL, house.ns.TABLE_MAIL = false, false
 deposit(a, 50)
 sa = a.session()
 

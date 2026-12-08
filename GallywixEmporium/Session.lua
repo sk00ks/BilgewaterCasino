@@ -860,8 +860,8 @@ function playerHandlers.KICK(s, reason)
   ns.Print("%s closed your seat (%s).%s", ns.ShortName(s.partner), reason or "",
     s.balance > 0 and (" They still hold " .. ns.Money(s.balance) .. " of yours; it's in your log.") or "")
   if s.balance <= 0 and not s.cancelled then endSession("seat closed") return end
-  -- stood up with gold there: ask for it (by mail) at once, and it goes on the debt board
-  if s.cashAsked ~= s.balance then ns.RequestCashout("mail") end
+  -- stood up with gold there: ask for it at once, and it goes on the debt board
+  if s.cashAsked ~= s.balance then ns.RequestCashout("mail") end -- (by trade while table mail is off)
   ns.Fire("SESSION_CHANGED")
 end
 
@@ -965,7 +965,7 @@ function ns.RequestCashout(mode)
     ns.PracticeCashout()
     return
   end
-  mode = mode == "mail" and "mail" or "trade"
+  mode = (mode == "mail" and ns.TABLE_MAIL) and "mail" or "trade"
   s.cashAsked = s.balance -- what we asked for; a changed balance asks again on leaving
   -- ask for what the host has signed for; if our own ledger says otherwise, say so
   local amount = s.balance
@@ -980,7 +980,7 @@ function ns.RequestCashout(mode)
   if mode == "mail" then
     ns.Print("Asked %s to mail you %s. Mail with gold can take up to an hour to arrive.", ns.ShortName(s.partner), ns.Money(amount))
   else
-    ns.Print("Asked %s to pay out %s. Accept their trade when it opens.", ns.ShortName(s.partner), ns.Money(amount))
+    ns.Print("Asked %s to pay out %s by trade. Accept their trade when it opens (meet up when you're both online).", ns.ShortName(s.partner), ns.Money(amount))
   end
 end
 
@@ -1093,6 +1093,10 @@ function ns.TradeOffer(sender, kind, amount)
   -- whole coppers, below the gold cap (2^31 - 1 copper)
   if not amount or amount <= 0 or amount ~= math.floor(amount) or amount > 2147483647 then return end
   local ok
+  if (kind == "mdep" or kind == "mpay") and not ns.TABLE_MAIL then
+    ns.Log("%s offered to %s %s by mail (an older version). Table mail is off: not accepted.", sender, kind == "mdep" and "deposit" or "pay you", ns.Money(amount, true))
+    return
+  end
   if kind == "dep" or kind == "mdep" then
     -- a deposit at our house: they need an account here (seated, or gold with us)
     ok = ns.HouseAccountFor(sender) ~= nil

@@ -3808,10 +3808,11 @@ StaticPopupDialogs["GALLYWIXKETTLES_CASHOUT_MAIL"] = {
 }
 
 StaticPopupDialogs["GALLYWIXKETTLES_CASHMODE"] = {
-  text = "Cash out %s?\n\nBy trade is instant when you're standing with the host. By mail works from anywhere but can take up to an hour to arrive.",
+  text = ns.TABLE_MAIL and "Cash out %s?\n\nBy trade is instant when you're standing with the host. By mail works from anywhere but can take up to an hour to arrive."
+    or "Cash out %s by trade?\n\nStand next to the host and accept their trade. If they're away, it stays on the debt board until they pay.",
   button1 = "By Trade",
   button2 = "Cancel",
-  button3 = "By Mail",
+  button3 = ns.TABLE_MAIL and "By Mail" or nil,
   OnAccept = function() ns.RequestCashout("trade") end,
   OnAlt = function() ns.RequestCashout("mail") end,
   timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,

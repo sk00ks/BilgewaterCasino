@@ -143,7 +143,7 @@ end
 -- Ask a host for a payout without sitting at their table (or after being stood up).
 function B.AskPayout(host, mode)
   host = host and ns.FullName(host)
-  mode = mode == "trade" and "trade" or "mail"
+  mode = (mode == "mail" and ns.TABLE_MAIL) and "mail" or "trade"
   local s = ns.db.session
   if s and not s.practice and s.partner == host then return ns.RequestCashout(mode) end
   local c = host and mine()[host]
@@ -508,7 +508,7 @@ SlashCmdList.GALLYWIXKETTLES = function(input)
       if s and not s.practice then return ns.RequestCashout(mode and mode:lower() or "trade") end
       return ns.Print("Usage: /gallywix cashout <host> [mail|trade]")
     end
-    return B.AskPayout(rest, mode and mode:lower() or "mail")
+    return B.AskPayout(rest, mode and mode:lower() or "trade")
   end
   return slash(input)
 end

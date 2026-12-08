@@ -573,7 +573,7 @@ function HH.CASH(H, name, amount, mode)
   if not a then return end
   amount = min(tonumber(amount) or a.balance, a.balance)
   if amount <= 0 then return end
-  a.cashRequest = { amount = amount, mode = mode == "mail" and "mail" or "trade", t = time() }
+  a.cashRequest = { amount = amount, mode = (mode == "mail" and ns.TABLE_MAIL) and "mail" or "trade", t = time() }
   feed(H, "%s asked for %s by %s", ns.ShortName(name), ns.Money(amount), a.cashRequest.mode)
   ns.Fire("CASHOUT_REQUEST", name, amount, a.cashRequest.mode)
   changed(H)
@@ -582,6 +582,15 @@ end
 function HH.MAIL(H, name, amount)
   local a = account(H, name, true)
   amount = tonumber(amount) or 0
+  if not ns.TABLE_MAIL then
+    -- an older version mailed anyway: it's flagged in the mailbox, never booked
+    ns.Log("%s says they mailed you %s (an older version). Table mail is off: not booked.", name, ns.Money(amount, true))
+    if not H.practice then
+      ns.Print("|cffff8040%s mailed you %s for the table with an older version.|r Table gold only moves by trade now, so it won't be booked. Return the mail to them, or keep it and book it: |cffffd100/gallywix house received %s %d|r",
+        ns.ShortName(name), ns.Money(amount), ns.ShortName(name), amount)
+    end
+    return
+  end
   a.mailExpected = (a.mailExpected or 0) + amount
   feed(H, "%s mailed you a %s deposit", ns.ShortName(name), ns.Money(amount))
   if not H.practice then ns.Print("%s mailed you a %s deposit. Collect it at a mailbox.", ns.ShortName(name), ns.Money(amount)) end

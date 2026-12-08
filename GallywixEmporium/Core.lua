@@ -1,6 +1,12 @@
 local ADDON, ns = ...
 
 ns.PREFIX = "GWKETTLE"
+-- Table gold moves by trade only (owner, 2026-12-08). Mail can't be verified: the gold
+-- landing is seen by one client only, so a tampered addon on either side could claim a
+-- mail was sent or deny it arrived, and mail taken with the addon off leaves no trace.
+-- Off: no mail deposits, mail payouts or mail cash-outs; gold mailed to a table anyway
+-- (an older version) is flagged and never booked. Mail.lua keeps the old code behind this.
+ns.TABLE_MAIL = false
 ns.PROTOCOL = 8 -- 8 (v0.18.7): agreed trades and mails (TRI/TRA), balance checks (CHK). Everyone at a table needs it.
 
 -- Games. Each engine calls ns.RegisterGame(engine, meta) when it loads; the

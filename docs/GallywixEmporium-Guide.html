@@ -136,8 +136,8 @@
   <li>They click <b>Host</b> on their popup. You're seated.</li>
   <li><b>Deposit:</b> type an amount, click <b>Deposit</b>; a trade opens with the gold filled in and you both accept.</li>
   <li>Spin. Your balance lives on the house's books, and both clients check every spin.</li>
-  <li><b>Cash out</b> when you're done, by trade (instant) or mail.</li>
-  <li>Only gold moved with these buttons counts: both addons agree to the amount first. A trade or mail you make by hand is private and isn't on either book.</li>
+  <li><b>Cash out</b> when you're done, by trade. If the host is away, it stays on the debt board until they pay.</li>
+  <li>Only gold moved with these buttons counts: both addons agree to the amount first. A trade you make by hand is private and isn't on either book. Table gold never moves by mail.</li>
 </ol>
 </div>
 <div>
@@ -162,12 +162,12 @@
 <p class="lead">Gallywix's Emporium is a World of Warcraft addon for the WoW: Forever client. It runs slot machines and table games that players play against <b>another player's gold</b>, with every spin provably fair and every balance signed by both sides.</p>
 
 <h2>The idea in one paragraph</h2>
-<p>A player who wants to bank the games opens a <b>house</b>. Other players with the addon <b>sit down</b> at that house, deposit gold by trade or mail, and play any of the 27 machines (22 slots and five table games). The house's gold pays the wins. Both clients compute every spin themselves from secrets both sides committed to in advance, so neither side can steer a result. Every change to a balance is chained and signed, so either side can later prove what the other agreed to. A player-to-player network spreads open houses and unpaid debts, so cheating becomes public instead of invisible.</p>
+<p>A player who wants to bank the games opens a <b>house</b>. Other players with the addon <b>sit down</b> at that house, deposit gold by trade, and play any of the 27 machines (22 slots and five table games). The house's gold pays the wins. Both clients compute every spin themselves from secrets both sides committed to in advance, so neither side can steer a result. Every change to a balance is chained and signed, so either side can later prove what the other agreed to. A player-to-player network spreads open houses and unpaid debts, so cheating becomes public instead of invisible.</p>
 
 <h2>Roles</h2>
 <table>
   <tr><th style="width:18%">Role</th><th>What they do</th></tr>
-  <tr><td><b>House</b> (host)</td><td>Banks the games with their own gold. Seats up to several players at once. Accepts deposits, answers spins automatically, pays out by trade or mail. Players' deposits are never counted as the house's bankroll.</td></tr>
+  <tr><td><b>House</b> (host)</td><td>Banks the games with their own gold. Seats up to several players at once. Accepts deposits, answers spins automatically, pays out by trade. Players' deposits are never counted as the house's bankroll.</td></tr>
   <tr><td><b>Player</b></td><td>Sits at one house at a time, deposits, spins, cashes out. Their client checks every seed, every ledger entry and every signature the house sends.</td></tr>
   <tr><td><b>Practice table</b></td><td>A pretend house inside your own client with 5,000g of pretend gold. The full protocol runs (seeds, ledgers, checks), but nothing is whispered and no real gold moves. Practice play is never signed.</td></tr>
   <tr><td><b>Peers</b></td><td>Every addon user is a node of Gallywix Net. They pass on signed records (open houses, debt claims, answers) to a few other users.</td></tr>
@@ -225,7 +225,7 @@
   <div class="txt">
     <h3>My table</h3>
     <p>Before sitting down: find a house (open houses heard on Gallywix Net, plus a search of your guild and group), sit down by name, or open the practice table.</p>
-    <p>Once seated: your status, balance, max bet and verified spin count; deposit or cash out by trade or by mail; leave the table. Leaving never closes your account: your balance stays on the house's books until it's paid.</p>
+    <p>Once seated: your status, balance, max bet and verified spin count; deposit or cash out by trade; leave the table. Leaving never closes your account: your balance stays on the house's books until it's paid.</p>
   </div>
 </div>
 
@@ -234,7 +234,7 @@
   <div class="txt">
     <h3>My house</h3>
     <p>Open or close your house. The header shows your gold, what you owe players (set aside and never risked), your bankroll at risk, seats taken and the max bet per seat.</p>
-    <p>Each player account is listed with its status, balance, spins and the house's net, with buttons to pay by trade or mail or to stand a player up. A live feed shows deposits, spins and payouts as they happen.</p>
+    <p>Each player account is listed with its status, balance, spins and the house's net, with buttons to pay by trade or to stand a player up. A live feed shows deposits, spins and payouts as they happen.</p>
   </div>
 </div>
 
@@ -251,7 +251,7 @@
   <img src="img/l_settings.jpg">
   <div class="txt">
     <h3>Settings</h3>
-    <p><b>Left:</b> house open, auto-seat, auto-collect of mailed deposits, voices, sound, turbo and the minimap button.</p>
+    <p><b>Left:</b> house open, auto-seat, voices, sound, turbo and the minimap button.</p>
     <p><b>When you play at someone's house:</b> the deposit warning thresholds (500g overall, 100g with a new host) and an optional auto cash-out balance. 0 turns any of them off.</p>
     <p><b>House limits:</b> seats, idle timeout, bankroll limit and max bet (auto, or a fixed cap that can only lower it).</p>
   </div>
@@ -291,9 +291,9 @@
 <table>
   <tr><th style="width:14%">Step</th><th style="width:43%">Player</th><th>House</th></tr>
   <tr><td><b>Sit down</b></td><td>My table: pick a house or type its name (<code>/gallywix play Name</code>). The client sends its signing key.</td><td>Click <b>Host</b> on the popup, or turn on auto-seat. The house sends its seed-chain commitment, its key and the ledger head.</td></tr>
-  <tr><td><b>Deposit</b></td><td>Type an amount, <b>Deposit</b> (trade) or <b>Deposit by mail</b>. A warning pops up first if it would leave too much gold with one host.</td><td>Accept the trade. Mailed deposits are collected when a mailbox is opened. Credit comes from the actual trade amount or the coins in the bags.</td></tr>
+  <tr><td><b>Deposit</b></td><td>Type an amount, <b>Deposit</b> (trade). A warning pops up first if it would leave too much gold with one host.</td><td>Accept the trade. Credit comes from the actual trade amount.</td></tr>
   <tr><td><b>Spin</b></td><td>Pick a bet and click <b>SPIN</b> (on a table game, place your pick first). The client commits to a fresh secret. Blackjack is dealt card by card as you hit, stand, double or split.</td><td>Nothing to do: the house reveals its next seed, both compute the result, the house signs the new balance.</td></tr>
-  <tr><td><b>Cash out</b></td><td><b>Cash out</b>, by trade or by mail. The request date is kept for the debt board.</td><td><b>Pay out</b> on the popup and accept, or the <b>MAIL</b> button by the player's name at a mailbox.</td></tr>
+  <tr><td><b>Cash out</b></td><td><b>Cash out</b>, by trade. The request date is kept for the debt board.</td><td><b>Pay out</b> on the popup and accept.</td></tr>
 </table>
 
 <h2>Running a house safely</h2>
@@ -310,8 +310,8 @@
 <table>
   <tr><th style="width:20%">Path</th><th>How it works</th><th style="width:28%">Notes</th></tr>
   <tr><td>Deposit by trade</td><td>The addon opens the trade and fills in the amount; both click Accept. The house credits what actually changed hands.</td><td>Instant.</td></tr>
-  <tr><td>Deposit by mail</td><td>The player mails the gold and sends MAIL; the house credits it once the coins land in its bags.</td><td>Up to an hour between accounts.</td></tr>
-  <tr><td>Payout by trade / mail</td><td>The house fills in the trade or mail; sending is a protected action, so a person clicks the button.</td><td>The player countersigns the new balance.</td></tr>
+  <tr><td>Mail</td><td>Not used for table gold: only the recipient sees mail arrive, so it can't be agreed by both sides. Gold mailed to a table (an older version) is flagged and not booked.</td><td>Trade instead.</td></tr>
+  <tr><td>Payout by trade</td><td>The house fills in the trade; sending is a protected action, so a person clicks the button.</td><td>The player countersigns the new balance.</td></tr>
 </table>
 </section>
 
@@ -610,7 +610,7 @@
 <p>The popup also lists anything worrying on record for that host: it reported being short of gold, ledger or signature faults, unsigned entries, or a remade character. Both thresholds are in Settings; 0 turns them off. The deposit still goes ahead if you confirm.</p>
 
 <h2>Auto cash-out</h2>
-<p>Pick a balance in Settings. When your balance at a host reaches it, autospin stops and a mail payout is requested automatically.</p>
+<p>Pick a balance in Settings. When your balance at a host reaches it, autospin stops and a payout (by trade) is requested automatically.</p>
 
 <h2>Character binding (GUID)</h2>
 <ul>
@@ -879,8 +879,8 @@
   <li><b>Blizzard's rules.</b> Casinos have a long history of enforcement, and advertising one is reportable. WoW: Forever watches unusual gold movement between players. The addon never advertises in public chat; moving gold for games of chance is at your own risk. A friends-only table is low-risk.</li>
   <li><b>Trial and veteran accounts</b> can't send addon messages, so they can't play or host.</li>
   <li><b>Same or connected realms only, same faction:</b> whispers don't cross.</li>
-  <li><b>Mail between different accounts</b> takes up to an hour; trade is instant.</li>
-  <li><b>Every mail and trade needs a click:</b> they're protected actions.</li>
+  <li><b>Table gold moves by trade only:</b> both addons see a trade happen; mail can't be checked from both sides.</li>
+  <li><b>Every trade needs a click:</b> it's a protected action.</li>
   <li><b>Updates</b> that add files need a full client restart; <code>/reload</code> isn't enough.</li>
 </ul>
 
@@ -926,8 +926,8 @@
   <tr><td>H→P</td><td><code>CHAIN|head</code></td><td>A new seed chain.</td></tr>
   <tr><td>H→P</td><td><code>LIM|max</code></td><td>Max bet changed.</td></tr>
   <tr><td>H→P</td><td><code>SHORT|1/0|owed</code></td><td>The house holds less gold than it owes (1), or covers it again (0).</td></tr>
-  <tr><td>P→H</td><td><code>CASH|amount|mode</code></td><td>Pay me out (trade or mail).</td></tr>
-  <tr><td>P→H</td><td><code>MAIL|amount</code></td><td>I mailed a deposit.</td></tr>
+  <tr><td>P→H</td><td><code>CASH|amount|mode</code></td><td>Pay me out (trade; "mail" from older versions is treated as trade).</td></tr>
+  <tr><td>P→H</td><td><code>MAIL|amount</code></td><td>I mailed a deposit (older versions only: logged, never booked).</td></tr>
   <tr><td>P→H</td><td><code>LEAVE</code> · H→P <code>KICK|reason</code></td><td>Standing up / seat closed (the account stays open).</td></tr>
   <tr><td>P→*</td><td><code>PING</code> · H→P <code>HOST|free|max|games</code></td><td>Any houses open in my guild or group?</td></tr>
 </table>

@@ -135,11 +135,12 @@ host.ns.HouseSeat(player.name)
 pump()
 check(ps.balance == hs.balance and ps.drift and ps.drift.why == "on rejoining", "rejoin takes the house's figure and records it")
 
-print("11. mail payout, unasked: offered, accepted, then sent and booked")
+print("11. mail payout, unasked: offered, accepted, then sent and booked (old mail path, switched on)")
+host.ns.TABLE_MAIL, player.ns.TABLE_MAIL = true, true
 host.fire("MAIL_SHOW") player.fire("MAIL_SHOW")
 run(2)
 local owed = hs.balance
-check(hs.cashRequest and hs.cashRequest.mode == "mail", "(being stood up with gold there asked for it by mail)")
+check(hs.cashRequest and hs.cashRequest.mode == "trade", "(being stood up with gold there asked for it, by trade while mail was off)")
 hs.cashRequest = nil -- start from an unasked account
 host.ns.MailPayout(player.name, 1 * GOLD)
 pump()
@@ -208,6 +209,8 @@ host.fire("MAIL_INBOX_UPDATE")
 run(1)
 check(said(host, "came back"), "returned payout flagged")
 host.fire("MAIL_CLOSED") player.fire("MAIL_CLOSED")
+
+host.ns.TABLE_MAIL, player.ns.TABLE_MAIL = false, false
 
 print("16. the phantom from the live test, and one under an old 'Name-' key")
 local H = host.house()

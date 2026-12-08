@@ -31,11 +31,12 @@ grab the latest zip.
 3. **Deposit**: type an amount and click **Deposit**. A trade window opens with the gold
    filled in; you both accept.
 4. Spin. Your balance lives on the house's books, and both clients check every spin.
-5. **Cash Out** when you're done: by trade (instant) or by mail.
+5. **Cash Out** when you're done, by trade. If the host is away, it goes on the debt board until they pay.
 
 Only gold moved with these buttons counts. Each one is agreed by both addons first, and the
 trade has to move exactly that amount. A trade you start by hand, or with a different amount, is
-a private trade and isn't on either book. The same goes for gold you mail by hand.
+a private trade and isn't on either book. Table gold never moves by mail: mail can't be
+checked by both addons, so gold you mail to a host isn't booked (they can return it).
 
 Your max bet is whatever the house's gold can cover for the top win of the game.
 

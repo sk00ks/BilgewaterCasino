@@ -10,7 +10,7 @@ Gold**, **Zin-Azshari's Queen Azshara**, **The Ironforge Mint's Ironforge Vault*
 **Steamwheedle Roulette**, **Tinker Town Keno**, **Grim Guzzler Dice** (Hi-Lo and Deathroll), **Undermine Blackjack** and **Darkmoon Drop** (Plinko), for now, with more to come. Each one copies the rules and odds of a real
 slot (with its own Warcraft names and art). A player who runs a
 **house** banks the games with their own gold and can seat several players at once.
-Players deposit gold by trade or mail and spin against it. Everyone involved needs the addon.
+Players deposit gold by trade and spin against it. Everyone involved needs the addon.
 
 ## Install
 
@@ -31,19 +31,19 @@ Every command works as `/gallywix` or the shorter `/casino`. The old `/kettle` s
 | Tab | What it's for |
 |---|---|
 | **Games** | Every game as a card with its RTP, volatility, top win and features. Type in the search box to filter by name, feature or theme ("wolf", "jackpot", "bonus buy"). Click a card to put it on the machine. |
-| **My Table** | Find a house (searches your guild and group), sit down by name, practice with pretend gold. Once seated: balance, max bet, deposit or cash out by trade or mail, rejoin, leave. |
-| **My House** | Open or close your house, see your gold, what you owe players and your max bet per seat, every account with pay-by-trade / pay-by-mail / stand-up buttons, mailed deposits waiting, and a live feed. |
+| **My Table** | Find a house (searches your guild and group), sit down by name, practice with pretend gold. Once seated: balance, max bet, deposit or cash out by trade, rejoin, leave. |
+| **My House** | Open or close your house, see your gold, what you owe players and your max bet per seat, every account with pay-by-trade / stand-up buttons, and a live feed. |
 | **History** | Every deposit, spin, seed and payout, newest first. |
-| **Settings** | Auto-seat, auto-collect mail, seats, bankroll limit, idle timeout, voices, sound, turbo, minimap button. |
+| **Settings** | Auto-seat, seats, bankroll limit, idle timeout, voices, sound, turbo, minimap button. |
 
 ## Playing
 
 | Step | Player | House |
 |---|---|---|
 | Sit down | Menu > My Table: search or type the host's name (or `/gallywix play Name`) | Click **Host** on the popup (or turn on auto-seat) |
-| Deposit | Type an amount, **Deposit** (trade) or **Deposit by mail** at a mailbox | Accept the trade; mailed deposits are collected when you open a mailbox |
+| Deposit | Type an amount, **Deposit** (trade) | Accept the trade |
 | Spin | Pick a bet with `<` `>` and click **SPIN** | Nothing to do: the house answers automatically |
-| Cash out | **Cash Out**, then By Trade or By Mail | Trade: **Pay Out** on the popup, then accept. Mail: the **MAIL** button by their name at a mailbox |
+| Cash out | **Cash Out** (by trade) | **Pay Out** on the popup, then accept |
 
 **Stakes.** Every game takes every stake from 1c up. What you can actually bet is the
 house's max bet: set by the host, or worked out automatically from their bankroll.
@@ -176,7 +176,7 @@ whispers; nobody can forge or alter one.
 | Player picks winning spins | The player commits to their secret before seeing the house's seed, so they can't back out of a losing spin. |
 | Ledgers drift | Both clients compute every spin and the house sends its balance after each one; any difference is flagged on screen and logged. |
 | House takes bets it can't pay | Max bets cover every seat's top win at once; the house checks every bet itself, so a modified client can't bet more. |
-| Deposit isn't credited | Trades are credited from the actual trade amounts; mail deposits only once the coins land in the house's bags. |
+| Deposit isn't credited | Trades are credited from the actual trade amounts. Gold sent by mail is never credited: table gold moves by trade only. |
 | Player hides a losing spin | A spin whose seed went out can't be taken back: the house asks for the reveal again, and after ten minutes counts the bet as lost. A late reveal is still paid. |
 | House swaps seeds mid-hand | Every spin and hand is pinned to the commitment held when it started; a new seed chain mid-spin is refused and logged. |
 | House goes quiet mid-hand | Noted on its record in your host list after 2 minutes. The last signed balance still covers your stake. |
@@ -211,10 +211,11 @@ machine's top win, so that figure is about the same on every machine.
 - **Trial and veteran accounts can't send addon messages** in WoW Forever, so they can't play
   or host.
 - **Same or connected realms only.** Addon whispers don't cross unconnected realms.
-- **Mail with gold between different accounts takes up to an hour.** Trade is instant.
-- **Every mail and trade needs a click.** Sending mail and accepting trades are protected
-  actions; the addon fills them in, you press the button. Collecting mailed deposits is
-  automatic.
+- **Table gold moves by trade only.** Both addons watch a trade as it happens. Mail can't be
+  checked that way (only the recipient sees it arrive, and mail collected with the addon off
+  leaves no trace), so the addon never mails table gold and doesn't book gold mailed to a table.
+- **Every trade needs a click.** Accepting a trade is a protected action; the addon fills in
+  the amount, you press the button.
 
 ## Game rules: Goblin Gumbo Kettles
 

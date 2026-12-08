@@ -42,7 +42,11 @@ local function sendGold(kind, to, copper, subject, body)
 end
 
 -- Player: mail gold to the host you're seated with.
+local OFF = "Table gold doesn't move by mail any more (it can't be checked from both sides). Deposit and cash out by TRADE."
+ns.MAIL_OFF_TEXT = OFF
+
 function ns.MailDeposit(copper)
+  if not ns.TABLE_MAIL then return ns.Print(OFF) end
   local s = ns.db.session
   if not s or s.practice then return ns.Print("Sit at a house first.") end
   -- tell the house it's coming before it's sent: its client books it when the gold lands
@@ -53,6 +57,7 @@ end
 
 -- House: mail a player their balance (or part of it), once they've agreed to it.
 function ns.MailPayout(name, copper)
+  if not ns.TABLE_MAIL then return ns.Print(OFF) end
   local a = ns.db.house.accounts[name]
   if not a then return ns.Print("No account for %s.", tostring(name)) end
   copper = min(copper or a.balance, a.balance)
@@ -140,6 +145,7 @@ end
 -- Is this gold mail a deposit at our house? Tagged, or from a player who told us they
 -- mailed this much (the subject was changed on the way).
 local function isDeposit(m)
+  if not ns.TABLE_MAIL then return false end
   if m.subject == ns.MAIL_DEPOSIT then return true, "tagged" end
   local a = ns.db.house.accounts[m.sender]
   if a and (a.mailExpected or 0) >= m.money then return true, "untagged" end
@@ -187,7 +193,7 @@ local function scanInbox()
   for _, m in ipairs(goldMails()) do
     local acct = H.accounts[m.sender]
     if m.subject == ns.MAIL_PAYOUT and acct then
-      flag(m, "a payout mail you sent came back (returned or expired). Your books still have it as paid: send it again or settle it with them")
+      flag(m, ("a payout mail you sent came back (returned or expired). Your books still have it as paid: put it back on their balance with /gallywix house received %s %d, then pay them by trade"):format(ns.ShortName(m.sender), m.money))
     elseif m.subject == ns.MAIL_DEPOSIT and isMyHost(m.sender) then
       -- our own deposit came back from the house unopened
       flag(m, "your deposit came back (returned or expired). It was never credited")
@@ -195,6 +201,8 @@ local function scanInbox()
       if s and s.partner == m.sender and s.mailSent then
         for i, ms in ipairs(s.mailSent) do if ms.amount == m.money then table.remove(s.mailSent, i) break end end
       end
+    elseif acct and m.subject == ns.MAIL_DEPOSIT and not ns.TABLE_MAIL then
+      flag(m, ("table gold doesn't move by mail any more, so it won't be booked. RETURN it to them (the mail's Return button), or if you keep it, book it: /gallywix house received %s %d"):format(ns.ShortName(m.sender), m.money))
     elseif acct and not isDeposit(m) then
       flag(m, ("it isn't tagged as a deposit and doesn't match one they said they mailed (was the subject changed?). If it's for the table, collect it and type /gallywix house received %s %d"):format(ns.ShortName(m.sender), m.money))
     elseif isMyHost(m.sender) and m.subject ~= ns.MAIL_PAYOUT then

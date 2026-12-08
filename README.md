@@ -2,7 +2,7 @@
 
 A World of Warcraft: Forever addon (Classic-based client) for provably fair slots and table
 games between players. One player runs a **house** that banks the games with their own gold;
-other players with the addon sit down, deposit gold by trade or mail, and spin against it.
+other players with the addon sit down, deposit gold by trade, and spin against it.
 Both clients work out every result from secrets committed in advance, so neither side can
 cheat the other.
 

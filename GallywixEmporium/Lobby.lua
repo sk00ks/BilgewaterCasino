@@ -942,7 +942,10 @@ function L:BuildTable(p)
   self.cashMail = skinButton(at, "CASH OUT BY MAIL", 150, 24, function() ns.RequestCashout("mail") end, { 0.5, 0.4, 0.15 })
   self.cashMail:SetPoint("LEFT", self.cashTrade, "RIGHT", 8, 0)
   self.rejoin = skinButton(at, "REJOIN", 100, 24, function() ns.Resume() end, { 0.15, 0.5, 0.15 })
-  self.rejoin:SetPoint("LEFT", self.depMail, "RIGHT", 8, 0)
+  self.rejoin:SetPoint("LEFT", ns.TABLE_MAIL and self.depMail or self.depTrade, "RIGHT", 8, 0)
+  -- table gold moves by trade only (Core.lua ns.TABLE_MAIL)
+  self.depMail:SetShown(ns.TABLE_MAIL)
+  self.cashMail:SetShown(ns.TABLE_MAIL)
   local leave = skinButton(at, "LEAVE TABLE", 110, 24, function() FX.Voice(UI.game, "bye", true) ns.EndSession() end, { 0.5, 0.12, 0.1 })
   leave:SetPoint("BOTTOMRIGHT", -16, 18)
   self.atHelp = text(at, FRIZ, 10, "")
@@ -1079,6 +1082,7 @@ function L:BuildHouse(p)
     r.mail = skinButton(r, "MAIL", 50, 18, function() ns.MailPayout(r.acct) end, { 0.5, 0.4, 0.15 })
     r.mail:SetPoint("RIGHT", -68, 0)
     tooltip(r.mail, "Pay by mail", "Mails them their balance. You must be at a mailbox; postage is 30c.")
+    r.mail:SetShown(ns.TABLE_MAIL)
     r.kick = skinButton(r, "STAND UP", 62, 18, function() ns.HouseUnseat(r.acct, "the house stood you up") end, { 0.5, 0.12, 0.1 })
     r.kick:SetPoint("RIGHT", -2, 0)
     tooltip(r.kick, "Stand them up", "Frees the seat. Their balance stays on your books until you pay it.")
@@ -1094,6 +1098,7 @@ function L:BuildHouse(p)
   self.acctPageText:SetPoint("LEFT", self.acctNext, "RIGHT", 8, 0)
   self.collect = skinButton(p, "COLLECT MAIL DEPOSITS", 180, 22, function() ns.CollectNextDeposit() end, { 0.15, 0.5, 0.15 })
   self.collect:SetPoint("TOPRIGHT", -16, -312)
+  self.collect:SetShown(ns.TABLE_MAIL)
   local tidy = skinButton(p, "CLEAR SETTLED", 110, 22, function() ns.HouseTidy() end, { 0.3, 0.3, 0.3 })
   tidy:SetPoint("RIGHT", self.collect, "LEFT", -8, 0)
   tooltip(tidy, "Clear settled accounts", "Removes accounts that are standing and owed nothing.")
@@ -1897,11 +1902,11 @@ StaticPopupDialogs["GALLYWIX_RESET_HOUSE_STATS"] = {
 
 local TRUST = {
   { "It can't take your gold by itself",
-    "Gold only leaves your bags when you click: Accept in the trade window, or Send at a mailbox. WoW doesn't let an addon"
-    .. " press those for you. On a deposit the addon fills in the amount you asked for, and you see it before you click." },
-  { "It only opens one kind of mail",
-    "If you run a house, it collects gold from mails titled exactly \"Gallywix deposit\", into your own bags. It never"
-    .. " takes items, never touches other mail, and never sends mail without your click." },
+    "Gold only leaves your bags when you click Accept in the trade window. WoW doesn't let an addon"
+    .. " press it for you. On a deposit the addon fills in the amount you asked for, and you see it before you click." },
+  { "Table gold moves by trade only",
+    "Both players' addons watch a trade as it happens, so both books agree. Mail can't be checked that way (only one side"
+    .. " sees it arrive), so the addon never sends table gold by mail, and gold mailed to a table isn't booked." },
   { "It can't rig a spin",
     "Each result comes from the house's seed, locked in by a hash before you bet, mixed with a secret your PC picks and"
     .. " only reveals after. Your PC works out every spin itself and checks the seed. Neither side can steer it." },
@@ -2479,11 +2484,11 @@ function L:BuildDebts(p)
     row.t:SetJustifyH("LEFT")
     if row.t.SetWordWrap then row.t:SetWordWrap(false) end
     row.b = skinButton(p, "ASK FOR PAYOUT", 110, 14, function()
-      if row.host then ns.Board.AskPayout(row.host, "mail") end
+      if row.host then ns.Board.AskPayout(row.host, "trade") end
     end, { 0.5, 0.4, 0.15 })
     row.b:SetPoint("TOPRIGHT", p, "TOPRIGHT", -24, -57 - (i - 1) * 15)
-    tooltip(row.b, "Ask for a payout", "Asks this host to mail you everything they hold of yours. You don't need to sit at their table. " ..
-      "It's on the debt board, with how long it's been unpaid, until it's paid. /gallywix cashout <host> trade asks for a trade instead.")
+    tooltip(row.b, "Ask for a payout", "Asks this host to pay you, by trade, everything they hold of yours. You don't need to sit at their table. " ..
+      "It's on the debt board, with how long it's been unpaid, until it's paid.")
     self.debtMineRows[i] = row
   end
   -- the "unpaid 5 min" times move on while the page is open
@@ -2613,6 +2618,7 @@ function L:BuildSettings(p)
     check(p, "Turbo spins", function() return ns.db.turbo end, function(v) ns.db.turbo = v UI:Refresh() end),
     check(p, "Minimap button", function() return not ns.db.minimap.hide end, function(v) ns.db.minimap.hide = not v L:UpdateMinimap() end),
   }
+  if not ns.TABLE_MAIL then table.remove(self.checks, 3):Hide() end -- (collect mailed deposits)
   for i, c in ipairs(self.checks) do c:SetPoint("TOPLEFT", 16, -40 - (i - 1) * 28) end
   local col2 = 370
   local sh = text(p, BOLD, 12, "")
@@ -2799,7 +2805,7 @@ end
 ---------------------------------------------------------------------------
 
 function L:BuildMailPanel()
-  if self.mail or not MailFrame then return end
+  if self.mail or not MailFrame or not ns.TABLE_MAIL then return end
   local m = CreateFrame("Frame", nil, MailFrame)
   self.mail = m
   m:SetSize(250, 230)
