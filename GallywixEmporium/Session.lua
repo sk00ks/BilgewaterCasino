@@ -1428,7 +1428,7 @@ function ns.OpenTrade(name)
     return false
   end
   -- out of trade range the client just does nothing: say why instead
-  -- (index 2 is trade distance; idea from Gamble Mate, MIT)
+  -- (index 2 is trade distance)
   if CheckInteractDistance then
     local ok, near = pcall(CheckInteractDistance, unit, 2)
     if ok and not near then
