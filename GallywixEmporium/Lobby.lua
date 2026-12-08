@@ -948,6 +948,13 @@ function L:BuildTable(p)
   self.cashMail:SetShown(ns.TABLE_MAIL)
   local leave = skinButton(at, "LEAVE TABLE", 110, 24, function() FX.Voice(UI.game, "bye", true) ns.EndSession() end, { 0.5, 0.12, 0.1 })
   leave:SetPoint("BOTTOMRIGHT", -16, 18)
+  -- both books side by side, the automatic check, and corrections (Dispute.lua)
+  self.books = skinButton(at, "BOOKS", 90, 24, function()
+    local s = ns.db.session
+    if s and not s.practice then ns.OpenDispute(s.partner, "P") end
+  end, { 0.3, 0.3, 0.45 })
+  self.books:SetPoint("RIGHT", leave, "LEFT", -8, 0)
+  tooltip(self.books, "Compare books", "Your book and the house's side by side: where they differ, what the automatic check fixed, and a correction to ask for. Corrections only count when both addons accept them.")
   self.atHelp = text(at, FRIZ, 10, "")
   self.atHelp:SetPoint("BOTTOMLEFT", 16, 22)
   self.atHelp:SetWidth(W - 220)
@@ -1034,6 +1041,10 @@ function L:RefreshTable()
   self.cashMail:SetEnabled(real and s.balance > 0)
   self.cashTrade:SetEnabled(s.balance > 0)
   self.rejoin:SetShown(real and not s.seated)
+  if self.books then
+    self.books:SetShown(real)
+    if self.books.SetLit then self.books:SetLit(s.dispute ~= nil) end
+  end
 end
 
 ---------------------------------------------------------------------------
@@ -1089,6 +1100,9 @@ function L:BuildHouse(p)
     r.mail:SetPoint("RIGHT", -68, 0)
     tooltip(r.mail, "Pay by mail", "Mails them their balance. You must be at a mailbox; postage is 30c.")
     r.mail:SetShown(ns.TABLE_MAIL)
+    r.books = skinButton(r, "BOOKS", 54, 18, function() ns.OpenDispute(r.acct, "H") end, { 0.3, 0.3, 0.45 })
+    r.books:SetPoint("RIGHT", ns.TABLE_MAIL and -180 or -124, 0)
+    tooltip(r.books, "Compare books", "Your book of this player and theirs side by side: where they differ, what the automatic check fixed, and buttons to offer a correction (it counts only once their addon accepts).")
     r.kick = skinButton(r, "STAND UP", 62, 18, function() ns.HouseUnseat(r.acct, "the house stood you up") end, { 0.5, 0.12, 0.1 })
     r.kick:SetPoint("RIGHT", -2, 0)
     tooltip(r.kick, "Stand them up", "Frees the seat. Their balance stays on your books until you pay it.")

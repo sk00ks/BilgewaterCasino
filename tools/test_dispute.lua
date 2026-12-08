@@ -189,6 +189,23 @@ local pa = PD.AutoFor(host.name, "P")
 check(#pa.items == 0 and #pa.manual == 0, "or on the player's side")
 check(hs.settle.state == "complete", "no new offer went out")
 
+print("9b. BOOKS buttons on My table and the house's player rows")
+player.ns.Lobby:Show("table", true)
+host.ns.Lobby:Show("house", true)
+local pb = player.ns.Lobby.books
+check(pb and pb:IsShown(), "My table has BOOKS")
+w:Hide()
+pb.scripts.OnClick(pb)
+pump()
+check(w:IsShown() and w.mySide == "P" and w.other == host.name, "it opens the player's side of the books")
+local row
+for _, r in ipairs(host.ns.Lobby.acctRows) do if r.acct == player.name then row = r end end
+check(row and row.books, "the player's row on My house has BOOKS")
+hw:Hide()
+row.books.scripts.OnClick(row.books)
+pump()
+check(hw:IsShown() and hw.mySide == "H" and hw.other == player.name, "it opens the house's side")
+
 print("10. the player's book outlives the seat")
 player.env.SlashCmdList.GALLYWIXKETTLES("leave")
 pump()
