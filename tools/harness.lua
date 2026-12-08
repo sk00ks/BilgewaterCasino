@@ -185,6 +185,12 @@ function T.newClient(name, money)
   env.ERR_TRADE_COMPLETE = "Trade complete."
   env.ERR_CHAT_PLAYER_NOT_FOUND_S = "No player named '%s' is currently playing."
   env.DEFAULT_CHAT_FRAME = { AddMessage = function(_, m) c.out[#c.out + 1] = m end }
+  -- chat filters: c.chat holds the system lines the player actually sees
+  c.chatFilters, c.chat = {}, {}
+  env.ChatFrame_AddMessageEventFilter = function(event, fn)
+    c.chatFilters[event] = c.chatFilters[event] or {}
+    table.insert(c.chatFilters[event], fn)
+  end
   env.UISpecialFrames = {}
   env.BackdropTemplateMixin = {}
   env.Mixin = function(t) return t end
@@ -304,6 +310,13 @@ function T.newClient(name, money)
   c.fire = function(event, ...)
     for _, f in ipairs(c.frames) do
       if f.events[event] and f.scripts.OnEvent then f.scripts.OnEvent(f, event, ...) end
+    end
+    if event == "CHAT_MSG_SYSTEM" then
+      local hidden = false
+      for _, fn in ipairs(c.chatFilters[event] or {}) do
+        if fn(nil, event, ...) then hidden = true break end
+      end
+      if not hidden then c.chat[#c.chat + 1] = (...) end
     end
   end
   c.fire("ADDON_LOADED", "GallywixEmporium")

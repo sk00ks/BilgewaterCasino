@@ -70,16 +70,22 @@ N.DB = db
 local offline, rate, seenIds, parked, asked, pieces = {}, {}, {}, {}, {}, {}
 local pieceRate, nsAnswered, verifies = {}, {}, { t0 = 0, n = 0 }
 local outq, sending = {}, false
-local recentTo = {} -- short name -> time we last whispered them (to hide "not online")
 
 ---------------------------------------------------------------------------
 -- Sending
 ---------------------------------------------------------------------------
 
+N.BOUNCE_SKIP = 30   -- seconds queued whispers to a peer that just bounced are dropped
+
 local function pumpOut()
   local m = table.remove(outq, 1)
   if not m then sending = false return end
-  recentTo[ns.ShortName(m[1]) or m[1]] = GetTime()
+  local off = offline[ns.FullName(m[1]) or m[1]]
+  if off and GetTime() - off < N.BOUNCE_SKIP then
+    -- they just went offline: the rest of this message would only bounce too
+    N.stats.dropped = N.stats.dropped + 1
+    return pumpOut()
+  end
   ns.SendRaw(m[2], "WHISPER", m[1])
   C_Timer.After(N.SEND_GAP, pumpOut)
 end
@@ -503,27 +509,11 @@ function N.SyncFromPeers()
   for _, name in ipairs(pickPeers(archive and N.SYNC_PEERS * 3 or N.SYNC_PEERS, {})) do out(name, "NS|" .. since, true) end
 end
 
--- Our own net whispers to someone offline: hide the chat error, note it.
-local notFound
+-- Our own net whispers to someone offline: note it (Core.lua keeps the error out of chat).
 ns.On("SYSTEM_MESSAGE", function(msg)
-  if type(msg) ~= "string" or not ERR_CHAT_PLAYER_NOT_FOUND_S then return end
-  notFound = notFound or ("^" .. ERR_CHAT_PLAYER_NOT_FOUND_S:gsub("([%(%)%.%%%+%-%*%?%[%]%^%$])", "%%%1"):gsub("%%%%s", "(.+)") .. "$")
-  local who = msg:match(notFound)
+  local who = ns.BouncedName(msg)
   if who then offline[ns.FullName(who)] = GetTime() end
 end)
-
-if ChatFrame_AddMessageEventFilter then
-  ChatFrame_AddMessageEventFilter("CHAT_MSG_SYSTEM", function(_, _, msg)
-    if type(msg) ~= "string" or not ERR_CHAT_PLAYER_NOT_FOUND_S then return false end
-    notFound = notFound or ("^" .. ERR_CHAT_PLAYER_NOT_FOUND_S:gsub("([%(%)%.%%%+%-%*%?%[%]%^%$])", "%%%1"):gsub("%%%%s", "(.+)") .. "$")
-    local who = msg:match(notFound)
-    if not who then return false end
-    local t = recentTo[who] or recentTo[ns.ShortName(who) or who]
-    -- hide it only if it answers one of our net whispers, and the house isn't seating them
-    local a = ns.db.house.accounts[ns.FullName(who)]
-    return t ~= nil and GetTime() - t < 5 and not (a and a.seated) and not (ns.db.session and ns.db.session.partner == ns.FullName(who))
-  end)
-end
 
 ns.On("LOGIN", function()
   N.Bootstrap()

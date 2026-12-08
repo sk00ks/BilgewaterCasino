@@ -415,8 +415,17 @@ end
 local queue, pumping = {}, false
 local THROTTLED = 3 -- Enum.SendAddonMessageResult.AddonMessageThrottle
 
+-- When we last addon-whispered each name (lower case, as sent), so the "No player
+-- named ... is currently playing." that a whisper to someone offline bounces back
+-- with can be kept out of chat: it's ours, not the player's (ns.IsOurBounce).
+ns.whisperedAt = {}
+ns.BOUNCE_WINDOW = 10 -- seconds a bounce can take to come back
+
 local function rawSend(msg, channel, target)
-  if channel == "WHISPER" then target = ns.WhisperTarget(target) end
+  if channel == "WHISPER" then
+    target = ns.WhisperTarget(target)
+    if type(target) == "string" then ns.whisperedAt[target:lower()] = GetTime() end
+  end
   local r = select(-1, C_ChatInfo.SendAddonMessage(ns.PREFIX, msg, channel, target))
   return r ~= THROTTLED and r ~= false
 end
@@ -431,6 +440,31 @@ local function pump()
     table.remove(queue, 1)
   end
   pumping = false
+end
+
+-- The name in a "No player named X is currently playing." line, or nil.
+local notFoundPat
+function ns.BouncedName(msg)
+  if type(msg) ~= "string" or not ERR_CHAT_PLAYER_NOT_FOUND_S then return end
+  notFoundPat = notFoundPat or ("^" .. ERR_CHAT_PLAYER_NOT_FOUND_S:gsub("([%(%)%.%%%+%-%*%?%[%]%^%$])", "%%%1"):gsub("%%%%s", "(.+)") .. "$")
+  return msg:match(notFoundPat)
+end
+
+-- Did one of our own addon whispers just bounce off this name?
+function ns.IsOurBounce(who)
+  if not who then return false end
+  local full = ns.FullName(who)
+  local t = ns.whisperedAt[who:lower()] or (full and ns.whisperedAt[(ns.WhisperTarget(full) or full):lower()])
+  return t ~= nil and GetTime() - t < ns.BOUNCE_WINDOW
+end
+
+-- Hide those bounces from chat, whoever they were for (host, players, net peers).
+-- Whoever cares (seat, net, house) still hears them through the SYSTEM_MESSAGE event;
+-- a seated player gets one plain line instead (Session.lua).
+if ChatFrame_AddMessageEventFilter then
+  ChatFrame_AddMessageEventFilter("CHAT_MSG_SYSTEM", function(_, _, msg)
+    return ns.IsOurBounce(ns.BouncedName(msg))
+  end)
 end
 
 function ns.SendRaw(msg, channel, target)

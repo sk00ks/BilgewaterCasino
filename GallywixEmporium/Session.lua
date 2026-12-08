@@ -1017,6 +1017,19 @@ local function onAddonMessage(prefix, text, channel, sender)
     if cmd == "TRI" then ns.TradeOffer(sender, args[2], args[3]) else ns.TradeAccepted(sender, args[2], args[3]) end
     return
   end
+  do
+    -- anything from a host we lost (their net sync at login, say) means they're back:
+    -- sit straight back down instead of waiting out the offline pause
+    local s = S()
+    if s and not s.practice and s.partner == sender and s.hostOffline then
+      s.hostOffline, s.offlineTold = nil, nil
+      if s.seated == nil and cmd ~= "ACC" and cmd ~= "DEC" then
+        ns.Print("%s is back. Sitting back down.", ns.ShortName(s.partner))
+        C_Timer.After(1, ns.Resume)
+      end
+      ns.Fire("SESSION_CHANGED")
+    end
+  end
   if ns.NetHandlers and ns.NetHandlers[cmd] then return ns.NetDeliver(sender, text, channel) end
   if ns.HouseHandlers[cmd] then
     ns.DeliverHouse(ns.db.house, sender, args, channel)
@@ -1381,6 +1394,11 @@ ns.On("SYSTEM_MESSAGE", function(msg)
   local who = msg:match(bounce)
   if who and ns.SameName(ns.FullName(who), s.partner) then
     if not s.hostOffline then ns.Log("%s is offline (a message to them bounced).", s.partner) end
+    if not s.offlineTold then -- once a spell offline (the retry every ten minutes stays quiet)
+      s.offlineTold = true
+      ns.Print("%s is offline. Your seat and your %s balance there are kept: you'll sit back down when they log in.",
+        ns.ShortName(s.partner), ns.Money(s.balance or 0))
+    end
     s.hostOffline = GetTime()
     s.chkAsked = nil
     ns.Fire("SESSION_CHANGED")
@@ -1413,7 +1431,7 @@ frame:SetScript("OnEvent", function(_, event, a1, a2, a3, a4)
     end
     -- offers to trade or mail are for this login only; the clock below starts again
     if s then s.payWait = nil s.payEarly = nil end
-    if s then s.pending = nil s.seated = nil s.pendingDeposit = nil s.localAt = 0 s.tradeAt = nil s.chkAsked = nil s.settleToken = nil end
+    if s then s.pending = nil s.seated = nil s.pendingDeposit = nil s.localAt = 0 s.tradeAt = nil s.chkAsked = nil s.settleToken = nil s.offlineTold = nil end
     if ns.db.house then ns.db.house.pendingPayout = nil end
     ns.Fire("LOADED")
   elseif event == "PLAYER_LOGIN" then

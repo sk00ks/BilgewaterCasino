@@ -760,3 +760,30 @@ Harness-tested only, not seen in game. Same protocol (8) and fingerprint as v0.1
 - Debt board times (asked, mailed, ages) use the realm server's clock (GetServerTime), the same for every player,
   not each player's own computer clock.
 - test_moneyflow: 24 cases (20-24 new).
+
+## 2026-12-08: no "No player named ..." spam when your host is offline (v0.18.8)
+
+From a friend's login (Discord screenshot): still seated at a house whose host was offline, his
+chat filled with about a dozen "No player named 'Gallywix Pitboss' is currently playing." lines.
+v0.18.7 already paused the reconnect for ten minutes after a bounce, but the error lines still
+reached chat: the old filter (Net.lua) deliberately let bounces for your own host through, and
+the INV, the net catch-up and every piece of a long net record each bounced on their own.
+Built on v0.18.7 plus the money audit's leftovers. Fingerprint and protocol unchanged (any mix of v0.18.7/v0.18.8 can play).
+Harness-tested only: not yet seen in game.
+
+- Core.lua: every addon whisper notes its target (`ns.whisperedAt`); one chat filter hides a
+  "No player named X" line if we addon-whispered X in the last 10 s (`ns.IsOurBounce`), whoever X
+  is: host, seated player or net peer. A bounce from a whisper you typed yourself still shows.
+  The `SYSTEM_MESSAGE` event still fires, so the house still frees the seat and the net still
+  marks the peer offline.
+- Net.lua: queued net whispers to a peer that bounced in the last 30 s are dropped instead of
+  sent (a long record goes out in several pieces). The old net-only filter is gone.
+- Session.lua: instead of the errors, one line per offline spell: "X is offline. Your seat and
+  your N balance there are kept: you'll sit back down when they log in." Any addon message from
+  that host (their net catch-up at login, for one) ends the offline pause and rejoins at once
+  ("X is back. Sitting back down."), instead of waiting out the ten minutes. Seat, balance,
+  cash-out request and debt claim are untouched throughout.
+- Tests: `tools/test_offline_host.lua` (new): seated with gold and a cash-out on the board, host
+  logs off, player relogs: no error lines in 10 minutes, one note, everything kept; your own
+  typed whisper's error still shows; host logs back in and the player is re-seated with the same
+  balance. The harness now runs chat filters (`c.chat` holds the system lines actually shown).
