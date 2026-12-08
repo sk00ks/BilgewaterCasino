@@ -40,6 +40,8 @@ local function signHead(H, name, a)
   send(H, name, "SIG", a.lc, F.SignHex(text))
 end
 
+ns.HouseSignHead = signHead -- Pit.lua signs its stake and winnings entries the same way
+
 local function feed(H, fmt, ...)
   local line = fmt:format(...)
   H.feed = H.feed or {}
@@ -94,6 +96,8 @@ function ns.HouseOwed(H)
   H = H or db()
   local t = 0
   for _, a in pairs(H.accounts) do t = t + a.balance end
+  -- stakes in a locked deathroll round are the players' gold too (Pit.lua)
+  if ns.PitHeld then t = t + ns.PitHeld(H) end
   return t
 end
 
@@ -486,6 +490,7 @@ function HH.SPIN(H, name, n, bet, hashE, game, buy, opt)
   if p then return reject("a spin is still in progress") end
   if n ~= a.nonce + 1 then return reject("out of sync, expected spin " .. (a.nonce + 1)) end
   if not ns.IsGame(game) then return reject("unknown game") end
+  if ns.GAMES[game].pvp then return reject("that game is played against other players, not spun") end
   if not ns.IsBet(bet) then return reject("that isn't a stake on the table") end
   local cost = ns.SpinCost(game, bet, buy, opt, ns.LevelsFor(a, bet, game))
   if not cost then return reject("that game has no feature buy") end

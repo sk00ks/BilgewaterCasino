@@ -825,7 +825,7 @@ function playerHandlers.BAL(s, balance, kind, amount, lh, lc)
     ns.Fire("SESSION_CHANGED")
     return
   end
-  if amount ~= 0 and (kind == "dep" or kind == "pay" or kind == "mdep" or kind == "mpay" or kind == "late") then
+  if amount ~= 0 and (kind == "dep" or kind == "pay" or kind == "mdep" or kind == "mpay" or kind == "late" or kind == "pits" or kind == "pitw") then
     chainStep(s, lh, lc, "after " .. kind, kind, 0, amount, 0)
   end
   local cl = not s.practice and ns.db.myClaims and ns.db.myClaims[s.partner]
@@ -848,6 +848,11 @@ function playerHandlers.BAL(s, balance, kind, amount, lh, lc)
     end
     ns.Log("%s booked the correction you accepted: %s (%s). Balance %s.", s.partner, ns.SettleText(adj), adj.reason, ns.Money(s.balance, true))
     ns.Print("Correction booked: %s. Balance: %s", ns.SettleText(adj), ns.Money(s.balance))
+  elseif kind == "pits" or kind == "pitw" then
+    -- a Gadgetzan Deathroll stake or winnings (Pit.lua checks it against the round)
+    s.balance = kind == "pits" and math.max(0, s.balance - amount) or (s.balance + amount)
+    s.localAt = GetTime()
+    if ns.PitLedger and amount ~= 0 then ns.PitLedger(s, kind, amount) end
   elseif kind == "late" then
     s.balance = s.balance + amount
     ns.Log("%s paid %s for a spin whose reveal reached it late. Balance %s.", s.partner, ns.Money(amount, true), ns.Money(s.balance, true))
@@ -868,7 +873,7 @@ function playerHandlers.BAL(s, balance, kind, amount, lh, lc)
     ns.Log("%s mailed you %s. Balance %s.", s.partner, ns.Money(amount, true), ns.Money(s.balance, true))
     ns.Print("%s mailed you %s. Check your mailbox (mail with gold can take up to an hour).", ns.ShortName(s.partner), ns.Money(amount))
   end
-  compare(s, balance, "after " .. (kind == "mdep" and "mail deposit" or kind == "mpay" and "mail payout" or kind == "late" and "late settlement" or "trade"))
+  compare(s, balance, "after " .. (kind == "mdep" and "mail deposit" or kind == "mpay" and "mail payout" or kind == "late" and "late settlement" or (kind == "pits" or kind == "pitw") and "deathroll" or "trade"))
   if amount ~= 0 then noteAnn(s, lc, lh, balance, kind) end
   local st = not s.practice and amount ~= 0 and hostStat(s.partner)
   if not s.practice and (kind == "pay" or kind == "mpay") and ns.Board then ns.Board.Paid(s.partner, amount) end

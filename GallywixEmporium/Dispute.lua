@@ -57,7 +57,7 @@ D.Opp = opp
 ---------------------------------------------------------------------------
 
 -- What one entry did to the player's balance.
-local GAIN = { open = 1, late = 1, dep = 1, mdep = 1, pay = -1, mpay = -1 }
+local GAIN = { open = 1, late = 1, dep = 1, mdep = 1, pay = -1, mpay = -1, pits = -1, pitw = 1 }
 function D.Effect(e)
   local a, b = tonumber(e.a) or 0, tonumber(e.b) or 0
   if e.kind == "spin" then return b - a end
@@ -66,7 +66,7 @@ end
 
 -- "spin 14: bet 1g, won 3g" / "deposit 5g"
 local KIND = { open = "opening balance", late = "late win", dep = "deposit", mdep = "mail deposit",
-  pay = "payout", mpay = "mail payout" }
+  pay = "payout", mpay = "mail payout", pits = "deathroll stake", pitw = "deathroll winnings" }
 function D.Describe(e)
   if not e then return "" end
   if e.kind == "spin" then

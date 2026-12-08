@@ -151,7 +151,8 @@ function ns.SeatGameMax(s, game) return ns.GameMaxBet(game, ns.SeatRisk(s), s an
 function ns.PlayableGames(risk, cap)
   local ids = {}
   for _, id in ipairs(ns.GAME_ORDER) do
-    if ns.GameMaxBet(id, risk, cap) >= ns.BET_LADDER[1] then ids[#ids + 1] = id end
+    -- player-vs-player games (Gadgetzan Deathroll) put none of the house's gold at risk
+    if not ns.GAMES[id].pvp and ns.GameMaxBet(id, risk, cap) >= ns.BET_LADDER[1] then ids[#ids + 1] = id end
   end
   return #ids, ids
 end
@@ -159,7 +160,7 @@ end
 function ns.BiggestMaxBet(risk, cap)
   local best, bestGame = 0, nil
   for _, id in ipairs(ns.GAME_ORDER) do
-    local b = ns.GameMaxBet(id, risk, cap)
+    local b = ns.GAMES[id].pvp and 0 or ns.GameMaxBet(id, risk, cap)
     if b > best then best, bestGame = b, id end
   end
   return best, bestGame
@@ -188,7 +189,7 @@ end
 function ns.HouseTopPayout(risk, cap)
   local best, bestGame, bestBet = 0, nil, 0
   for _, id in ipairs(ns.GAME_ORDER) do
-    local b = ns.GameMaxBet(id, risk, cap)
+    local b = ns.GAMES[id].pvp and 0 or ns.GameMaxBet(id, risk, cap)
     local p = ns.MaxPayout(id, b)
     if p > best then best, bestGame, bestBet = p, id, b end
   end

@@ -1147,7 +1147,8 @@ end
 -- there are many) and what per-seat risk opens the next game.
 function L.PlayableLine(risk, cap)
   local n, ids = ns.PlayableGames(risk, cap)
-  local total = #ns.GAME_ORDER
+  local total = 0 -- games banked by the house (player-vs-player ones risk none of its gold)
+  for _, id in ipairs(ns.GAME_ORDER) do if not ns.GAMES[id].pvp then total = total + 1 end end
   if n == total then return ("|cff40ff40All %d games playable at this bankroll.|r"):format(total) end
   local names, topX = {}, 0
   for _, id in ipairs(ids) do
@@ -1158,7 +1159,7 @@ function L.PlayableLine(risk, cap)
   local nextId, nextX
   for _, id in ipairs(ns.GAME_ORDER) do
     local X = ns.Game(id).MAX_WIN_X or ns.REF_X
-    if ns.GameMaxBet(id, risk, cap) < ns.BET_LADDER[1] and (not nextX or X < nextX) then nextId, nextX = id, X end
+    if not ns.GAMES[id].pvp and ns.GameMaxBet(id, risk, cap) < ns.BET_LADDER[1] and (not nextX or X < nextX) then nextId, nextX = id, X end
   end
   local more = nextId and (" |cffaaaaaaNext: %s (%dx) at %s per seat.|r"):format(ns.GAMES[nextId].name, nextX,
     ns.Money((nextX - 1) * ns.BET_LADDER[1], true)) or ""
