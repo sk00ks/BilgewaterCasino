@@ -282,36 +282,96 @@ function C.CheckFull()
 end
 
 -- Invite codes come from Blizzard's own ticket list (anyone who may invite), or
--- /gallywix invite <code>. A code with no use limit is preferred; a used-up one is skipped.
-local noCodeTold = {}
-local function noteTickets(clubId)
-  if not (C_Club and C_Club.GetTickets) then return end
-  local ok, list = pcall(C_Club.GetTickets, clubId)
-  if not ok or type(list) ~= "table" then return end
-  for _, c in ipairs(C.mine) do
-    if c.id == clubId then
-      local best, bestOpen
-      for _, t in ipairs(list) do
-        local code = type(t) == "table" and (t.ticketId or t.ticketID)
-        local allowed, used = tonumber(t.allowedRedeemCount) or 0, tonumber(t.currentRedeemCount) or 0
-        if type(code) == "string" and code:find("^[%w]+$") and #code <= 40 and (allowed == 0 or used < allowed) then
-          if not best or (allowed == 0 and not bestOpen) then best, bestOpen = code, allowed == 0 end
-        end
-      end
-      if best then
-        C.tickets[c.name] = best
-      elseif c.leader and not C.tickets[c.name] and (not noCodeTold[c.name] or time() - noCodeTold[c.name] > 86400) then
-        noCodeTold[c.name] = time()
-        ns.Print("|cffffd040%s has no invite link yet.|r Make one (Communities window, Invite Members, a link that never " ..
-          "expires) and Gallywix Net shares its join code with everyone, or type /gallywix invite <code>.", c.name)
+-- /gallywix invite <code>. An addon can read a community's invite links but not make one:
+-- C_Club.CreateTicket is protected (only Blizzard's own Communities window may call it).
+-- The best link wins: never expires and unlimited, then never expires, then unlimited,
+-- then the one that lasts longest; expired and used-up ones are skipped.
+local noCodeTold, emptyReplies = {}, {}
+C.ticketSeen = {}   -- community name -> what the last ticket list held, for /gallywix invite
+local function serverNow() return (GetServerTime and GetServerTime()) or time() end
+
+function C.PickTicket(list)
+  local best, bestScore
+  local now = serverNow()
+  for _, t in ipairs(type(list) == "table" and list or {}) do
+    local code = type(t) == "table" and (t.ticketId or t.ticketID)
+    local allowed, used = tonumber(t.allowedRedeemCount) or 0, tonumber(t.currentRedeemCount) or 0
+    local expires = tonumber(t.expirationTime) or 0          -- microseconds; 0 = never
+    local left = expires == 0 and math.huge or (expires / 1000000 - now)
+    if type(code) == "string" and code:find("^[%w]+$") and #code <= 40 and (allowed == 0 or used < allowed) and left > 60 then
+      local score = (expires == 0 and 4 or 0) + (allowed == 0 and 2 or 0)
+      if not best or score > bestScore or (score == bestScore and left > best.left) then
+        best, bestScore = { code = code, left = left, open = allowed == 0, never = expires == 0 }, score
       end
     end
+  end
+  return best
+end
+
+local function clubById(clubId)
+  for _, c in ipairs(C.mine) do
+    if c.id == clubId or tostring(c.id) == tostring(clubId) then return c end
+  end
+end
+
+function C.TakeTicket(c, best, loud)
+  local had = C.tickets[c.name]
+  C.tickets[c.name] = best.code
+  emptyReplies[c.name] = nil
+  if had ~= best.code and (loud or C.ready) then
+    ns.Print("Gallywix Net: found the invite link for |cffffd100%s|r (join code |cffffd100%s|r%s) and is sharing it with everyone.",
+      c.name, best.code, best.never and best.open and "" or ", |cffffd040it expires or runs out: a never-expiring, unlimited one is better|r")
   end
   C.AnnounceClubs()
 end
 
+local function noteTickets(clubId)
+  if not (C_Club and C_Club.GetTickets) then return end
+  local c = clubById(clubId)
+  if not c then return end
+  local ok, list = pcall(C_Club.GetTickets, c.id)
+  if not ok or type(list) ~= "table" then list = {} end
+  local best = C.PickTicket(list)
+  C.ticketSeen[c.name] = { n = #list, best = best and best.code, at = time() }
+  if best then return C.TakeTicket(c, best) end
+  -- The first answer after login can come back empty before the client has loaded the
+  -- community's links, so only say there's none after two empty answers.
+  emptyReplies[c.name] = (emptyReplies[c.name] or 0) + 1
+  if c.leader and not C.tickets[c.name] and emptyReplies[c.name] >= 2
+    and (not noCodeTold[c.name] or time() - noCodeTold[c.name] > 86400) then
+    noCodeTold[c.name] = time()
+    ns.Print("|cffffd040Gallywix Net can't see an invite link for %s.|r Addons can't make one, so please make it yourself: " ..
+      "Communities window, Invite Members, Expires After: Never, Number of Uses: Unlimited, Generate New Link. The addon " ..
+      "picks it up by itself. (Already made one? Type /gallywix invite to see what the addon sees.)", c.name)
+  end
+end
+
+-- A link just made in the Communities window: its details come with the event.
+local function ticketCreated(clubId, info)
+  local c = clubById(clubId)
+  if not c then return end
+  local best = C.PickTicket({ info })
+  if best then C.TakeTicket(c, best, true) end
+  if C_Club and C_Club.RequestTickets then pcall(C_Club.RequestTickets, c.id) end
+end
+C.TicketCreated = ticketCreated
+
+-- /gallywix invite with no code: what the addon sees of each community's links.
+function C.InviteStatus()
+  if #C.mine == 0 then return ns.Print("You're in no Gallywix community.") end
+  for _, c in ipairs(C.mine) do
+    local seen = C.ticketSeen[c.name]
+    ns.Print("%s: %s; %s%s", c.name, c.canInvite and "you may invite" or "you can't invite (so its links aren't readable)",
+      C.tickets[c.name] and ("sharing join code |cffffd100" .. C.tickets[c.name] .. "|r") or "no join code yet",
+      seen and (", last link list had %d link%s"):format(seen.n, seen.n == 1 and "" or "s") or ", no link list read yet")
+    if c.canInvite and C_Club and C_Club.RequestTickets then pcall(C_Club.RequestTickets, c.id) end
+  end
+end
+
 function C.SetInvite(code)
-  code = tostring(code or ""):match("clubTicket:([%w]+)") or tostring(code or ""):match("([%w]+)%s*$")
+  if tostring(code or ""):find("^%s*$") then return C.InviteStatus() end
+  code = tostring(code or ""):match("clubTicket:([%w]+)") or tostring(code or ""):match("/invite/([%w]+)")
+    or tostring(code or ""):match("([%w]+)%s*$")
   local led
   for _, c in ipairs(C.mine) do if c.leader then led = c end end
   if not led then for _, c in ipairs(C.mine) do if c.canInvite then led = c end end end
@@ -941,8 +1001,8 @@ ev:SetScript("OnEvent", function(_, e, a1, a2)
   if e == "CLUB_TICKETS_RECEIVED" then
     noteTickets(a1)
   elseif e == "CLUB_TICKET_CREATED" then
-    -- a new invite link: read the list again, so its code goes out on the net at once
-    if a1 and C_Club and C_Club.RequestTickets then pcall(C_Club.RequestTickets, a1) end
+    -- a new invite link: take it straight from the event, and read the list again
+    ticketCreated(a1, a2)
   elseif e == "CLUB_INVITATION_ADDED_FOR_SELF" then
     C_Timer.After(1, C.OfferInvites)
   elseif e == "ADDON_ACTION_BLOCKED" or e == "ADDON_ACTION_FORBIDDEN" then

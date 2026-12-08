@@ -140,8 +140,10 @@ whispers; nobody can forge or alter one.
   make or join, or one anyone on the net announces, goes on the list at once, and a new one gets a
   line in chat. Anyone who may invite to a community shares its code: the addon reads the invite
   links from the Communities window (one with no use limit first) and sends every code it has in
-  one record, as soon as a new link is made. A leader whose new community has no link yet is told
-  how to make one. Heard codes are kept for two days, across reloads.
+  one record, as soon as a new link is made. Addons can't make a link (Blizzard keeps that to its
+  own window), so a leader makes one once: Invite Members, Expires After **Never**, Number of Uses
+  **Unlimited**. The best link is shared (never-expiring and unlimited first). A leader whose community
+  still shows no link is told how to make one; `/gallywix invite` shows what the addon sees. Heard codes are kept for two days, across reloads.
 - **Auto-invite:** anyone who may invite to a Gallywix community (its leaders, or every
   member if the community allows it) sends an invite, one every 20 seconds, to addon users
   online who are in none. The invited player gets a **Join / No thanks** popup; someone who

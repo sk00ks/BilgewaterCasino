@@ -324,15 +324,19 @@ do
   T.clubs[2] = { id = 22, name = "Gallywix Net 7", members = { Ld }, leader = Ld }
   Ld.fire("CLUB_ADDED")
   run(10, true)
-  check(said(Ld, "Gallywix Net 7 has no invite link yet"), "a new community with no invite link: its maker is told how to make one")
+  check(not said(Ld, "can't see an invite link for Gallywix Net 7"), "one empty link list isn't trusted yet (links may still be loading)")
+  C(Ld).Scan()
+  run(5, true)
+  check(said(Ld, "can't see an invite link for Gallywix Net 7"), "a second empty one: its maker is told how to make a never-expiring, unlimited link")
   check(said(Ld, "Gallywix Net 7|r is on the communities list"), "and that it's on the list")
   local seen
   for _, e in ipairs(C(Ld).Directory()) do if e.name == "Gallywix Net 7" then seen = e end end
   check(seen and seen.mine and not seen.ticket, "it's on the maker's list straight away, without a code yet")
   -- they make the link: its code goes out at once, next to the first community's
   T.clubs[2].ticket = "Sev777"
-  Ld.fire("CLUB_TICKET_CREATED", 22)
+  Ld.fire("CLUB_TICKET_CREATED", 22, { ticketId = "Sev777", allowedRedeemCount = 0, currentRedeemCount = 0, expirationTime = 0 })
   run(10, true)
+  check(said(Ld, "found the invite link for |cffffd100Gallywix Net 7|r (join code |cffffd100Sev777|r)"), "its maker sees the addon found the link")
   check(C(Far).JoinCode("Gallywix Net 7") == "Sev777", "the new link's join code reaches everyone at once")
   check(C(Far).JoinCode("Gallywix Net 6") == "Six666", "and a leader of two communities keeps both codes on the net")
   check(said(Far, "a new community, |cffffd100Gallywix Net 7|r, join code |cffffd100Sev777"), "players hear of the new community in chat")
@@ -355,6 +359,34 @@ do
   check(C(Far).clubs["Gallywix Net 6"] == nil and C(Far).JoinCode("Gallywix Net 7") == "Sev777", "a community its inviter left loses that inviter's code")
   -- malformed records are dropped
   check(not Far.ns.Net.gate.club({ body = "Gallywix A~x y~1" }) and not Far.ns.Net.gate.club({ body = "Other~abc~1" }), "malformed club records are refused")
+end
+
+print("11. which invite link is shared")
+do
+  local Ld = T.newClient("Linker", 10 * GOLD)
+  Ld.house().open = false
+  Ld.ns.db.autoInvite = false
+  local now = Ld.env.time()
+  local us = function(sec) return (now + sec) * 1e6 end
+  T.clubs = { { id = 31, name = "Gallywix Net 9", members = { Ld }, leader = Ld, tickets = {
+    { ticketId = "Short50", allowedRedeemCount = 50, currentRedeemCount = 0, expirationTime = us(29 * 60) },
+    { ticketId = "UsedUp", allowedRedeemCount = 5, currentRedeemCount = 5, expirationTime = 0 },
+    { ticketId = "Gone", allowedRedeemCount = 0, currentRedeemCount = 0, expirationTime = us(-60) },
+    { ticketId = "ApXKLXGhjDb", allowedRedeemCount = 0, currentRedeemCount = 0, expirationTime = 0 },
+  } } }
+  Ld.fire("PLAYER_LOGIN")
+  run(30, true)
+  check(C(Ld).tickets["Gallywix Net 9"] == "ApXKLXGhjDb", "the never-expiring, unlimited link wins over a 29-minute, 50-use one")
+  local pick = C(Ld).PickTicket({ T.clubs[1].tickets[1], T.clubs[1].tickets[2], T.clubs[1].tickets[3] })
+  check(pick and pick.code == "Short50", "expired and used-up links are skipped")
+  Ld.out = {}
+  Ld.env.SlashCmdList.GALLYWIXKETTLES("invite")
+  local st = false
+  for _, l in ipairs(Ld.out) do if l:find("sharing join code", 1, true) and l:find("4 links", 1, true) then st = true end end
+  check(st, "/gallywix invite shows what the addon sees")
+  C(Ld).tickets["Gallywix Net 9"] = nil
+  Ld.env.SlashCmdList.GALLYWIXKETTLES("invite https://www.worldofwarcraft.com/invite/ApXKLXGhjDb?region=US&faction=Alliance")
+  check(C(Ld).tickets["Gallywix Net 9"] == "ApXKLXGhjDb", "a pasted invite web link gives the code, not the faction")
 end
 
 print("COMMUNITY TESTS PASSED")

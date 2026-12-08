@@ -121,7 +121,8 @@ function T.newClient(name, money)
       return { name = m.short, isSelf = m == c, presence = m.offline and 3 or 1, role = clubOf(id).leader == m and 1 or 4 }
     end,
     RequestTickets = function(id) T.later(c, "CLUB_TICKETS_RECEIVED", id) end,
-    GetTickets = function(id) local k = clubOf(id) return k.ticket and { { ticketId = k.ticket } } or {} end,
+    -- k.tickets: full ticket infos (uses, expiry); k.ticket: one never-expiring, unlimited code
+    GetTickets = function(id) local k = clubOf(id) if k.tickets then return k.tickets end return k.ticket and { { ticketId = k.ticket, allowedRedeemCount = 0, currentRedeemCount = 0, expirationTime = 0 } } or {} end,
     RedeemTicket = function(code)
       for _, k in ipairs(T.clubs or {}) do if k.ticket == code then k.members[#k.members + 1] = c end end
       T.later(c, "CLUB_ADDED")
