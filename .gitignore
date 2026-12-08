@@ -2,6 +2,32 @@ node_modules/
 dist/
 *.zip
 tools/upload_site.config.json
-# Skill junctions from the owner's PC (see .claude/AGENTS.md)
-.claude/skills/
+# .claude/skills: the owner's PC links shared skills in as junctions (ignored).
+# Only the vetted, vendored skills listed in .claude/skills/VENDORED.md are committed.
+# Adding one: vet it first (see .claude/AGENTS.md), then add a ! line here.
+.claude/skills/*
+!.claude/skills/VENDORED.md
+!.claude/skills/ai-code-review/
+!.claude/skills/audit-context-building/
+!.claude/skills/constraint-driven-development/
+!.claude/skills/defense-in-depth/
+!.claude/skills/differential-review/
+!.claude/skills/doubt-driven-development/
+!.claude/skills/fp-check/
+!.claude/skills/insecure-defaults/
+!.claude/skills/least-privilege-and-mediation/
+!.claude/skills/pipeline-security/
+!.claude/skills/property-based-testing/
+!.claude/skills/secrets-detection-patterns/
+!.claude/skills/secrets-management/
+!.claude/skills/secure-by-design/
+!.claude/skills/security-and-hardening/
+!.claude/skills/security-review/
+!.claude/skills/semgrep-rule-creator/
+!.claude/skills/sharp-edges/
+!.claude/skills/simplicity-and-isolation/
+!.claude/skills/skill-scanner/
+!.claude/skills/threat-modeling/
+!.claude/skills/variant-analysis/
+!.claude/skills/vulnerability-triage-brocards/
 .claude/settings.local.json
