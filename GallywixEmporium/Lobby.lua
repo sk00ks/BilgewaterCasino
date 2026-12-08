@@ -960,7 +960,10 @@ function L:RefreshTable()
   self.atPanel:SetShown(s ~= nil)
   if not s then
     local list = {}
-    for name, h in pairs(ns.hostsFound or {}) do list[#list + 1] = { name = name, h = h } end
+    -- houses on another faction or realm can't be traded with: not listed
+    for name, h in pairs(ns.hostsFound or {}) do
+      if ns.SameWorld(h.world) then list[#list + 1] = { name = name, h = h } end
+    end
     table.sort(list, function(a, b) return (a.h.risk or 0) > (b.h.risk or 0) end)
     for i = 1, HOST_ROWS do
       local r, e = self.hostRows[i], list[i]
@@ -2366,7 +2369,9 @@ function L:RefreshNet()
       r.btn:SetText(e.mine and "LINK" or "JOIN")
     end
   end
-  self.clubSub:SetText(#dir > 0 and ("|cff5f5a4e%d known|r"):format(#dir) or "")
+  local other = Cm.otherWorld or 0
+  self.clubSub:SetText(((#dir > 0 and ("|cff5f5a4e%d known|r"):format(#dir) or "")) ..
+    (other > 0 and ("  |cff5f5a4e(%d on another faction or realm hidden)|r"):format(other) or ""))
   self.clubPrev:SetShown(cpages > 1)
   self.clubNext:SetShown(cpages > 1)
   self.clubEmpty:SetText(#dir == 0 and "|cffaaaaaaNo Gallywix community heard of yet. Make one named \"Gallywix Net 1\" in the Communities " ..

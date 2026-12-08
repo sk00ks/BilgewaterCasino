@@ -89,6 +89,8 @@ function T.newClient(name, money)
   end
   env.GetNormalizedRealmName = function() return "Realm" end
   env.GetRealmName = function() return "Realm" end
+  -- c.faction: "Alliance" (default) or "Horde"; c.realm overrides the realm (Forever gives "")
+  env.UnitFactionGroup = function() return c.faction or "Alliance" end
   env.Ambiguate = function(n) return (n:match("^[^-]+")) end
   env.UnitName = function(u) if u == "player" then return name end end
   env.GetUnitName = function(u)

@@ -241,6 +241,32 @@ local function myRealm()
 end
 ns.MyRealm = myRealm
 
+-- Which "world" this character plays in: faction and realm, as "A/Realm" or "H/Realm".
+-- Trades, mail and communities don't cross factions or realms, and saved net data is
+-- shared by every character on the account, so lists use this to hide what this
+-- character can't join. Forever gives no realm name; the realmName setting may.
+local FACTION = { Alliance = "A", Horde = "H" }
+function ns.MyWorld()
+  local f = UnitFactionGroup and FACTION[UnitFactionGroup("player") or ""] or "?"
+  local realm = myRealm() or ""
+  if realm == "" and GetCVar then
+    local ok, v = pcall(GetCVar, "realmName")
+    if ok and type(v) == "string" then realm = v end
+  end
+  return f .. "/" .. realm:gsub("[%s~/,:|]", "")
+end
+
+-- Can this character deal with someone in world w? Unknown parts (old records) count as yes.
+function ns.SameWorld(w)
+  if type(w) ~= "string" then return true end
+  local f, realm = w:match("^([AH?]?)/(.*)$")
+  if not f then return true end
+  local mf, mr = ns.MyWorld():match("^([AH?]?)/(.*)$")
+  if f ~= "" and f ~= "?" and mf ~= "?" and f ~= mf then return false end
+  if realm ~= "" and mr ~= "" and realm ~= mr then return false end
+  return true
+end
+
 function ns.CleanName(raw)
   if type(raw) ~= "string" then return nil end
   local s = raw:match("|Hplayer:([^|:]+)") or raw -- a pasted player link: its target

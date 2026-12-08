@@ -3,7 +3,9 @@
 -- without communities, linked alts, and the owner's archive.
 --
 -- Record kinds (all signed by their origin, spread by Net.lua):
---   here    level~class~house~communities         presence, renewed every 10 minutes
+--   here    level~class~house~communities~world   presence, renewed every 10 minutes (world:
+--                                                 "A/Realm" or "H/Realm", ns.MyWorld; older builds
+--                                                 send four fields and ignore a fifth)
 --   chat    text                                  one line of net chat (slow mode)
 --   club    name~ticket~members[,name~ticket~members...]
 --                                                 the join codes of the Gallywix communities
@@ -61,6 +63,7 @@ local function db()
   d.chat = d.chat or {}
   d.chatSeq = d.chatSeq or {}
   d.muted = d.muted or {}
+  d.clubWorld = d.clubWorld or {} -- community name -> the world it's in (see ns.MyWorld)
   return d
 end
 
@@ -89,7 +92,7 @@ function C.AnnounceHere()
   local H = ns.db.house
   local open = H and H.open and ns.db.allowHosting and 1 or 0
   local _, class = UnitClass and UnitClass("player")
-  local body = table.concat({ UnitLevel and UnitLevel("player") or 0, class or "", open, table.concat(C.MyClubEntries(), ",") }, "~")
+  local body = table.concat({ UnitLevel and UnitLevel("player") or 0, class or "", open, table.concat(C.MyClubEntries(), ","), ns.MyWorld() }, "~")
   return N.Publish("here", body, C.HERE_TTL)
 end
 
@@ -98,7 +101,7 @@ N.kinds.here = function(r)
   if r.body == "off" then
     C.online[r.origin] = nil
   else
-    local level, class, house, clubs = strsplit("~", r.body)
+    local level, class, house, clubs, world = strsplit("~", r.body)
     local set, info = {}, {}
     for item in (clubs or ""):gmatch("[^,]+") do
       local name, count, inv = item:match("^([^:]+):?(%d*):?(%d*)$")
@@ -108,7 +111,7 @@ N.kinds.here = function(r)
       end
     end
     C.online[r.origin] = { level = tonumber(level) or 0, class = class or "", house = house == "1", clubs = set,
-      clubInfo = info, seq = r.seq, exp = r.exp }
+      clubInfo = info, seq = r.seq, exp = r.exp, world = world ~= "" and world or nil }
   end
   ns.Fire("NET_PEOPLE")
 end
@@ -287,7 +290,12 @@ function C.Scan()
     end
   end
   C.mine = mine
-  for _, c in ipairs(mine) do C.NoteNew(cleanClub(c.name), C.tickets[c.name], true) end
+  local w = db().clubWorld
+  for _, c in ipairs(mine) do
+    -- we're in it, so it's in our world: the surest tag there is
+    w[cleanClub(c.name)] = ns.MyWorld()
+    C.NoteNew(cleanClub(c.name), C.tickets[c.name], true)
+  end
   C.CheckFull()
   ns.Fire("NET_PEOPLE")
   return mine
@@ -459,6 +467,7 @@ function C.NoteNew(name, code, mine)
   local d = db()
   d.clubsSeen = d.clubsSeen or {}
   if d.clubsSeen[name] then return end
+  if not mine and not C.Joinable(name) then return end
   d.clubsSeen[name] = time()
   if not C.ready then return end
   local link = code and ("|cffffd100|HclubTicket:%s|h[Join: %s]|h|r"):format(code, name)
@@ -481,6 +490,12 @@ N.kinds.club = function(r)
     if not was or was.by == r.origin or (was.seq or 0) <= r.seq then
       C.clubs[e.name] = { ticket = e.code, count = e.count, by = r.origin, exp = r.exp, seq = r.seq }
     end
+    -- which world it's in: the inviter's own word, else where we heard it live
+    -- (saved records replayed at login could come from another character's world)
+    local o = C.online[r.origin]
+    local w = db().clubWorld
+    if o and o.exp > time() and o.world then w[e.name] = o.world
+    elseif not w[e.name] and not C.restoring then w[e.name] = ns.MyWorld() end
     C.NoteNew(e.name, e.code, false)
   end
   -- a community this inviter no longer lists (they left it, or its code went) is dropped from their record
@@ -495,9 +510,16 @@ N.gate.club = function(r) return clubEntries(r.body) ~= nil end
 -- Club records last two days and are kept in saved data: put them back on the list at login.
 function C.RestoreClubs()
   local t = time()
+  C.restoring = true
   for _, r in pairs((N.DB().records) or {}) do
-    if r.kind == "club" and r.exp > t then N.kinds.club(r) end
+    if r.kind == "club" and r.exp > t then pcall(N.kinds.club, r) end
   end
+  C.restoring = false
+end
+
+-- Can this character join the community? No if we know it's on another faction or realm.
+function C.Joinable(name)
+  return ns.SameWorld(db().clubWorld[name])
 end
 
 -- A community's join code: heard over the net, or our own.
@@ -560,7 +582,7 @@ function C.Suggestion()
   local t = time()
   local known = {}
   for name, c in pairs(C.clubs) do
-    if c.exp > t and not mine[name] and c.count < C.CLUB_CAP then known[#known + 1] = { name = name, c = c } end
+    if c.exp > t and not mine[name] and c.count < C.CLUB_CAP and C.Joinable(name) then known[#known + 1] = { name = name, c = c } end
   end
   if #known == 0 then return nil end
   table.sort(known, function(a, b) return a.c.count < b.c.count end)
@@ -609,15 +631,19 @@ function C.Directory()
     if c.canInvite then e.inviters = e.inviters + 1 end
     if #C.mine > 1 then e.bridges = e.bridges + 1 end
   end
+  C.otherWorld = 0
+  local hidden = {}
   for name, c in pairs(C.clubs) do
-    if c.exp > t then
+    if c.exp > t and not C.Joinable(name) then
+      if not hidden[name] then hidden[name] = true C.otherWorld = C.otherWorld + 1 end
+    elseif c.exp > t then
       local e = entry(name)
       e.ticket = c.ticket
       if e.countAt < 0 then e.count, e.countAt = c.count or 0, 0 end
     end
   end
   for _, p in pairs(C.online) do
-    if p.exp > t then
+    if p.exp > t and ns.SameWorld(p.world) then
       local n = 0
       for _ in pairs(p.clubs) do n = n + 1 end
       for name in pairs(p.clubs) do

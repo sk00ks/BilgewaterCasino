@@ -423,7 +423,8 @@ function N.AnnounceHouse()
     local free = math.max(0, (H.seats or 4) - ns.HouseSeated(H))
     local who = { seated = false }
     -- base (builds before 0.18.5 read only that), then the seat risk every game sizes its max bet from
-    local body = table.concat({ free, ns.HouseMaxBet(H, who), table.concat(ns.GAME_ORDER, ","), H.maxBetCap or 0, ns.HouseSeatRisk(H, who) }, "~")
+    local body = table.concat({ free, ns.HouseMaxBet(H, who), table.concat(ns.GAME_ORDER, ","), H.maxBetCap or 0, ns.HouseSeatRisk(H, who),
+      ns.MyWorld() }, "~") -- the world last: builds before 0.18.9 ignore it
     announcedOpen = true
     return N.Publish("host", body, N.HOST_TTL)
   elseif announcedOpen then
@@ -439,10 +440,10 @@ N.kinds.host = function(r)
     local h = ns.hostsFound[r.origin]
     if h and h.net then ns.hostsFound[r.origin] = nil end
   else
-    local free, maxBet, games, cap, risk = strsplit("~", r.body)
+    local free, maxBet, games, cap, risk, world = strsplit("~", r.body)
     maxBet = tonumber(maxBet) or 0
     ns.hostsFound[r.origin] = { free = tonumber(free) or 0, maxBet = maxBet, risk = tonumber(risk) or ns.RiskFromBase(maxBet), games = games or "",
-      cap = tonumber(cap) or 0, seen = GetTime(), net = true, exp = r.exp }
+      cap = tonumber(cap) or 0, seen = GetTime(), net = true, exp = r.exp, world = world }
   end
   ns.Fire("HOSTS_CHANGED")
 end

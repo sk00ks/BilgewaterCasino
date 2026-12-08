@@ -445,4 +445,56 @@ do
   check(C(Ld).tickets["Gallywix Net 9"] == "ApXKLXGhjDb", "a pasted invite web link gives the code, not the faction")
 end
 
+print("12. only communities and houses this character can join")
+do
+  T.clubs = {}
+  local Al, Ho = T.newClient("Alli", GOLD), T.newClient("Hordy", GOLD)
+  Al.house().open, Ho.house().open = false, false
+  Al.ns.Net.AddPeer(Ho.name, "test") Ho.ns.Net.AddPeer(Al.name, "test")
+  for _, c in ipairs({ Al, Ho }) do c.fire("PLAYER_LOGIN") end
+  run(5, true)
+  local SW = Al.ns.SameWorld
+  check(Al.ns.MyWorld() == "A/Realm", "a character's world is faction/realm (" .. Al.ns.MyWorld() .. ")")
+  check(SW("A/Realm") and SW(nil) and SW("A/") and SW("?/Realm"), "same faction, or unknown parts, count as joinable")
+  check(not SW("H/Realm") and not SW("A/Other"), "another faction or realm does not")
+  -- an Alliance community heard live, then the same account logs a Horde character in
+  T.clubs = { { id = 31, name = "Gallywix Net 2", members = { Al }, leader = Al, ticket = "AllyOnly1" } }
+  C(Al).Scan()
+  run(5, true)
+  local list = {}
+  for _, e in ipairs(C(Al).Directory()) do list[e.name] = e end
+  check(list["Gallywix Net 2"] and C(Al).Joinable("Gallywix Net 2"), "the Alliance member sees it")
+  Al.faction = "Horde"
+  T.clubs = {}
+  C(Al).Scan()
+  hidden = true
+  for _, e in ipairs(C(Al).Directory()) do if e.name == "Gallywix Net 2" then hidden = false end end
+  check(hidden and C(Al).otherWorld == 1, "on a Horde character of the same account it's hidden, and counted as hidden")
+  check(C(Al).Suggestion() == nil, "and never suggested")
+  Al.faction = nil
+  -- a club record from someone whose presence says Horde: tagged Horde
+  Ho.faction = "Horde"
+  C(Ho).AnnounceHere()
+  run(5, true)
+  check(C(Al).online[Ho.name] and C(Al).online[Ho.name].world == "H/Realm", "presence carries the world")
+  -- houses: a Horde house is not listed for an Alliance player
+  Al.ns.hostsFound = { [Ho.name] = { free = 1, maxBet = 100, risk = 100, games = "", cap = 0, seen = 0, net = true, exp = os.time() + 600, world = "H/Realm" },
+    ["Old Host-Realm"] = { free = 1, maxBet = 100, risk = 100, games = "", cap = 0, seen = 0, net = true, exp = os.time() + 600 } }
+  local L = Al.ns.Lobby
+  L:Show("table", true)
+  L:RefreshTable()
+  local shownHorde, shownOld = false, false
+  for _, r in ipairs(L.hostRows) do
+    if r:IsShown() and r.host == Ho.name then shownHorde = true end
+    if r:IsShown() and r.host == "Old Host-Realm" then shownOld = true end
+  end
+  check(not shownHorde and shownOld, "the houses list hides a house on another faction, keeps one with no world (older build)")
+  Ho.house().open = true
+  Ho.ns.db.allowHosting = true
+  Ho.ns.Net.AnnounceHouse()
+  run(5, true)
+  local h = Al.ns.hostsFound[Ho.name]
+  check(h and h.world == "H/Realm", "a house record carries its world")
+end
+
 print("COMMUNITY TESTS PASSED")
