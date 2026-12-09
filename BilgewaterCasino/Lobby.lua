@@ -320,7 +320,7 @@ function L:Build()
   end
 
   -- pages
-  for _, name in ipairs({ "games", "table", "house", "history", "stats", "hstats", "net", "debts", "settings", "trust" }) do
+  for _, name in ipairs({ "games", "table", "house", "history", "stats", "hstats", "board", "net", "debts", "settings", "trust" }) do
     local page = CreateFrame("Frame", nil, f)
     page:SetPoint("TOPLEFT", SIDE + 2, -(TOP + 8))
     page:SetSize(PW, PH)
@@ -340,6 +340,7 @@ function L:Build()
   self:BuildHistory(self.pages.history)
   self:BuildStats(self.pages.stats)
   self:BuildHouseStats(self.pages.hstats)
+  self:BuildBoard(self.pages.board)
   self:BuildNet(self.pages.net)
   self:BuildDebts(self.pages.debts)
   self:BuildSettings(self.pages.settings)
@@ -363,7 +364,7 @@ end
 function L:PaintNav()
   for _, b in ipairs(self.nav) do
     local n = b.def
-    local on = (n.cat and self.current == "games" and self.cat == n.cat) or (n.page and (self.current == n.page or (n.page == "stats" and self.current == "hstats")))
+    local on = (n.cat and self.current == "games" and self.cat == n.cat) or (n.page and (self.current == n.page or (n.page == "stats" and (self.current == "hstats" or self.current == "board"))))
     on = on and true or false
     b.sel:SetShown(on)
     b.bar:SetShown(on)
@@ -399,6 +400,7 @@ function L:Refresh()
   elseif p == "history" then self:RefreshHistory()
   elseif p == "stats" then self:RefreshStats()
   elseif p == "hstats" then self:RefreshHouseStats()
+  elseif p == "board" then self:RefreshBoard()
   elseif p == "net" then self:RefreshNet()
   elseif p == "debts" then self:RefreshDebts()
   elseif p == "settings" then self:RefreshSettings()
@@ -1641,17 +1643,10 @@ function L:BuildStats(p)
   h:SetText("|cfff2c14eYour stats|r")
   local sub = text(p, FRIZ, 11, "")
   sub:SetPoint("BOTTOMLEFT", h, "BOTTOMRIGHT", 12, 2)
-  sub:SetText("|cff9a927eEvery spin you settle, counted on your PC|r")
-  local function sideButton(key, label, x)
-    local b = skinButton(p, label, 96, 22, function() L.statSide = key L.statPage = 1 FX.Sound("click") L:RefreshStats() end)
-    b:SetPoint("TOPRIGHT", x, -14)
-    return b
-  end
-  self.statPractice = sideButton("practice", "PRACTICE", -118)
-  self.statReal = sideButton("real", "REAL GOLD", -220)
-  -- your house's totals: the same page, its own tab (BuildHouseStats)
-  self.statHouse = skinButton(p, "MY HOUSE", 96, 22, function() FX.Sound("click") L:Show("hstats", true) end)
-  self.statHouse:SetPoint("TOPRIGHT", -16, -14)
+  sub:SetText("|cff9a927eOn your PC|r")
+  -- real gold, practice, your house's totals (BuildHouseStats), the leaderboard (BuildBoard)
+  local tabs = L.StatTabs(p, "stats")
+  self.statPractice, self.statReal, self.statHouse = tabs.practice, tabs.real, tabs.house
   -- the five headline tiles
   self.statTiles = {}
   local tileW = floor((PW - 32 - 4 * 8) / 5)
@@ -1682,8 +1677,8 @@ function L:BuildStats(p)
     self.statHeads[c] = hd
   end
   -- the equity curve: your running net over the spins kept on this PC (CURVE)
-  self.statCurveBtn = skinButton(p, "CURVE", 70, 22, function() L.statCurve = not L.statCurve FX.Sound("click") L:RefreshStats() end)
-  self.statCurveBtn:SetPoint("TOPRIGHT", -322, -14)
+  self.statCurveBtn = skinButton(p, "CURVE", 60, 22, function() L.statCurve = not L.statCurve FX.Sound("click") L:RefreshStats() end)
+  self.statCurveBtn:SetPoint("TOPRIGHT", -352, -14)
   tooltip(self.statCurveBtn, "Equity curve", "Your running net, spin by spin, over the last spins kept on this PC (up to " .. ns.SPIN_RECORDS .. "). Green above even, red below.")
   self.curve = L.BuildCurve(p, PW - 32, STAT_ROWS * 22 - 4)
   self.curve:SetPoint("TOPLEFT", 16, -150)
@@ -1894,6 +1889,145 @@ function L:RefreshStats()
   self.statOlder:SetEnabled(self.statPage < pages)
 end
 
+
+---------------------------------------------------------------------------
+-- Leaderboard: opt-in lines other players and houses signed (Leaderboard.lua)
+---------------------------------------------------------------------------
+
+local LB_ROWS = 12
+local LB_COLS = {
+  player = { { "#", 0 }, { "PLAYER", 30 }, { "NET", 200 }, { "BIGGEST WIN", 310 }, { "ON", 420 }, { "SPINS", 560 } },
+  house = { { "#", 0 }, { "HOUSE", 30 }, { "VOLUME", 200 }, { "PAID OUT", 330 }, { "SPINS HOSTED", 460 } },
+}
+local LB_VIEWS = { net = "player", best = "player", volume = "house", paid = "house" }
+
+-- The three tabs of the stats pages, plus the leaderboard: one row on each page.
+function L.StatTabs(p, here)
+  local function tab(label, x, lit, fn)
+    local b = skinButton(p, label, 80, 22, fn)
+    b:SetPoint("TOPRIGHT", x, -14)
+    if lit then b:SetLit(true) end
+    return b
+  end
+  local t = {}
+  t.real = tab("REAL GOLD", -268, false, function() L.statSide = "real" L.statPage = 1 FX.Sound("click") L:Show("stats", true) end)
+  t.practice = tab("PRACTICE", -184, false, function() L.statSide = "practice" L.statPage = 1 FX.Sound("click") L:Show("stats", true) end)
+  t.house = tab("MY HOUSE", -100, here == "hstats", function() FX.Sound("click") L:Show("hstats", true) end)
+  t.board = tab("LEADERS", -16, here == "board", function() FX.Sound("click") L:Show("board", true) end)
+  return t
+end
+
+function L:BuildBoard(p)
+  local h = text(p, MORPH, 20, "")
+  h:SetPoint("TOPLEFT", 16, -12)
+  h:SetText("|cfff2c14eLeaderboard|r")
+  local sub = text(p, FRIZ, 11, "")
+  sub:SetPoint("BOTTOMLEFT", h, "BOTTOMRIGHT", 12, 2)
+  sub:SetText("|cff9a927eOpt-in, signed|r")
+  L.StatTabs(p, "board")
+  local LB = ns.Leaderboard
+  local function opt(label, key, y, tip)
+    local c = check(p, label, function() return LB.Settings()[key] end, function(v) LB.Set(key, v) end, tip)
+    c:SetPoint("TOPLEFT", 16, y)
+    return c
+  end
+  self.lbShare = opt("Share my stats (real gold: spins, net, biggest win)", "player", -46,
+    "Puts a line for this character on everyone's leaderboard. Off by default; turning it off takes your line down.")
+  self.lbHide = opt("Hide my net (show spins and biggest win only)", "hideNet", -70,
+    "Your line shows your spins and biggest win, but not how much you're up or down.")
+  self.lbHouse = opt("Share my house (volume and paid out)", "house", -94,
+    "Puts your house on the house board: gold wagered at your house and what it paid out.")
+  local function view(key, label, x)
+    local b = skinButton(p, label, 96, 20, function() L.lbView = key L:RefreshBoard() FX.Sound("click") end)
+    b:SetPoint("TOPLEFT", x, -124)
+    return b
+  end
+  self.lbViews = { net = view("net", "TOP NET", 16), best = view("best", "BIGGEST WINS", 118),
+    volume = view("volume", "HOUSE VOLUME", 260), paid = view("paid", "PAID OUT", 362) }
+  self.lbHeads = {}
+  for c = 1, 6 do
+    local hd = text(p, BOLD, 9, "")
+    self.lbHeads[c] = hd
+  end
+  self.lbRows = {}
+  for i = 1, LB_ROWS do
+    local r = CreateFrame("Frame", nil, p)
+    r:SetSize(PW - 32, 20)
+    r:SetPoint("TOPLEFT", 16, -170 - (i - 1) * 22)
+    r.bg = box(r, "BACKGROUND", "ui_round", 6)
+    r.bg:SetColor(1, 1, 1, i % 2 == 0 and 0.03 or 0.05)
+    r.cells = {}
+    for c = 1, 6 do
+      local t = text(r, FRIZ, 10, "")
+      t:SetJustifyH("LEFT")
+      if t.SetWordWrap then t:SetWordWrap(false) end
+      r.cells[c] = t
+    end
+    self.lbRows[i] = r
+  end
+  self.lbEmpty = text(p, FRIZ, 11, "")
+  self.lbEmpty:SetPoint("TOPLEFT", 24, -178)
+  self.lbNote = text(p, FRIZ, 9, "")
+  self.lbNote:SetPoint("BOTTOMLEFT", 16, 14)
+  self.lbNote:SetWidth(PW - 32)
+  self.lbNote:SetJustifyH("LEFT")
+  self.lbNote:SetText("|cff7d7666Each line is signed by its character over Bilgewater Net, so nobody can post or change one for someone else."
+    .. " The numbers are that character's own count, not checked by anyone. Lines last six hours and renew while shared.|r")
+  ns.On("LEADERBOARD_CHANGED", function() if L.current == "board" and L.frame:IsShown() then L:RefreshBoard() end end)
+end
+
+function L:RefreshBoard()
+  if not self.lbRows then return end
+  local LB = ns.Leaderboard
+  local s = LB.Settings()
+  self.lbShare:SetChecked(s.player)
+  self.lbHide:SetChecked(s.hideNet)
+  self.lbHide:SetEnabled(s.player)
+  self.lbHouse:SetChecked(s.house)
+  local v = self.lbView or "net"
+  self.lbView = v
+  for k, b in pairs(self.lbViews) do b:SetLit(k == v) end
+  local which = LB_VIEWS[v]
+  local cols = LB_COLS[which]
+  for c, hd in ipairs(self.lbHeads) do
+    local col = cols[c]
+    hd:SetShown(col ~= nil)
+    if col then
+      hd:ClearAllPoints()
+      hd:SetPoint("TOPLEFT", 20 + col[2], -156)
+      hd:SetText("|cff7d7666" .. col[1] .. "|r")
+    end
+  end
+  local list = LB.Rows(v)
+  local me = ns.Me()
+  for i, r in ipairs(self.lbRows) do
+    local e = list[i]
+    r:SetShown(e ~= nil)
+    if e then
+      local name = (e.origin == me and "|cff7ed957" or "|cffffffff") .. ns.ShortName(e.origin) .. "|r"
+      local vals
+      if which == "player" then
+        local meta = e.bestGame and ns.GAMES[e.bestGame]
+        vals = { tostring(i), name, e.hideNet and "|cff888888hidden|r" or signed(e.net), money(e.best), meta and meta.name or "-", tostring(e.spins) }
+      else
+        vals = { tostring(i), name, money(e.wager), money(e.paid), tostring(e.hSpins) }
+      end
+      for c, cell in ipairs(r.cells) do
+        local col = cols[c]
+        cell:SetShown(col ~= nil)
+        if col then
+          cell:ClearAllPoints()
+          cell:SetPoint("LEFT", 4 + col[2], 0)
+          cell:SetWidth(((cols[c + 1] and cols[c + 1][2]) or (PW - 32)) - col[2] - 8)
+          cell:SetText(vals[c] or "")
+        end
+      end
+    end
+  end
+  self.lbEmpty:SetShown(#list == 0)
+  self.lbEmpty:SetText(which == "player" and "|cffaaaaaaNo players shared yet. Tick the first box to put yourself up.|r"
+    or "|cffaaaaaaNo houses shared yet. Tick the last box to put your house up.|r")
+end
 StaticPopupDialogs["BILGEWATER_RESET_STATS"] = {
   text = "Reset your stats to zero?\n\nReal gold and practice totals both start again. Your spin records and the spin checker are kept.",
   button1 = "Reset",
@@ -1919,18 +2053,10 @@ function L:BuildHouseStats(p)
   h:SetText("|cfff2c14eHouse stats|r")
   local sub = text(p, FRIZ, 11, "")
   sub:SetPoint("BOTTOMLEFT", h, "BOTTOMRIGHT", 12, 2)
-  sub:SetText("|cff9a927eYour house's books, from its signed ledger|r")
+  sub:SetText("|cff9a927eFrom its signed ledger|r")
   -- the same three tabs as Your stats: one place for every total, player and house
-  local function sideButton(key, label, x)
-    local b = skinButton(p, label, 96, 22, function() L.statSide = key L.statPage = 1 FX.Sound("click") L:Show("stats", true) end)
-    b:SetPoint("TOPRIGHT", x, -14)
-    return b
-  end
-  self.hsReal = sideButton("real", "REAL GOLD", -220)
-  self.hsPractice = sideButton("practice", "PRACTICE", -118)
-  self.hsHouse = skinButton(p, "MY HOUSE", 96, 22, function() end)
-  self.hsHouse:SetPoint("TOPRIGHT", -16, -14)
-  self.hsHouse:SetLit(true)
+  local tabs = L.StatTabs(p, "hstats")
+  self.hsReal, self.hsPractice, self.hsHouse = tabs.real, tabs.practice, tabs.house
   local function viewButton(key, label, x)
     local b = skinButton(p, label, 84, 18, function() L.hsView = key L.hsPage = 1 FX.Sound("click") L:RefreshHouseStats() end)
     b:SetPoint("TOPRIGHT", x, -150)
