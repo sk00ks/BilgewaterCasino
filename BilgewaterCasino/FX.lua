@@ -242,6 +242,27 @@ function FX.Shockwave(x, y, size, r, g, b)
     r = r or 1, g = g or 0.8, b = b or 0.3 })
 end
 
+-- A burst in a game's own colours (SKINS[game].burst): fire and coins have their own
+-- particles, the rest are coloured sparkles. Cosmetic only. power: 1 for a bonus
+-- trigger, more for a bigger win.
+local BURST = {
+  frost = { 0.6, 0.85, 1 }, moon = { 0.8, 0.85, 1 }, arcane = { 1, 0.45, 0.9 }, water = { 0.3, 0.7, 1 },
+  shadow = { 0.6, 0.4, 1 }, plague = { 0.5, 1, 0.4 }, gold = { 1, 0.8, 0.3 }, blood = { 1, 0.25, 0.2 },
+  storm = { 0.5, 0.7, 1 }, fel = { 0.4, 1, 0.3 },
+}
+FX.BURST = BURST
+function FX.ThemeBurst(kind, x, y, power)
+  power = power or 1
+  if kind == "fire" then
+    FX.FireBurst(x, y, math.floor(14 * power), 0.9 + 0.2 * power)
+  elseif kind == "coins" then
+    FX.CoinBurst(x, y, math.floor(12 * power), 0.8 + 0.2 * power)
+  end
+  local c = BURST[kind] or (kind == "fire" and { 1, 0.55, 0.15 }) or { 1, 0.85, 0.35 }
+  FX.Sparkles(x, y, math.floor(12 * power), 120 + 40 * power, c[1], c[2], c[3])
+  FX.Shockwave(x, y, 140 + 60 * power, c[1], c[2], c[3])
+end
+
 -- Shake a frame that is anchored with a single SetPoint.
 function FX.Shake(frame, mag, dur)
   local point, rel, relPoint, x0, y0 = frame:GetPoint(1)

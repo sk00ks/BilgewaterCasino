@@ -16,8 +16,9 @@ local M = {}
 ns.Models = M
 
 -- Character animations (AnimationData IDs, the same in every client since 1.x)
-local A = { STAND = 0, EXCLAIM = 64, BOW = 66, WAVE = 67, CHEER = 68, DANCE = 69, LAUGH = 70,
-  ROAR = 74, APPLAUD = 80, FLEX = 82, POINT = 84, SPELL = 54, BATTLEROAR = 55 }
+local A = { STAND = 0, NPC_WELCOME = 34, NPC_GOODBYE = 35, SPELL = 54, BATTLEROAR = 55, TALK = 60,
+  EXCLAIM = 64, QUESTION = 65, BOW = 66, WAVE = 67, CHEER = 68, DANCE = 69, LAUGH = 70,
+  ROAR = 74, KISS = 76, APPLAUD = 80, SHOUT = 81, FLEX = 82, POINT = 84 }
 M.ANIM = A
 
 -- Spell-effect models (FileDataIDs) by name. Unverified on Forever: see CHECK list.
@@ -26,21 +27,78 @@ local FXM = {
   frostNova = 166210, waterBurst = 166368, frostBurst = 166371, fireBurst = 166119,
   inferno = 166675, breath = 166189, shadowBurst = 166799, shadowFissure = 166791,
   spiritWolves = 165619, roar = 166065, bloodRage = 165665, thunder = 167120, bomb = 165813,
+  -- added 2026-12-09 from the community listfile (all classic-era spells/*.m2 FileDataIDs);
+  -- none seen on Forever yet: /bilgewater models lists the ones this client lacks, and a
+  -- missing one falls back to FX_FALLBACK[name] (an older effect from the list above)
+  fireworks = 166169, fireworksRed = 166167, fireworksBlue = 166165, fireworksGold = 166170,
+  snowfall = 165792, blizzard = 165716, frostNovaBig = 166145, scarabs = 166241, sandVortex = 166759,
+  plagueCloud = 166642, thorns = 167113, earthShock = 165987, dustNova = 165977, cyclone = 165862,
+  waterNova = 167172, wave = 167191, waterCyclone = 165873, rocketBlast = 166739, explosion = 165744,
+  cannonDust = 165777, gunSmoke = 165935, heroism = 166307, bloodyExplosion = 165737,
+  levelUp = 166934, repLevelUp = 166698, holyNova = 166350, felNova = 166077, felHellfire = 166089,
+  felRain = 166095, fireNova = 166147, rainOfFire = 166677, hellfire = 166303, shadowNova = 166803,
+  shadowFlame = 166819, lightningNova = 166493,
 }
 M.EFFECTS = FXM
+-- An effect this client lacks is replaced by its fallback (one of the original 17).
+M.FX_FALLBACK = {
+  fireworks = "arcaneBurst", fireworksRed = "arcaneBurst", fireworksBlue = "arcaneBurst", fireworksGold = "arcaneBurst",
+  snowfall = "frostNova", blizzard = "frostBurst", frostNovaBig = "frostNova", scarabs = "shadowFissure",
+  sandVortex = "shadowFissure", plagueCloud = "shadowFissure", thorns = "bloodRage", earthShock = "thunder",
+  dustNova = "thunder", cyclone = "lightning", waterNova = "waterBurst", wave = "waterBurst",
+  waterCyclone = "waterBurst", rocketBlast = "bomb", explosion = "bomb", cannonDust = "bomb", gunSmoke = "bomb",
+  heroism = "bloodRage", bloodyExplosion = "bloodRage", levelUp = "holySmite", repLevelUp = "holySmite",
+  holyNova = "holySmite", felNova = "fireBurst", felHellfire = "fireBurst", felRain = "inferno",
+  fireNova = "fireBurst", rainOfFire = "breath", hellfire = "inferno", shadowNova = "shadowBurst",
+  shadowFlame = "shadowBurst", lightningNova = "lightning",
+}
 
 -- The banner's effect climbs with the tier, like its colour (uncommon -> legendary).
 M.TIER_FX = {
   ["BIG WIN"] = "holySmite", ["HUGE WIN"] = "lightning", ["MEGA WIN"] = "avengingWrath",
   ["EPIC WIN"] = "shadowFissure", ["LEGENDARY WIN"] = "inferno",
 }
+-- Each machine's own big-win ladder (BIG, HUGE, MEGA, EPIC, LEGENDARY), by theme.
+-- A missing effect falls back (FX_FALLBACK), then to the shared ladder above.
+local LADDERS = {
+  fire = { "fireNova", "breath", "rainOfFire", "hellfire", "inferno" },
+  frost = { "frostNova", "waterBurst", "frostBurst", "blizzard", "frostNovaBig" },
+  water = { "waterBurst", "waterNova", "wave", "waterCyclone", "frostNovaBig" },
+  shadow = { "shadowBurst", "roar", "shadowFlame", "shadowNova", "shadowFissure" },
+  fel = { "felNova", "shadowBurst", "felHellfire", "felRain", "shadowFissure" },
+  nature = { "thorns", "earthShock", "thunder", "dustNova", "cyclone" },
+  storm = { "lightning", "earthShock", "thunder", "lightningNova", "cyclone" },
+  sand = { "earthShock", "dustNova", "scarabs", "sandVortex", "shadowFissure" },
+  party = { "fireworksRed", "fireworksBlue", "fireworksGold", "fireworks", "repLevelUp" },
+  gold = { "holySmite", "levelUp", "holyNova", "avengingWrath", "repLevelUp" },
+  blood = { "bloodRage", "bloodyExplosion", "thunder", "heroism", "dustNova" },
+  boom = { "bomb", "explosion", "rocketBlast", "fireNova", "inferno" },
+}
+M.LADDERS = LADDERS
+local TIER_ORDER = { "BIG WIN", "HUGE WIN", "MEGA WIN", "EPIC WIN", "LEGENDARY WIN" }
+M.TIER_ORDER = TIER_ORDER
+-- the effect for a tier on a machine, and the shared one as its last fallback
+function M.TierFx(game, tier)
+  local base = M.TIER_FX[tier] or "holySmite"
+  local g = M.GAME and M.GAME[game]
+  local l = g and LADDERS[g.ladder or ""]
+  if l then for i, t in ipairs(TIER_ORDER) do if t == tier then return l[i] or base, base end end end
+  return base, base
+end
+
 -- What your character does at each tier (played in turn, looping).
 M.TIER_ANIMS = {
   ["BIG WIN"] = { A.CHEER },
   ["HUGE WIN"] = { A.APPLAUD, A.CHEER },
   ["MEGA WIN"] = { A.FLEX, A.CHEER, A.ROAR },
   ["EPIC WIN"] = { A.DANCE, A.CHEER },
-  ["LEGENDARY WIN"] = { A.DANCE, A.LAUGH, A.CHEER, A.DANCE },
+  ["LEGENDARY WIN"] = { A.DANCE, A.LAUGH, A.CHEER, A.KISS, A.DANCE },
+}
+-- What your character does on a bonus overlay: a trigger (shout, point at it) or a
+-- feature's total (applaud, then a bow).
+M.MOMENT_ANIMS = {
+  trigger = { A.SHOUT, A.POINT, A.CHEER },
+  total = { A.APPLAUD, A.BOW, A.CHEER },
 }
 
 -- Each machine's bonus effect, and the NPC or creature its theme is named for.
@@ -48,37 +106,56 @@ M.TIER_ANIMS = {
 -- kept; a later one is the fallback); scale/z: its camera; anims: what it does.
 -- Display IDs are the Classic creature_template ModelId1 of each NPC (mangoszero
 -- database, World/Setup/FullDB/creature_template.sql); none is checked on Forever yet.
-local TALK, BOSS, BEAST = { A.EXCLAIM, A.CHEER, A.STAND }, { A.SPELL, A.BATTLEROAR, A.STAND }, { A.ROAR, A.STAND }
-local function npc(ids, scale, z, anims) return { ids = ids, scale = scale or 0.95, z = z or -0.05, anims = anims or TALK } end
+-- Each NPC reacts per moment: feature (a bonus trigger), win (the big-win banner) and
+-- total (a feature's end). A style gives the defaults; a game may name its own moves.
+-- A creature model without an animation just stands, so a wrong guess costs nothing.
+-- hello / lose / bye are for the host standing at the machine (M.Host*).
+local TALK = { feature = { A.EXCLAIM, A.POINT, A.TALK }, win = { A.CHEER, A.LAUGH, A.APPLAUD }, total = { A.APPLAUD, A.BOW },
+  hello = { A.NPC_WELCOME, A.TALK }, lose = { A.LAUGH, A.TALK }, bye = { A.WAVE, A.NPC_GOODBYE } }
+local BOSS = { feature = { A.SPELL, A.BATTLEROAR }, win = { A.BATTLEROAR, A.SPELL, A.ROAR }, total = { A.SPELL, A.BATTLEROAR },
+  hello = { A.BATTLEROAR }, lose = { A.LAUGH, A.STAND }, bye = { A.SPELL } }
+local BEAST = { feature = { A.ROAR, A.BATTLEROAR }, win = { A.ROAR, A.STAND }, total = { A.ROAR, A.STAND },
+  hello = { A.ROAR }, lose = { A.ROAR }, bye = { A.ROAR } }
+local MOMENTS = { "feature", "win", "total", "hello", "lose", "bye" }
+M.MOMENTS = MOMENTS
+M.STYLES = { TALK = TALK, BOSS = BOSS, BEAST = BEAST }
+local function npc(ids, scale, z, style, own)
+  style = style or TALK
+  own = own or {}
+  local n = { ids = ids, scale = scale or 0.95, z = z or -0.05 }
+  for _, k in ipairs(MOMENTS) do n[k] = own[k] or style[k] end
+  n.anims = n.win -- the big-win list (older callers)
+  return n
+end
 M.GAME = {
-  kettles = { fx = "bomb", mascot = npc({ 7163 }) },                                   -- Kebok (Booty Bay goblin)
-  wolves = { fx = "spiritWolves", mascot = npc({ 11894, 14575 }, 0.95, -0.05, BOSS) },  -- Drek'Thar; Timber Wolf
-  worgen = { fx = "roar", mascot = npc({ 11179, 801 }, 0.95, -0.05, BEAST) },           -- Wolf Master Nandos (worgen); Bleak Worg
-  faire = { fx = "arcaneBurst", mascot = npc({ 14855 }) },                              -- Silas Darkmoon
-  bass = { fx = "waterBurst", mascot = npc({ 13099 }) },                                -- Nat Pagle
-  heist = { fx = "shadowBurst", mascot = npc({ 6572, 5907 }) },                         -- Lord Jorach Ravenholdt; Ravenholdt Assassin
-  crew = { fx = "shadowFissure", mascot = npc({ 15945, 16174 }, 0.92, -0.04, BOSS) },   -- Kel'Thuzad; Patchwerk
-  anubis = { fx = "shadowFissure", mascot = npc({ 15347 }, 1.25, -0.1, BEAST) },        -- Anubisath Guardian
-  boars = { fx = "bloodRage", mascot = npc({ 4642 }, 0.95, -0.05, BOSS) },              -- Charlga Razorflank (quilboar)
-  murlocs = { fx = "frostNova", mascot = npc({ 5243, 617 }, 0.86, -0.02, BEAST) },      -- Old Murk-Eye; Murloc
-  winds = { fx = "lightning", mascot = npc({ 14992, 1068 }, 1.15, -0.06, BOSS) },       -- Prince Thunderaan; Avalanchion
-  treats = { fx = "arcaneBurst", mascot = npc({ 14700 }, 1.1, -0.06, BEAST) },          -- Wickerman Guardian
-  wanted = { fx = "bomb", mascot = npc({ 2029 }) },                                     -- Edwin VanCleef
-  booty = { fx = "waterBurst", mascot = npc({ 7102, 7164 }) },                          -- Booty Bay Bruiser; Krazek
-  onyxia = { fx = "breath", mascot = npc({ 8570, 8769 }, 0.88, -0.08, BEAST) },         -- Onyxia; Lady Katrana Prestor
-  kodo = { fx = "thunder", mascot = npc({ 4307, 14349 }, 0.95, -0.05, BOSS) },          -- Cairne Bloodhoof; Great Kodo
-  azshara = { fx = "frostBurst", mascot = npc({ 4979, 4982 }, 0.95, -0.05, BOSS) },     -- Lady Sarevess (naga); Lady Vespira
-  vault = { fx = "avengingWrath", mascot = npc({ 3597 }) },                             -- King Magni Bronzebeard
-  roulette = { fx = "holySmite", mascot = npc({ 7052 }) },                              -- Gazlowe
-  keno = { fx = "arcaneBurst", mascot = npc({ 7006 }) },                                -- High Tinker Mekkatorque
-  dice = { fx = "bloodRage", mascot = npc({ 8652 }) },                                  -- Plugger Spazzring
-  blackjack = { fx = "holySmite", mascot = npc({ 7167 }) },                             -- Baron Revilgaz
-  firelands = { fx = "inferno", mascot = npc({ 11121, 12129 }, 1.3, -0.1, BOSS) },      -- Ragnaros; Baron Geddon
-  plinko = { fx = "holySmite", mascot = npc({ 14877 }) },                               -- Rinling
-  lunar = { fx = "arcaneBurst", mascot = npc({ 15625, 15643 }) },                       -- Elder Bronzebeard; Elder Stormbrow
-  smokywood = { fx = "frostNova", mascot = npc({ 13369 }) },                            -- Greatfather Winter
-  arena = { fx = "thunder", mascot = npc({ 14561, 15289 }) },                           -- Short John Mithril; Razzashi Raptor
-  pit = { fx = "bomb", mascot = npc({ 8652, 7163 }) },                                 -- Gadgetzan Deathroll: Plugger Spazzring; Kebok (reused)
+  kettles = { fx = "bomb", ladder = "boom", mascot = npc({ 7163, 7164 }, nil, nil, TALK, { win = { A.LAUGH, A.CHEER, A.EXCLAIM } }) }, -- Kebok; Krazek
+  wolves = { fx = "spiritWolves", ladder = "frost", mascot = npc({ 11894, 14575 }, 0.95, -0.05, BOSS) }, -- Drek'Thar; Timber Wolf
+  worgen = { fx = "roar", ladder = "shadow", mascot = npc({ 11179, 801 }, 0.95, -0.05, BEAST) }, -- Wolf Master Nandos (worgen); Bleak Worg
+  faire = { fx = "fireworks", ladder = "party", mascot = npc({ 14855, 14854 }, nil, nil, TALK, { feature = { A.BOW, A.EXCLAIM, A.POINT } }) }, -- Silas Darkmoon; Gelvas Grimegate
+  bass = { fx = "waterNova", ladder = "water", mascot = npc({ 13099, 1848 }, nil, nil, TALK, { feature = { A.POINT, A.EXCLAIM }, win = { A.CHEER, A.LAUGH } }) }, -- Nat Pagle; Warg Deepwater (fishing trainer)
+  heist = { fx = "shadowBurst", ladder = "shadow", mascot = npc({ 6572, 5907 }, nil, nil, TALK, { feature = { A.POINT, A.TALK }, win = { A.LAUGH, A.CHEER } }) }, -- Lord Jorach Ravenholdt; Ravenholdt Assassin
+  crew = { fx = "plagueCloud", ladder = "shadow", mascot = npc({ 15945, 16174 }, 0.92, -0.04, BOSS) }, -- Kel'Thuzad; Patchwerk
+  anubis = { fx = "scarabs", ladder = "sand", mascot = npc({ 15347, 15351 }, 1.25, -0.1, BEAST) }, -- Anubisath Guardian; Anubisath Defender
+  boars = { fx = "thorns", ladder = "nature", mascot = npc({ 4642, 4647 }, 0.95, -0.05, BOSS) }, -- Charlga Razorflank (quilboar); Razorfen Geomancer
+  murlocs = { fx = "wave", ladder = "water", mascot = npc({ 5243, 617 }, 0.86, -0.02, BEAST) }, -- Old Murk-Eye; Murloc
+  winds = { fx = "lightning", ladder = "storm", mascot = npc({ 14992, 1068 }, 1.15, -0.06, BOSS) }, -- Prince Thunderaan; Avalanchion
+  treats = { fx = "felNova", ladder = "fel", mascot = npc({ 14700, 379 }, 1.1, -0.06, BEAST) }, -- Wickerman Guardian; Harvest Reaper
+  wanted = { fx = "gunSmoke", ladder = "boom", mascot = npc({ 2029, 2316 }, nil, nil, TALK, { feature = { A.POINT, A.EXCLAIM }, win = { A.LAUGH, A.FLEX } }) }, -- Edwin VanCleef; Defias Overseer
+  booty = { fx = "cannonDust", ladder = "boom", mascot = npc({ 7102, 7164 }, nil, nil, TALK, { feature = { A.POINT, A.EXCLAIM }, win = { A.FLEX, A.LAUGH, A.CHEER } }) }, -- Booty Bay Bruiser; Krazek
+  onyxia = { fx = "breath", ladder = "fire", mascot = npc({ 8570, 8769 }, 0.88, -0.08, BEAST, { feature = { A.SPELL, A.ROAR }, win = { A.ROAR, A.BATTLEROAR } }) }, -- Onyxia; Lady Katrana Prestor
+  kodo = { fx = "dustNova", ladder = "nature", mascot = npc({ 4307, 14349 }, 0.95, -0.05, BOSS, { feature = { A.BATTLEROAR, A.ROAR }, win = { A.CHEER, A.BATTLEROAR } }) }, -- Cairne Bloodhoof; Great Kodo
+  azshara = { fx = "frostBurst", ladder = "water", mascot = npc({ 4979, 4982 }, 0.95, -0.05, BOSS) }, -- Lady Sarevess (naga); Lady Vespira
+  vault = { fx = "avengingWrath", ladder = "gold", mascot = npc({ 3597, 1598 }, nil, nil, TALK, { win = { A.CHEER, A.FLEX, A.LAUGH } }) }, -- King Magni Bronzebeard; Ironforge Mountaineer
+  roulette = { fx = "rocketBlast", ladder = "boom", mascot = npc({ 7052, 7199 }, nil, nil, TALK, { win = { A.LAUGH, A.APPLAUD }, lose = { A.LAUGH, A.POINT } }) }, -- Gazlowe; Pozzik
+  keno = { fx = "repLevelUp", ladder = "gold", mascot = npc({ 7006, 3117 }, nil, nil, TALK, { feature = { A.EXCLAIM, A.POINT }, win = { A.CHEER, A.APPLAUD } }) }, -- High Tinker Mekkatorque; Springspindle Fizzlegear
+  dice = { fx = "bloodRage", ladder = "blood", mascot = npc({ 8652, 8658 }, nil, nil, TALK, { win = { A.CHEER, A.LAUGH }, lose = { A.LAUGH, A.CHEER } }) }, -- Plugger Spazzring; Hurley Blackbreath
+  blackjack = { fx = "holySmite", ladder = "gold", mascot = npc({ 7167, 7168 }, nil, nil, TALK, { feature = { A.POINT, A.TALK }, win = { A.APPLAUD, A.LAUGH }, lose = { A.LAUGH, A.TALK } }) }, -- Baron Revilgaz; Crank Fizzlebub
+  firelands = { fx = "inferno", ladder = "fire", mascot = npc({ 11121, 12129 }, 1.3, -0.1, BOSS) }, -- Ragnaros; Baron Geddon
+  plinko = { fx = "fireworksBlue", ladder = "party", mascot = npc({ 14877, 14914 }) }, -- Rinling; Darkmoon Faire Carnie
+  lunar = { fx = "fireworksGold", ladder = "party", mascot = npc({ 15625, 15643 }, nil, nil, TALK, { feature = { A.BOW, A.WAVE }, win = { A.CHEER, A.BOW }, total = { A.BOW, A.APPLAUD } }) }, -- Elder Bronzebeard; Elder Stormbrow
+  smokywood = { fx = "snowfall", ladder = "frost", mascot = npc({ 13369, 13370 }, nil, nil, TALK, { feature = { A.WAVE, A.LAUGH }, win = { A.LAUGH, A.CHEER, A.WAVE }, hello = { A.WAVE, A.LAUGH }, lose = { A.TALK } }) }, -- Greatfather Winter; Great-father Winter
+  arena = { fx = "heroism", ladder = "blood", mascot = npc({ 14561, 15289 }, nil, nil, TALK, { feature = { A.FLEX, A.BATTLEROAR }, win = { A.FLEX, A.CHEER, A.ROAR }, hello = { A.FLEX, A.TALK } }) }, -- Short John Mithril; Razzashi Raptor
+  pit = { fx = "sandVortex", ladder = "sand", mascot = npc({ 7185, 8652, 7163 }, nil, nil, TALK, { win = { A.LAUGH, A.CHEER } }) }, -- Marin Noggenfogger (Gadgetzan); Plugger Spazzring; Kebok
 }
 
 function M.Enabled() return not (ns.db and ns.db.noModels) end
@@ -214,14 +291,24 @@ local function burst(e)
   e.timer = FX.Wait(1.6, function() burst(e) end)
 end
 
-local function effect(e, name, scale)
+-- last: the effect to fall back to after FX_FALLBACK[name] (the shared tier effect)
+local function effect(e, name, scale, last)
   FX.Cancel(e.timer)
   local file = name and FXM[name]
   if not M.Enabled() or not file then e.file = nil e:Hide() return false end
   e.file, e.name, e.scale = file, name, scale or 1.25
   e:Show() -- shown before SetModel (1.15/Forever)
   burst(e)
-  FX.Wait(0.6, function() if e:IsShown() and loaded(e) == false then M.StopEffect(e) end end)
+  local token = {}
+  e.token = token
+  FX.Wait(0.6, function()
+    if e.token ~= token or not e:IsShown() or loaded(e) ~= false then return end
+    -- this client lacks it: the fallback, then the shared one, then nothing
+    local nextName = M.FX_FALLBACK[name]
+    if nextName == nil or nextName == name then nextName = last end
+    if nextName and nextName ~= name then return effect(e, nextName, scale, last ~= nextName and last or nil) end
+    M.StopEffect(e)
+  end)
   return true
 end
 
@@ -254,6 +341,7 @@ function M.Attach(UI)
     return k
   end
   UI.models = { win = kit(UI.bigWin, UI.bigWin.holder), bonus = kit(UI.overlay, UI.overlay.titleHolder) }
+  M.HostAttach(UI)
 end
 
 local function stopKit(k)
@@ -272,8 +360,10 @@ function M.BigWin(UI, tier)
   if not M.Enabled() then return stopKit(k) end
   play(k.me, "player", M.TIER_ANIMS[tier] or M.TIER_ANIMS["BIG WIN"], 0.45)
   local boss = bossFor(UI.game)
-  if boss then play(k.boss, boss, boss.anims, -0.55) else M.StopActor(k.boss) end
-  effect(k.fx, M.TIER_FX[tier] or "holySmite")
+  if M.HostDo(UI, "win") then M.StopActor(k.boss)
+  elseif boss then play(k.boss, boss, boss.win, -0.55) else M.StopActor(k.boss) end
+  local fx, base = M.TierFx(UI.game, tier)
+  effect(k.fx, fx, nil, base)
 end
 
 -- The count passed another tier: bigger reaction, bigger effect.
@@ -281,7 +371,10 @@ function M.Tier(UI, tier)
   local k = UI.models and UI.models.win
   if not k or not M.Enabled() then return end
   retarget(k.me, M.TIER_ANIMS[tier] or M.TIER_ANIMS["BIG WIN"])
-  if k.fx:IsShown() then effect(k.fx, M.TIER_FX[tier]) end
+  if k.fx:IsShown() then
+    local fx, base = M.TierFx(UI.game, tier)
+    effect(k.fx, fx, nil, base)
+  end
 end
 
 -- A bonus overlay: a trigger (point and shout) or a feature's total (applaud).
@@ -290,11 +383,12 @@ function M.Overlay(UI, title)
   if not k then return end
   if not M.Enabled() then return stopKit(k) end
   local total = type(title) == "string" and (title:find("WIN$") or title:find("PAID$") or title:find("COMPLETE$"))
-  play(k.me, "player", total and { A.APPLAUD, A.CHEER } or { A.EXCLAIM, A.CHEER }, 0.45)
+  play(k.me, "player", total and M.MOMENT_ANIMS.total or M.MOMENT_ANIMS.trigger, 0.45)
   local boss = bossFor(UI.game)
-  if boss then play(k.boss, boss, boss.anims, -0.55) else M.StopActor(k.boss) end
+  if M.HostDo(UI, total and "total" or "feature") then M.StopActor(k.boss)
+  elseif boss then play(k.boss, boss, total and boss.total or boss.feature, -0.55) else M.StopActor(k.boss) end
   local g = M.GAME[UI.game]
-  effect(k.fx, g and g.fx or "holySmite", 1.4)
+  effect(k.fx, g and g.fx or "holySmite", 1.4, "holySmite")
 end
 
 function M.HideWin(UI) stopKit(UI.models and UI.models.win) end
@@ -328,7 +422,8 @@ function M.Preview(UI)
     steps[#steps + 1] = function()
       UI:ShowBigWin(t, { 1, 0.8, 0.3 })
       UI.bigWin.amount:SetText("PREVIEW")
-      UI.bigWin.mult:SetText(("effect %s (%d)"):format(M.TIER_FX[t], FXM[M.TIER_FX[t]]))
+      local fx = M.TierFx(UI.game, t)
+      UI.bigWin.mult:SetText(("effect %s (%d)"):format(fx, FXM[fx]))
     end
   end
   local game = UI.game
@@ -352,3 +447,198 @@ function M.Preview(UI)
   end
   nextStep()
 end
+
+---------------------------------------------------------------------------
+-- The host: the machine's NPC standing beside the cabinet the whole time. It
+-- welcomes you, reacts to bonuses and big wins, laughs when a table hand loses and
+-- waves goodbye, then goes back to standing. Off with ns.db.noModels or
+-- ns.db.noHost (/bilgewater models host off). If the client has none of its
+-- display IDs it stays hidden and the banner shows nothing extra.
+---------------------------------------------------------------------------
+function M.HostEnabled() return M.Enabled() and not (ns.db and ns.db.noHost) end
+
+function M.HostAttach(UI)
+  if UI.host or not UI.frame then return end
+  local h = newActor(UI.frame, 230, 340)
+  h:SetPoint("BOTTOMLEFT", UI.frame, "BOTTOMRIGHT", -46, 24)
+  h:SetFrameLevel(UI.frame:GetFrameLevel() + 2)
+  h.Tick = function() end -- the host plays a moment once, then stands (HostDo)
+  UI.host = h
+  -- a model only loads in a frame that is on screen: (re)place the host whenever the
+  -- machine opens
+  try(UI.frame, "HookScript", "OnShow", function() h.game = nil M.HostSet(UI) end)
+end
+
+local function hostIdle(h)
+  FX.Cancel(h.timer)
+  h.timer, h.anims, h.moment = nil, { A.STAND }, nil
+  try(h, "SetAnimation", A.STAND)
+end
+
+-- Put the open machine's NPC beside the cabinet (on opening, and on every game change).
+function M.HostSet(UI)
+  local h = UI and UI.host
+  if not h then return end
+  local boss = bossFor(UI.game)
+  if not M.HostEnabled() or not boss then h.game = nil return M.StopActor(h) end
+  if type(UI.frame.IsVisible) == "function" and not UI.frame:IsVisible() then h.game = nil return M.StopActor(h) end
+  if h.game == UI.game and h:IsShown() then return end
+  h.game = UI.game
+  play(h, boss, { A.STAND }, -0.6)
+  hostIdle(h)
+end
+
+-- Play one of the host's moments (hello, feature, win, total, lose, bye) once.
+-- Returns true when the host is out to do it.
+function M.HostDo(UI, moment)
+  local h = UI and UI.host
+  if not h or not M.HostEnabled() or not h:IsShown() or h.game ~= UI.game then return false end
+  local boss = bossFor(UI.game)
+  local list = boss and boss[moment]
+  if not list then return false end
+  FX.Cancel(h.timer)
+  h.moment = moment
+  local i = 0
+  local function nextAnim()
+    i = i + 1
+    if not h:IsShown() then return end
+    if not list[i] then return hostIdle(h) end
+    try(h, "SetAnimation", list[i])
+    h.timer = FX.Wait(2.1, nextAnim)
+  end
+  nextAnim()
+  return true
+end
+
+-- A table hand or roll that didn't make the big-win banner: the host laughs at some
+-- losses and claps some wins (not every one, so it doesn't get old).
+function M.HostResult(UI, win, bet)
+  local m = UI and ns.UI and UI.MACHINES
+  local tbl
+  for _, mm in ipairs(m or {}) do if mm.id == UI.game then tbl = mm.table end end
+  if not tbl then return end
+  if win <= 0 then
+    if math.random() < 0.4 then M.HostDo(UI, "lose") end
+  elseif math.random() < 0.5 then
+    M.HostDo(UI, "total")
+  end
+end
+
+-- The host greets and says goodbye with its voice line (FX.Voice hello / bye).
+do
+  local voice = FX.Voice
+  if voice then
+    FX.Voice = function(game, cue, force)
+      local played = voice(game, cue, force)
+      local UI = ns.UI
+      if UI and UI.host and game == UI.game and (cue == "hello" or cue == "bye") then
+        if UI.host.game ~= UI.game then M.HostSet(UI) end
+        M.HostDo(UI, cue)
+      end
+      return played
+    end
+  end
+end
+
+---------------------------------------------------------------------------
+-- Self-check: /bilgewater models. Loads every creature and spell effect once in
+-- a hidden frame and prints which ones this client has. Plays nothing, moves no
+-- gold. Results are kept for this session in M.lastCheck.
+---------------------------------------------------------------------------
+local WAIT = 0.5 -- seconds a model gets to load before we look
+
+function M.SelfCheck(done)
+  if M.checking then return ns.Print("Model check already running.") end
+  local probe = M.probe
+  if not probe then
+    probe = CreateFrame("PlayerModel", nil, UIParent)
+    probe:SetSize(64, 64)
+    probe:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", -200, -200) -- off screen
+    try(probe, "SetAlpha", 0)
+    M.probe = probe
+  end
+  if type(probe.GetModelFileID) ~= "function" then
+    ns.Print("This client can't say whether a model loaded. Use Settings > PREVIEW WIN EFFECTS and look instead.")
+    return
+  end
+  -- the work list: every display ID of every machine, then every spell effect
+  local jobs, seen = {}, {}
+  local games = {}
+  for id in pairs(M.GAME) do games[#games + 1] = id end
+  table.sort(games)
+  for _, id in ipairs(games) do
+    local g = M.GAME[id]
+    for _, d in ipairs(g.mascot and g.mascot.ids or {}) do
+      if not seen["d" .. d] then seen["d" .. d] = true jobs[#jobs + 1] = { kind = "display", id = d } end
+    end
+  end
+  local names = {}
+  for name in pairs(FXM) do names[#names + 1] = name end
+  table.sort(names)
+  for _, name in ipairs(names) do jobs[#jobs + 1] = { kind = "effect", id = FXM[name], name = name } end
+
+  M.checking = true
+  ns.Print("Checking %d models (about %d seconds)...", #jobs, math.ceil(#jobs * WAIT))
+  probe:Show()
+  local ok = {}
+  local i = 0
+  local function finish()
+    M.checking = nil
+    try(probe, "ClearModel")
+    probe:Hide()
+    -- per machine: which NPC it will show, or none
+    local none, fallback, good = {}, {}, 0
+    for _, id in ipairs(games) do
+      local g = M.GAME[id]
+      local ids = g.mascot and g.mascot.ids or {}
+      local first
+      for k, d in ipairs(ids) do if ok["d" .. d] then first = k break end end
+      if not first then none[#none + 1] = id .. " (" .. table.concat(ids, "/") .. ")"
+      elseif first > 1 then fallback[#fallback + 1] = id .. " uses " .. ids[first]
+      else good = good + 1 end
+    end
+    local missFx = {}
+    for _, name in ipairs(names) do if not ok["e" .. FXM[name]] then missFx[#missFx + 1] = name .. " " .. FXM[name] end end
+    M.lastCheck = { none = none, fallback = fallback, missFx = missFx, good = good }
+    ns.Print("Models: %d of %d machines show their first NPC.", good, #games)
+    if #fallback > 0 then ns.Print("Fallback NPC: %s", table.concat(fallback, ", ")) end
+    if #none > 0 then ns.Print("|cffff8040No NPC loads|r: %s", table.concat(none, ", ")) end
+    if #missFx > 0 then ns.Print("|cffff8040Spell effects missing|r: %s", table.concat(missFx, ", "))
+    else ns.Print("All %d spell effects load.", #names) end
+    if done then done(M.lastCheck) end
+  end
+  local function step()
+    i = i + 1
+    local j = jobs[i]
+    if not j then return finish() end
+    try(probe, "ClearModel")
+    if j.kind == "display" then try(probe, "SetDisplayInfo", j.id) else try(probe, "SetModel", j.id) end
+    FX.Wait(WAIT, function()
+      if loaded(probe) then ok[(j.kind == "display" and "d" or "e") .. j.id] = true end
+      step()
+    end)
+  end
+  step()
+end
+
+-- /bilgewater models (and /bilgewater models preview)
+local hook = CreateFrame("Frame")
+hook:RegisterEvent("PLAYER_LOGIN")
+hook:SetScript("OnEvent", function()
+  local slash = SlashCmdList.BILGEWATERCASINO
+  if not slash then return end
+  SlashCmdList.BILGEWATERCASINO = function(input)
+    local cmd, rest = (input or ""):match("^%s*(%S*)%s*(.-)%s*$")
+    if (cmd or ""):lower() == "models" then
+      local r = (rest or ""):lower()
+      if r == "preview" then return M.Preview() end
+      if r == "host off" or r == "host on" then
+        ns.db.noHost = r == "host off" or nil
+        if ns.UI then M.HostSet(ns.UI) end
+        return ns.Print("The host beside the machine is %s.", ns.db.noHost and "off" or "on")
+      end
+      return M.SelfCheck()
+    end
+    return slash(input)
+  end
+end)

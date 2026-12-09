@@ -18,7 +18,8 @@ function block(src, key) {
 }
 const skinsSrc = ui.slice(ui.indexOf("local SKINS = {"));
 const themeSrc = voices.slice(voices.indexOf("local THEME"));
-const rows = [], backdrops = [], fallbacks = [];
+const rows = [], backdrops = [], fallbacks = [], todo = [], fxUse = {};
+const MACHINE_TABLE = new Set([...ui.matchAll(/\{ id = "(\w+)"[^}]*table = true/g)].map((m) => m[1]));
 for (const [id, name] of games) {
   const sk = block(skinsSrc, id);
   const uiFile = name ? rd(name + "UI.lua") : ui;
@@ -54,6 +55,23 @@ for (const [id, name] of games) {
   r.paytable = has(/Paytable/) ? "ok" : "none";
   // win models (Models.lua): every machine names its bonus spell effect
   r.winModels = new RegExp(`\n  ${id} = \{ fx = "\\w+"`).test(models) ? "ok" : "none";
+  // the polish standard (docs: "The standard every game meets")
+  r.burst = /burst = "\w+"/.test(sk) ? "ok" : "none";
+  if (name && MACHINE_TABLE.has(id)) r.loseCue = /\n    lose = \{/.test(vb) ? "ok" : "none";
+  const gm = models.match(new RegExp(`\n  ${id} = \{ fx = "(\\w+)",(?: ladder = "\\w+",)? mascot = npc\\(\\{ ([\\d, ]+) \\}`));
+  if (gm) {
+    fxUse[gm[1]] = (fxUse[gm[1]] || []).concat(id);
+    if (gm[2].split(",").length < 2) todo.push(`${id}: NPC has no fallback display ID`);
+  }
+  for (const c of ["hello", "feature", "bigwin", "bye"]) {
+    const m = vb.match(new RegExp(`\n    ${c} = \\{\\s*\\{([^}]*)\\}`));
+    const n = m ? (m[1].match(/\d{5,}/g) || []).length : 0;
+    if (n < 3) todo.push(`${id}: voice "${c}" has ${n} line(s) in its first group (standard: 3)`);
+  }
+  const th = themeSrc.match(new RegExp(`\n  ${id} = \\{([^\\n]*)`));
+  const nth = th ? (th[1].match(/\w+ = \{ "/g) || []).length : 0;
+  if (nth < 3) todo.push(`${id}: ${nth} theme sound cue(s) (standard: 3)`);
+  if (art && !/ alt = "/.test(sk)) todo.push(`${id}: no fallback backdrop`);
   const sim = fs.readdirSync(T).find((f) => f === `sim_${name.toLowerCase()}.lua` || (id === "kettles" && f === "sim.lua"));
   r.sim = sim || rd("../tools/sim_tables.lua").includes(name + "Engine.lua") ? "ok" : "none";
   const quick = fs.readdirSync(T).find((f) => f.startsWith("test_") && f.includes(name.toLowerCase() || "kettles") && f.endsWith(".lua"));
@@ -92,3 +110,9 @@ for (const [p, ids] of sharedArt) console.log("  SHARED BACKDROP  " + p + ": " +
 if (bareArt.length) console.log("  CONTINENT MAP AS FIRST BACKDROP  " + bareArt.join(", "));
 for (const f of fallbacks) console.log("  " + f);
 if (!notes.length && !cross.length && !sharedArt.length && !bareArt.length) console.log("  none");
+
+// The polish standard's open items: warnings until new client IDs are found and checked.
+for (const [fx, ids] of Object.entries(fxUse)) if (ids.length > 1) todo.push(`bonus effect "${fx}" shared by ${ids.join(", ")}`);
+console.log(`\nPolish standard, open items (${todo.length}; warnings, not failures):`);
+for (const t of todo) console.log("  " + t);
+if (!todo.length) console.log("  none");

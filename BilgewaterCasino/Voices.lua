@@ -114,7 +114,7 @@ local V = {
       { 552195, 552196, 552197, 552198, 552200, 552210 },                -- an angler's greeting
     },
     feature = {
-      { 1522895, 1522896 },
+      { 1522895, 1522896, 1522891 },
       { 540694, 540707 },                                                -- cheers
     },
     bigwin = {
@@ -144,7 +144,7 @@ local V = {
       { 550871, 550882, 550886, 550889, 550893, 550894, 550895, 550898 }, -- goblin croupier
     },
     feature = {
-      { 549674 },                                                        -- Gazlowe
+      { 549674, 1052993, 1052996, 1053028 },                                                        -- Gazlowe
       { 1052983, 1052985, 1052987 },
       { 550870, 550872, 550878, 550880 },                                -- goblin, excited
     },
@@ -153,7 +153,7 @@ local V = {
       { 550817, 550818, 550870, 550880 },
     },
     bye = {
-      { 549676, 549673 },
+      { 549676, 549673, 1053018, 1053019, 1053020 },
       { 550875, 550876, 550881, 550884, 550885, 550890, 550891, 550897 }, -- goblin farewells
     },
     nomore = {                                                           -- the croupier as the ball goes round
@@ -178,7 +178,7 @@ local V = {
       { 540493, 540434 },
     },
     bye = {
-      { 555188, 555194 },
+      { 555188, 555194, 555226 },
       { 540485 },
     },
     tick = {
@@ -227,7 +227,7 @@ local V = {
       { 1052993, 1052994, 1052995 },
     },
     bye = {
-      { 544900, 544902 },
+      { 544900, 544902, 544901 },
       { 550875, 550876, 550881, 550884, 550885, 550890, 550891, 550897 }, -- goblin farewells
     },
     lose = {                                                             -- the dealer, rubbing it in
@@ -240,15 +240,15 @@ local V = {
       { 548401, 548403, 548402 },                                        -- Majordomo Executus
     },
     feature = {
-      { 558782, 558804 },                                                -- Ragnaros, special attacks
+      { 558782, 558804, 558811 },                                                -- Ragnaros, special attacks
       { 548405, 548406 },                                                -- Executus, summon
     },
     bigwin = {
-      { 558795 },                                                        -- Ragnaros, slay
+      { 558795, 558767, 558770, 558797 },                                                        -- Ragnaros, slay
       { 548399 },
     },
     bye = {
-      { 558802 },                                                        -- Ragnaros, death
+      { 558802, 558778, 558783 },                                                        -- Ragnaros, death
       { 548400 },                                                        -- Executus, defeat
     },
     lava = {
@@ -320,7 +320,7 @@ local V = {
   },
   boars = {
     hello = {
-      { 996870, 996866 },                                                -- Charlga Razorflank (Cataclysm), intro / aggro
+      { 996870, 996866, 996876 },                                                -- Charlga Razorflank (Cataclysm), intro / aggro
       { 546066 },                                                        -- Charlga Razorflank (classic), aggro
       { 558712, 558710 },                                                -- quilboar pre-aggro / aggro
     },
@@ -329,12 +329,12 @@ local V = {
       { 558709, 558714, 558716, 558717 },                                -- quilboar attacks
     },
     bigwin = {
-      { 996872 },                                                        -- Charlga, kill
+      { 996872, 996810, 996814, 996818 },                                                        -- Charlga, kill
       { 546067 },
       { 558710 },
     },
     bye = {
-      { 996868 },                                                        -- Charlga, death
+      { 996868, 996838, 996840 },                                                        -- Charlga, death
       { 558711 },
     },
     grunt = {
@@ -344,21 +344,21 @@ local V = {
   },
   murlocs = {
     hello = {
-      { 1404466, 1404467 },                                              -- Mr. Mrglglrm, greetings
+      { 1404466, 1404467, 1404472 },                                              -- Mr. Mrglglrm, greetings
       { 555998 },                                                        -- murloc pre-aggro
       { 555997, 555992 },                                                -- murloc aggro
     },
     feature = {
-      { 1404468, 1404469 },                                              -- Mr. Mrglglrm
+      { 1404468, 1404469, 1404470 },                                              -- Mr. Mrglglrm
       { 556003, 556004, 556005 },                                        -- murloc attacks
     },
     bigwin = {
-      { 1404470, 1404471 },
+      { 1404470, 1404471, 1404468 },
       { 544714 },                                                        -- baby murloc dance
       { 556006, 556000 },
     },
     bye = {
-      { 1404472 },
+      { 1404472, 1404466, 1404471 },
       { 555995 },                                                        -- murloc death
     },
     gurgle = {
@@ -383,7 +383,7 @@ local V = {
       { 548046 },
     },
     bye = {
-      { 562359 },                                                        -- Thunderaan, death
+      { 562359, 1499932, 1499933, 1499934 },                                                        -- Thunderaan, death
       { 548049 },                                                        -- air elemental death
     },
     gust = {
@@ -406,7 +406,7 @@ local V = {
       { 551676, 551703, 551682 },                                        -- the Horseman: slay, laughs
     },
     bye = {
-      { 551680, 551695 },                                                -- the Horseman: out, death
+      { 551680, 551695, 551684 },                                                -- the Horseman: out, death
     },
     laugh = {
       { 551703, 551682 },                                                -- the Horseman's laugh
@@ -423,11 +423,11 @@ local V = {
       { 553113, 553108, 553119 },
     },
     bigwin = {
-      { 553132, 553123 },                                                -- frost blast, slay
+      { 553132, 553123, 553131, 553163, 553167 },                                                -- frost blast, slay
       { 553131, 553115, 553127 },
     },
     bye = {
-      { 553136, 553126 },                                                -- "Master, I require aid!" / death
+      { 553136, 553126, 553140, 553141 },                                                -- "Master, I require aid!" / death
       { 553116, 553141 },
     },
     cat = {
@@ -527,7 +527,7 @@ local V = {
       { 547943 },                                                        -- Edwin VanCleef, slay
     },
     bye = {
-      { 563378, 563388 },                                                -- Vanessa VanCleef, finale
+      { 563378, 563388, 563415 },                                                -- Vanessa VanCleef, finale
     },
     gunshot = {
       { 567721, 567718, 567722 },                                        -- gunfire
@@ -536,11 +536,11 @@ local V = {
   },
   booty = {
     hello = {
-      { 540806, 540825 },                                                -- Bloodsail pirates, before a fight
+      { 540806, 540825, 540808 },                                                -- Bloodsail pirates, before a fight
       { 550805, 550806, 550809, 550813 },                                -- Booty Bay goblins ("Time is money, friend!")
     },
     feature = {
-      { 540808, 540824 },                                                -- pirates, charging in
+      { 540808, 540824, 540806 },                                                -- pirates, charging in
       { 558085, 558086 },                                                -- a parrot squawk
       { 550870, 550872, 550878 },
     },
@@ -567,7 +567,7 @@ local V = {
   },
   onyxia = {
     hello = {
-      { 547605, 547606 },                                                -- a great dragon, before and on aggro
+      { 547605, 547606, 547609 },                                                -- a great dragon, before and on aggro
     },
     feature = {
       { 547606, 547608, 547610 },                                        -- the dragon roars
@@ -577,7 +577,7 @@ local V = {
       { 547608, 547610, 547606 },
     },
     bye = {
-      { 547604 },                                                        -- the dragon's death roar
+      { 547604, 547611, 547601 },                                                        -- the dragon's death roar
     },
     roar = {
       { 547609, 547600, 547607, 547596 },                                -- dragon attacks
@@ -597,15 +597,15 @@ local V = {
       { 545807, 545805, 545808, 545806 },                                -- Cairne Bloodhoof, greetings
     },
     feature = {
-      { 545804, 545809 },                                                -- Cairne Bloodhoof, aggro
+      { 545804, 545809, 545807 },                                                -- Cairne Bloodhoof, aggro
       { 553332 },                                                        -- a kodo bellows
     },
     bigwin = {
-      { 545804, 545809 },
+      { 545804, 545809, 545805 },
       { 553332, 553324 },
     },
     bye = {
-      { 545806, 545808 },
+      { 545806, 545808, 545805 },
     },
     kodo = {
       { 553332, 553324, 553323, 553331, 553330 },                        -- kodo bellows and stomps
@@ -618,7 +618,7 @@ local V = {
   },
   azshara = {
     hello = {
-      { 572380, 572382 },                                                -- Queen Azshara (Well of Eternity)
+      { 572380, 572382, 572392 },                                                -- Queen Azshara (Well of Eternity)
       { 556115, 556116 },                                                -- naga
     },
     feature = {
@@ -626,11 +626,11 @@ local V = {
       { 556107, 556109 },
     },
     bigwin = {
-      { 572396, 572398 },                                                -- Azshara, slay
+      { 572396, 572398, 572400 },                                                -- Azshara, slay
       { 572392 },
     },
     bye = {
-      { 572394 },                                                        -- Azshara, reset
+      { 572394, 572390, 572392 },                                                        -- Azshara, reset
     },
     queen = {
       { 572340, 572342, 572344, 572346, 572348 },                        -- Azshara, casting
@@ -643,7 +643,7 @@ local V = {
       { 545429, 545476, 545489, 545491 },                                -- Brann, greetings
     },
     feature = {
-      { 545384, 545473 },                                                -- Brann, the vault opens
+      { 545384, 545473, 545394, 545406 },                                                -- Brann, the vault opens
       { 545387, 545446, 545409 },
     },
     bigwin = {
@@ -660,11 +660,11 @@ local V = {
   },
   arena = {
     hello = {
-      { 540806, 540825 },                                                -- pirates, sizing up a fight (Short John's crew)
+      { 540806, 540825, 540808 },                                                -- pirates, sizing up a fight (Short John's crew)
       { 557843, 557846, 557847, 557853, 557854 },                        -- an orc, greetings
     },
     feature = {
-      { 540808, 540824 },                                                -- charging into the pit
+      { 540808, 540824, 540806 },                                                -- charging into the pit
       { 540694, 540707, 540493, 540463 },                                -- the crowd cheers
     },
     bigwin = {
@@ -762,12 +762,12 @@ local THEME = {
   wanted = { whoosh = { "cock", 0.5 }, feature = { "cock", 1 }, win_big = { "gunshot", 0.4 }, freespins = { "cock", 0.7 } },
   onyxia = { feature = { "roar", 1 }, freespins = { "whelp", 1 }, win_big = { "roar", 0.4 }, spin_start = { "wings", 0.06 }, slam = { "roar", 0.4 } },
   kodo = { feature = { "kodo", 1 }, freespins = { "kodo", 0.8 }, win_big = { "kodo", 0.4 }, spin_start = { "strider", 0.04 } },
-  azshara = { freespins = { "queen", 0.8 }, win_big = { "queen", 0.3 } },
+  azshara = { freespins = { "queen", 0.8 }, win_big = { "queen", 0.3 }, feature = { "queen", 1 }, reel_stop = { "bobber", 0.04 } },
   vault = { feature = { "anvil", 1 }, win_big = { "anvil", 0.5 }, reel_stop = { "anvil", 0.04 } },
-  roulette = { spin_start = { "lottery", 0.9 }, chips_win = { "coins", 0.6 } },
+  roulette = { spin_start = { "lottery", 0.9 }, chips_win = { "coins", 0.6 }, chips_sweep = { "coin_small", 0.4 }, win_big = { "boom", 0.4 } },
   keno = { spin_start = { "gnomemachine", 0.9 }, keno_hit4 = { "tick", 0.5 }, keno_hit5 = { "tick", 0.7 }, keno_hit6 = { "tick", 0.9 } },
-  dice = { dice_throw = { "tavern", 0.15 }, chips_win = { "coins", 0.6 } },
-  blackjack = { chips_win = { "coins", 0.6 } },
+  dice = { dice_throw = { "tavern", 0.15 }, chips_win = { "coins", 0.6 }, win_big = { "tavern", 0.6 } },
+  blackjack = { chips_win = { "coins", 0.6 }, anticipation = { "tavern", 0.3 }, chips_sweep = { "coin_small", 0.4 } },
   firelands = { feature = { "eruption", 1 }, win_big = { "eruption", 0.6 }, freespins = { "lava", 0.7 } },
   plinko = { feature = { "firework", 1 }, win_big = { "firework", 0.5 }, pocket = { "coin_small", 0.25 } },
   lunar = { feature = { "firework", 1 }, freespins = { "launch", 0.8 }, win_big = { "firework", 0.4 }, gong = { "templegong", 0.5 } },
