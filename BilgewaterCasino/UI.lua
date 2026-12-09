@@ -1317,8 +1317,12 @@ local MARQUEE = {
 
 -- Leave a finished replay: the LEDs go back to your own table.
 function UI:EndReplayView()
-  if not self.replay then return end
+  local r = self.replay
+  if not r then return end
   self.replay, self.replayDone = nil, nil
+  -- leaving a watched seat's spin by using the machine yourself (your own spin, a bet,
+  -- another game) stops watching, so their next spin can't take the machine back
+  if r.watch and ns.HouseWatching and ns.Lobby and ns.Lobby.StopWatch then ns.Lobby:StopWatch() end
   self.creditLED.cap:SetText("CREDIT")
   self.betLED.cap:SetText("BET")
   if ns.Lobby and ns.Lobby.spinCheck and ns.Lobby.spinCheck:IsShown() then
@@ -2793,8 +2797,16 @@ function UI:ShowReplayLEDs()
   local cost = r.cost or r.bet or 0
   self.betLED.value:SetText(ns.Money(r.bet or 0))
   self.betLED.cap:SetText(cost ~= (r.bet or 0) and ("BET  |cffffd100STAKED " .. ns.Money(cost, true) .. "|r") or "BET (REPLAY)")
-  self.creditLED.cap:SetText("|cff40c0ffBALANCE THEN|r")
   if not self.playing then self.creditLED.value:SetText(ns.Money(r.to or 0)) end
+  if r.watch then
+    -- a seat at your house, watched from My house
+    if cost == (r.bet or 0) then self.betLED.cap:SetText("THEIR BET") end
+    self.creditLED.cap:SetText("|cff80c0ffTHEIR BALANCE|r")
+    self.subtitle:SetText("|cff80c0ffWATCHING|r |cffffffff" .. ns.ShortName(r.seat or "?") .. "|r |cffaaaaaa- spin " .. tostring(r.n)
+      .. " at your house, display only|r")
+    return
+  end
+  self.creditLED.cap:SetText("|cff40c0ffBALANCE THEN|r")
   self.subtitle:SetText("|cff40c0ffREPLAY of spin " .. tostring(r.n) .. "|r |cffaaaaaa- a re-run of the record, nothing is staked|r")
 end
 
@@ -3099,6 +3111,8 @@ function UI:FinishPlay(st, bet, win, s, balanceBefore, balanceAfter, W)
       end
       self:Refresh()
     end
+    -- a watched seat's next spin may be waiting for the machine (Lobby.lua)
+    ns.Fire("PLAY_FINISHED")
   end
 
   local tier
