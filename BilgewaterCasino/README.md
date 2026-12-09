@@ -104,7 +104,7 @@ Commands:
 | `/bilgewater dispute <name>` | The books window: both books side by side (same as BOOKS) |
 | `/bilgewater paid <host>` | Accept a host's signed word that it paid you (a "disputed" claim on the debt board) |
 | `/bilgewater debts` | Print the debt board |
-| `/bilgewater flags [name]` | Signed warnings from trades where an addon went silent |
+| `/bilgewater flags [name]` | Signed warnings from trades where an addon went silent; `flags answer <name> <text>` answers one about you |
 | `/bilgewater house open\|close` | Open or close your house |
 | `/bilgewater house paid\|received <name> <copper> [reason]` | Offer a correction to a player's balance; it counts only once their addon accepts |
 | `/bilgewater payout Name [copper]` | Offer a player a payout by trade |
@@ -189,8 +189,10 @@ the house owner. Nothing is sent for you.
 - **Trade watch.** While a table trade is open both addons check on each other every 3 seconds.
   If one goes quiet for 11 seconds, the other signs a note of what it saw (gold in the window,
   whether the trade went through, offline or just silent). It's one side's report: it never
-  books or freezes anything, but it shows in the BOOKS window's Logs and as a count beside the
-  name. `/bilgewater flags [name]` lists them.
+  books or freezes anything, but it shows in the BOOKS window's Logs and as "flagged by" beside
+  the name. A report counts only if it carries the flagged player's signature on a trade offer
+  or acceptance to the reporter (TRI/TRA are signed). `/bilgewater flags [name]` lists them;
+  `/bilgewater flags answer <name> <text>` posts your signed answer beside a flag about you.
 
 ## Bilgewater Net
 

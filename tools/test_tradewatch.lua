@@ -51,7 +51,9 @@ check(f.kind == "pay" and f.agreed == 3 * GOLD, "evidence: an agreed 3g payout")
 check(f.off == "online", "the player's character stayed online (whispers didn't bounce): addon silent")
 check(f.sig and f.sig ~= "" and host.ns.Fair.VerifyHex(select(2, host.ns.Fair.MyKey()), host.ns.TradeWatch.FlagText(f), f.sig), "the report is signed")
 check(said(host, "Trade warning"), "the host is told")
-check(host.ns.TradeWatch.Count(player.name) == 1 and host.ns.TradeWatch.Tag(player.name):find("1 trade flag"), "a count of 1 next to the player's name")
+check(host.ns.TradeWatch.Count(player.name) == 1 and host.ns.TradeWatch.Tag(player.name):find("flagged by you"), "flagged by you next to the player's name")
+check(f.pcmd == "TRA" and f.pkind == "pay" and f.pamt == 3 * GOLD and f.psig and #f.psig == 128, "the flag carries the player's signed acceptance of the payout")
+check(host.ns.TradeWatch.Proven({ who = f.who, rep = f.rep, t = f.t, pcmd = f.pcmd, pkind = f.pkind, pamt = f.pamt, pt = f.pt, psig = f.psig }), "the proof checks out under the player's key")
 check(#flags(host) == 1, "one flag, not one a second")
 local held = false
 for _, r in pairs(host.ns.db.net and host.ns.db.net.records or {}) do if r.kind == "flag:" .. player.name then held = true end end
@@ -88,7 +90,30 @@ run(30)
 f = last(host)
 check(#flags(host) == 2 and f.who == player.name, "a second flag")
 check(f.done == 0 and f.off == "offline", "no gold moved, and the player went offline")
-check(host.ns.TradeWatch.Count(player.name) == 2, "the count is 2")
+check(host.ns.TradeWatch.Count(player.name) == 1, "two flags from one reporter still count once")
+-- a Net record's own total is only its reporter's claim: it can't inflate the count (2026-12-09)
+do
+  local TWh = host.ns.TradeWatch
+  local body = table.concat({ 100000, "fake1", host.ns.Board.Now(), "open", "player", "dep", 0, 0, 0, 0, 0, "self", 0, "Somebody" }, "~")
+  host.ns.Net.kinds["flag:" .. player.name]({ kind = "flag:" .. player.name, body = body, origin = "Liar-Realm", seq = 1 })
+  check(TWh.Count(player.name) == 1, "a reporter claiming 100000 flags with no proof of a trade adds nothing")
+  -- a stranger who copies a real proof: it was signed to the house, not to them
+  local f1 = flags(host)[1]
+  local stolen = table.concat({ 1, "fake2", f1.t, "open", "player", "pay", 0, 0, 0, 0, 0, "online", 0, "Somebody",
+    f1.pcmd, f1.pkind, f1.pamt, f1.pt, f1.psig }, "~")
+  host.ns.Net.kinds["flag:" .. player.name]({ kind = "flag:" .. player.name, body = stolen, origin = "Liar-Realm", seq = 2 })
+  check(TWh.Count(player.name) == 1, "a proof signed to someone else doesn't count")
+  local forged = stolen:gsub(f1.psig, string.rep("ab", 64))
+  host.ns.Net.kinds["flag:" .. player.name]({ kind = "flag:" .. player.name, body = forged, origin = "Liar-Realm", seq = 3 })
+  check(TWh.Count(player.name) == 1, "a forged signature doesn't count")
+  host.ns.Net.kinds["flag:" .. player.name]({ kind = "flag:" .. player.name, body = body, origin = player.name, seq = 1 })
+  check(TWh.Count(player.name) == 1, "the subject's own record doesn't count against them")
+  check(host.ns.TradeWatch.Tag(player.name) == " |cffff8040(flagged by you)|r", "the tag names only proven reporters")
+  host.env.SlashCmdList.BILGEWATERCASINO("flags " .. player.short)
+  check(said(host, "not counted"), "/bilgewater flags lists the unproven report as not counted")
+  host.ns.db.tradeFlags.net[player.name]["Liar-Realm"] = nil
+  host.ns.db.tradeFlags.net[player.name][player.name] = nil
+end
 player.offline, player.addonOff = false, false
 player.ns.db.tradeFlags = nil
 for k in pairs(player.ns.TradeWatch.watches) do player.ns.TradeWatch.watches[k] = nil end
@@ -111,5 +136,28 @@ host.env.InitiateTrade()
 run(30)
 T.closeTrade() host.fire("TRADE_CLOSED") run(30)
 check(#flags(host) == n, "no flag for a client that never had the watch")
+
+print("7. the flagged player answers; the answer shows beside the flag")
+do
+  for _, x in ipairs(flags(host)) do x.toSend, x.sentAt = true, nil end
+  host.ns.TradeWatch.Deliver(player.name)
+  pump() run(2)
+  local about = player.ns.TradeWatch.db().about
+  check(#about > 0 and about[#about].rep == host.name, "the player holds the house's flag about them")
+  player.env.SlashCmdList.BILGEWATERCASINO("flags answer " .. host.short .. " my game crashed, I paid it back")
+  check(said(player, "answer to .* posted"), "the answer is posted")
+  local r
+  for _, x in pairs(player.ns.db.net.records) do if x.kind == "flagre:" .. host.name then r = x end end
+  check(r and r.origin == player.name, "a signed flagre record from the player")
+  host.ns.Net.kinds[r.kind](r)
+  local fl = host.ns.TradeWatch.db().mine
+  table.sort(fl, function(x, y) return x.t < y.t end)
+  check(host.ns.TradeWatch.Describe(fl[#fl]):find("answers: \"my game crashed, I paid it back\""), "the house sees the answer beside its flag")
+  local seen = false
+  for _, x in ipairs(about) do if player.ns.TradeWatch.Describe(x):find("You answered") then seen = true end end
+  check(seen, "the player sees it too")
+  player.env.SlashCmdList.BILGEWATERCASINO("flags answer Nobody Atall hi")
+  check(said(player, "Nobody by that name has flagged you"), "can't answer someone who never flagged you")
+end
 
 print("PASSED test_tradewatch")
