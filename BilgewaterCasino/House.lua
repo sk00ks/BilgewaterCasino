@@ -972,6 +972,7 @@ function HH.DSP(H, name, mine, theirs, why)
   local d = a.dispute
   if d and d.player == mine then return end
   a.dispute = { player = mine, house = a.balance, t = time(), why = why }
+  if ns.FX and ns.FX.Alert then ns.FX.Alert("warning") end
   ns.Log("DISPUTE: %s's addon says their balance is %s; yours says %s (%s). Frozen until you both agree.", name,
     ns.Money(mine or 0, true), ns.Money(a.balance, true), tostring(why))
   ns.Print("|cffff4040%s's books and yours disagree:|r they have %s, you have %s. Play, deposits and payouts with them are frozen until you both agree on a correction.",

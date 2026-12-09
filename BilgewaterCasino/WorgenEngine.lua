@@ -55,7 +55,7 @@ G.Symbols = {
   [L1] = sym("Silver Bullet", "INV_Ammo_Bullet_01", "INV_Ammo_Bullet_02"),
   [L2] = sym("Wolfsbane", "INV_Misc_Herb_10", "INV_Misc_Herb_07"),
   [L3] = sym("Fortified Brandy", "INV_Drink_28_GilneanFortifiedBrandy", "INV_Drink_04"),
-  [L4] = sym("Lamplighter's Lantern", "INV_Misc_Lantern_01", "Spell_Fire_Fire"),
+  [L4] = sym("Lamplighter's Lantern", "INV_Misc_Trinket6oih_LanternA1", "INV_Misc_Lantern_01", "Spell_Fire_Fire"),
 }
 G.PAYING = { H1, H2, H3, H4, L1, L2, L3, L4 }
 

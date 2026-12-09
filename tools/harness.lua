@@ -1,7 +1,7 @@
 -- Multi-client WoW mock for the integration tests. dofile("harness.lua") returns T.
 local ROOT = "../BilgewaterCasino/"
 local FILES = { "Libs/sha256.lua", "Libs/ed25519.lua", "Core.lua", "Fair.lua", "Engine.lua", "WolfEngine.lua", "WorgenEngine.lua", "FaireEngine.lua", "BassEngine.lua", "HeistEngine.lua", "CrewEngine.lua", "AnubisEngine.lua", "BoarEngine.lua", "FishEngine.lua", "WindsEngine.lua", "TreatsEngine.lua", "WantedEngine.lua", "BootyEngine.lua", "OnyxiaEngine.lua", "KodoEngine.lua", "AzsharaEngine.lua", "VaultEngine.lua", "RouletteEngine.lua", "KenoEngine.lua", "DiceEngine.lua", "BlackjackEngine.lua", "FirelandsEngine.lua", "SmokywoodEngine.lua", "LunarEngine.lua", "PlinkoEngine.lua", "ArenaEngine.lua", "PitEngine.lua", "FX.lua", "Voices.lua", "Models.lua",
-  "Session.lua", "House.lua", "Verify.lua", "Mail.lua", "Net.lua", "Board.lua", "Community.lua", "Keys.lua", "Sim.lua", "UI.lua", "WolfUI.lua", "WorgenUI.lua", "FaireUI.lua", "BassUI.lua", "HeistUI.lua", "CrewUI.lua", "AnubisUI.lua", "BoarUI.lua", "FishUI.lua", "WindsUI.lua", "TreatsUI.lua", "WantedUI.lua", "BootyUI.lua", "OnyxiaUI.lua", "KodoUI.lua", "AzsharaUI.lua", "VaultUI.lua", "RouletteUI.lua", "KenoUI.lua", "DiceUI.lua", "BlackjackUI.lua", "FirelandsUI.lua", "SmokywoodUI.lua", "LunarUI.lua", "PlinkoUI.lua", "ArenaUI.lua", "PitUI.lua", "Lobby.lua", "Report.lua", "Dispute.lua", "DisputeUI.lua", "TradeWatch.lua", "Pit.lua" }
+  "Session.lua", "House.lua", "Verify.lua", "Mail.lua", "Net.lua", "Board.lua", "Community.lua", "Keys.lua", "Leaderboard.lua", "Sim.lua", "UI.lua", "WolfUI.lua", "WorgenUI.lua", "FaireUI.lua", "BassUI.lua", "HeistUI.lua", "CrewUI.lua", "AnubisUI.lua", "BoarUI.lua", "FishUI.lua", "WindsUI.lua", "TreatsUI.lua", "WantedUI.lua", "BootyUI.lua", "OnyxiaUI.lua", "KodoUI.lua", "AzsharaUI.lua", "VaultUI.lua", "RouletteUI.lua", "KenoUI.lua", "DiceUI.lua", "BlackjackUI.lua", "FirelandsUI.lua", "SmokywoodUI.lua", "LunarUI.lua", "PlinkoUI.lua", "ArenaUI.lua", "PitUI.lua", "Lobby.lua", "Report.lua", "Dispute.lua", "DisputeUI.lua", "TradeWatch.lua", "Pit.lua" }
 local T = { clients = {}, list = {}, sounds = {}, now = 0, timers = {} }
 
 -- Generic mock widget: any method call works and returns another mock.
@@ -210,6 +210,7 @@ function T.newClient(name, money)
     T.sounds[n or path] = (T.sounds[n or path] or 0) + 1
     return true, 1
   end
+  env.PlaySound = function(id) T.sounds["kit" .. tostring(id)] = (T.sounds["kit" .. tostring(id)] or 0) + 1 return true end
   env.StopSound = function() end
   env.IsControlKeyDown = function() return false end
   env.C_Timer = { After = function(sec, fn) T.timers[#T.timers + 1] = { at = T.now + sec, fn = fn } end }

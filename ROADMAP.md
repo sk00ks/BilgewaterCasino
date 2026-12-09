@@ -1214,3 +1214,41 @@ machine, new effects).
   `ns.HouseWatching` is session-only, not saved.
 - Not for Gadgetzan Deathroll (player vs player, not banked by the house) or practice tables.
 - No protocol, fingerprint or SavedVariables change. `tools/test_watch.lua` covers it.
+
+## 2026-12-09: polish round 2 (harness only)
+
+The owner's list from the polish pass and issue #30, with his leaderboard choices.
+- **Your race's voice.** When your character cheers or laughs on the big-win banner, your
+  race and sex's real /cheer or /laugh plays once (eight classic races; `Models.RACE_VOICE`,
+  listfile IDs, unverified on Forever). Off with Sound or Voice lines off.
+- **Icons.** The 20 icons that two games shared (and Bigglesworth's twin) each got their own
+  first choice; the old icon stays as a fallback. Symbols are cosmetic: no fingerprint change.
+- **Sparkle.** Every third sparkle is the client's own star (`Interface\Cooldown\star4`,
+  additive, `FX.Stars`).
+- **Alert sounds** (`FX.Alert`, Sound off silences them, one per kind every 3 s): ready check
+  when a deposit offer reaches your house, raid warning when a table's books disagree and it
+  freezes (both sides), level-up on a top-tier win.
+- **My house seats.** A round portrait (the real one for anyone this client can see, else the
+  class circle once seen, else a blank), the name in class colour, a status tick (seated,
+  spinning, frozen) and a live bar: the seat's spins against the busiest seat's, green while
+  the house is up with them, red while down.
+- **Deathroll.** Each seat shows its player as a model when this client can see them; a 1
+  knocks them down and holds the last frame of the death animation (`SetSequenceTime`; the
+  looping dead pose where the client lacks it); the seat keeps a red glow for the round; the
+  winner cheers.
+- **Trade helper.** A coloured status line (AGREED, WAITING, CHECK IT, STOP, NOT COUNTED);
+  beside the trade window on whichever side has room, else under it, clamped to the screen.
+- **Equity curve.** CURVE on the Stats page: running net over the spins kept on this PC, by
+  side, as green/red columns.
+- **Leaderboard** (LEADERS tab), on figures both sides signed. The owner asked (2026-12-09) that
+  it count only what a house signed, and made it a standing rule: only secure, verifiable
+  designs, nothing one client can manipulate (root AGENTS.md). Each house/player pair is counted
+  on both sides from the ledger they share, as each entry is written (`lbt` on the house's
+  account and in the player's hostStats: entries c0+1..lc, spins, bet, won, best). Houses publish
+  `lbh` (per player), players `lb` (per house, plus show/nonet/off); a pair counts only when
+  both records name the same stretch and the same totals, and the board keeps the last agreed
+  figures. A gap in one side's book restarts its count; the other side follows forward from
+  its own kept ledger, so history can be dropped, never added. A house and a player lying
+  together could still agree on fake figures. New file `Leaderboard.lua` (needs a full WoW
+  restart). Settings `db.lb` (players are listed unless they untick it).
+- Older clients don't know `lb`/`lbh` and simply don't pass it on. No protocol or fingerprint change.

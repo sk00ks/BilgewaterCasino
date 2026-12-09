@@ -51,7 +51,7 @@ local function sym(name, ...)
 end
 G.Symbols = {
   [T1] = sym("Kel'Thuzad's Phylactery", "INV_Trinket_Naxxramas06", "INV_Misc_Gem_Bloodstone_02", "INV_Trinket_Naxxramas01"),
-  [H1] = sym("Plague Cauldron", "INV_Misc_Cauldron_Nature", "INV_Misc_Cauldron_Shadow", "Spell_Shadow_PlagueCloud"),
+  [H1] = sym("Plague Cauldron", "INV_Misc_Cauldron_Shadow", "INV_Misc_Cauldron_Nature", "Spell_Shadow_PlagueCloud"),
   [H2] = sym("Frozen Rune", "INV_Misc_Rune_06", "INV_Misc_FrostEmblem_01", "INV_Misc_Rune_01"),
   [M1] = sym("Abomination Hook", "INV_Misc_Bone_07", "INV_Misc_Bone_05", "INV_Misc_Bone_01"),
   [M2] = sym("Ghoul Head", "INV_Misc_Head_Undead_01", "INV_Misc_Head_Undead_02"),
@@ -67,7 +67,7 @@ G.Symbols = {
 -- Bonus reel symbols: kind, sticky, epic
 G.BonusSyms = {
   skull = sym("Plague Skull", "INV_Misc_Bone_HumanSkull_01", "INV_Misc_Bone_Skull_01"),
-  cat = sym("Bigglesworth", "INV_Pet_Cats_WhiteKitten", "Ability_Hunter_Pet_Cat"),
+  cat = sym("Bigglesworth", "INV_Pet_Cats_SilverTabbyCat", "INV_Pet_Cats_WhiteKitten", "Ability_Hunter_Pet_Cat"),
 }
 
 -- Line pays, x bet, for 3 / 4 / 5.

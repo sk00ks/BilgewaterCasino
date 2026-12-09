@@ -48,11 +48,11 @@ local function sym(name, ...)
 end
 G.Symbols = {
   [P1] = sym("Candy Corn", "INV_Misc_Food_30", "INV_Misc_Food_29", "INV_Misc_Gem_Topaz_01"),
-  [P2] = sym("Caramel Apple", "INV_Misc_Food_19", "INV_Misc_Food_22", "INV_Misc_Gem_Ruby_01"),
+  [P2] = sym("Caramel Apple", "INV_Misc_Food_22", "INV_Misc_Food_19", "INV_Misc_Gem_Ruby_01"),
   [P3] = sym("Hallow's Swirl", "Achievement_Halloween_Candy_01", "INV_ValentinesCandySack", "INV_Misc_Gem_Amethyst_01"),
   [P4] = sym("Box of Bonbons", "INV_ValentinesBoxOfChocolates01", "INV_ValentinesBoxOfChocolates02", "INV_Misc_Gem_Emerald_01"),
   [P5] = sym("Chocolate Truffle", "INV_ValentinesChocolate01", "INV_ValentinesChocolate02", "INV_Misc_Gem_Pearl_04"),
-  [P6] = sym("Candy Heart", "INV_ValentinesCandy", "INV_ValentinesChocolate03", "INV_Misc_Gem_Sapphire_01"),
+  [P6] = sym("Candy Heart", "INV_ValentinesCandy01", "INV_ValentinesCandy", "INV_ValentinesChocolate03", "INV_Misc_Gem_Sapphire_01"),
   [P7] = sym("Sugar Skull", "inv_misc_candyskull", "INV_Misc_Bone_HumanSkull_01", "INV_Misc_Bone_ElfSkull_01"),
   [PUMPKIN] = sym("Wickerman Pumpkin", "INV_Misc_Food_59", "INV_Misc_Bag_11", "INV_Misc_Food_19"),
 }

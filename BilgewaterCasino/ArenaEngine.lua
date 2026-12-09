@@ -69,8 +69,8 @@ G.Symbols = {
   [L4] = sym("Battered Shield", "INV_Shield_09", "INV_Shield_04"),
   [L5] = sym("Rusty Dagger", "INV_Weapon_ShortBlade_01", "INV_Weapon_ShortBlade_02"),
   [WILD] = sym("Gurubashi Idol", "INV_Misc_Idol_03", "INV_Misc_Idol_02", "INV_Misc_Idol_01"),
-  [SCAT] = sym("Brawl Token", "INV_Misc_Coin_17", "INV_Misc_Coin_04", "INV_Misc_Coin_03"),
-  [CHEST] = sym("Short John's Chest", "INV_Box_02", "INV_Box_03", "INV_Box_01"),
+  [SCAT] = sym("Brawl Token", "INV_Misc_Token_PvP01", "INV_Misc_Coin_17", "INV_Misc_Coin_04", "INV_Misc_Coin_03"),
+  [CHEST] = sym("Short John's Chest", "INV_Misc_TreasureChest02b", "INV_Box_02", "INV_Box_03", "INV_Box_01"),
   [FIST_R] = sym("Horde Gauntlet", "INV_Gauntlets_10", "INV_Gauntlets_04", "Ability_Warrior_PunishingBlow"),
   [FIST_B] = sym("Alliance Gauntlet", "INV_Gauntlets_26", "INV_Gauntlets_19", "Ability_Warrior_ShieldBash"),
 }

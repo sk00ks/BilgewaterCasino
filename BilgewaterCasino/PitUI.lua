@@ -111,6 +111,9 @@ function UI:BuildPit(parent)
     row.hl:SetPoint("BOTTOMRIGHT", 8, -8)
     row.hl:SetVertexColor(1, 0.8, 0.3)
     row.hl:SetAlpha(0)
+    -- the seated player as a model when this client can see them (Models.SeatShow)
+    row.model = ns.Models and ns.Models.NewSeatActor(row, 34, 40)
+    if row.model then row.model:SetPoint("LEFT", 0, 1) end
     row.name = text(row, FRIZ, 10, "OUTLINE")
     row.name:SetPoint("TOPLEFT", 6, -5)
     row.name:SetWidth(128)
@@ -118,6 +121,12 @@ function UI:BuildPit(parent)
     row.info = text(row, LEDF, 11, "OUTLINE")
     row.info:SetPoint("BOTTOMLEFT", 6, 5)
     row.info:SetWidth(128)
+    -- with a model on the left, the text moves over
+    row.inset = function(self, on)
+      local x = on and 36 or 6
+      self.name:ClearAllPoints() self.name:SetPoint("TOPLEFT", x, -5) self.name:SetWidth(134 - x)
+      self.info:ClearAllPoints() self.info:SetPoint("BOTTOMLEFT", x, 5) self.info:SetWidth(134 - x)
+    end
     row.info:SetJustifyH("LEFT")
     -- the rail: back this player with your BET (Last Man rounds you aren't playing in)
     row.back = skinButton(row, "BACK", 44, 18, function()
@@ -313,6 +322,24 @@ local function shownView(d)
   return ns.Pit.view
 end
 
+-- A seat's model and its red "out" glow (held for the rest of the round).
+local function seatModel(row, name, mood)
+  local M = ns.Models
+  local up = M and M.SeatShow(row.model, name) or false
+  row:inset(up)
+  if up and mood then M.SeatEmote(row.model, mood) end
+end
+local function markOut(row, on)
+  row.out = on or nil
+  if on then
+    row.hl:SetVertexColor(1, 0.12, 0.05)
+    row.hl:SetAlpha(0.75)
+  else
+    row.hl:SetVertexColor(1, 0.8, 0.3)
+    row.hl:SetAlpha(0)
+  end
+end
+
 function UI:RefreshPit(s)
   local d = self.pit
   if not d or self.game ~= "pit" then return end
@@ -333,8 +360,10 @@ function UI:RefreshPit(s)
     for i, row in ipairs(d.seatRows) do
       local n = names[i]
       row:SetShown(n ~= nil or (open and i <= (v.max or 0)))
-      row.hl:SetAlpha(0)
+      local lost = n and v.result and (v.result.pays[i] or 0) <= 0
+      markOut(row, lost)
       if n then
+        seatModel(row, n, v.result and (lost and "die" or "cheer") or nil)
         local me = n == ns.Me() or (d.practice and i == 1)
         row.name:SetText(colorText(me and YOU or SAND, short(n)) .. (v.opener == n and " |cffaaaaaa(opener)|r" or ""))
         local status = ""
@@ -350,6 +379,7 @@ function UI:RefreshPit(s)
         row.info:SetText(status)
         row.bg:SetVertexColor(0.3, 0.14, 0.05)
       else
+        seatModel(row, nil)
         row.name:SetText(colorText(DIM, "empty seat"))
         row.info:SetText("")
       end
@@ -489,7 +519,8 @@ function UI:PlayPit(v)
       row.name:SetText(colorText(i == me and YOU or SAND, short(names[i])))
       row.info:SetText(colorText(DIM, "in"))
       row.bg:SetVertexColor(0.3, 0.14, 0.05)
-      row.hl:SetAlpha(0)
+      markOut(row, false)
+      seatModel(row, names[i], "stand")
     end
   end
   self.status:SetText(colorText(SAND, ("%s from %s - %d players, %s pot"):format(G.MODE_NAME[v.mode], commas(v.start), #names, ns.Money(v.stake * #names, true))))
@@ -499,7 +530,10 @@ function UI:PlayPit(v)
   local function finish()
     d.rolling = false
     d.turnRow = nil
-    for k, row in ipairs(d.seatRows) do row.hl:SetAlpha(0) end
+    for k, row in ipairs(d.seatRows) do
+      if not row.out then row.hl:SetAlpha(0) end
+      if names[k] and pays[k] > 0 and ns.Models then ns.Models.SeatEmote(row.model, "cheer") end
+    end
     local won = me and pays[me] > 0
     local tag = v.mode == "last" and "LAST ONE STANDING" or "SUDDEN DEATH"
     local winners = {}
@@ -542,7 +576,9 @@ function UI:PlayPit(v)
       local row = d.seatRows[st.seat]
       row.info:SetText(colorText(LOSE, st.why == "noreveal" and "walked away" or "OUT"))
       row.bg:SetVertexColor(0.15, 0.05, 0.04)
-      row.hl:SetAlpha(0)
+      if d.turnRow == row then d.turnRow = nil end
+      markOut(row, true)
+      if ns.Models and st.why ~= "noreveal" then ns.Models.SeatEmote(row.model, "die") end
       if st.seat == me then
         FX.Voice("pit", "lose")
         self.status:SetText(colorText(LOSE, "You rolled a 1."))
@@ -556,7 +592,7 @@ function UI:PlayPit(v)
     end
     -- a roll: the seat lights up, the number tumbles, then lands
     local row = d.seatRows[st.seat]
-    if d.turnRow and d.turnRow ~= row then d.turnRow.hl:SetAlpha(0) end
+    if d.turnRow and d.turnRow ~= row and not d.turnRow.out then d.turnRow.hl:SetAlpha(0) end
     d.turnRow = row
     local you = st.seat == me
     d.who:SetText(colorText(you and YOU or SAND, (you and "You" or short(names[st.seat])) .. " rolls"))

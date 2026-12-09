@@ -10,7 +10,7 @@ The folder that ships: it is copied into `Interface\AddOns\BilgewaterCasino` as 
 Engines (`*Engine.lua`, `Engine.lua`, `PitEngine.lua`) own game math and are part of the build
 fingerprint. `*UI.lua`, `UI.lua`, `Lobby.lua`, `FX.lua`, `Voices.lua`, `Models.lua` own
 presentation. `Core.lua`, `Fair.lua`, `Session.lua`, `House.lua`, `Verify.lua`, `Net.lua`,
-`Board.lua`, `Community.lua`, `Keys.lua`, `Dispute.lua`, `TradeWatch.lua`, `Mail.lua`, `Pit.lua` own
+`Board.lua`, `Community.lua`, `Keys.lua`, `Leaderboard.lua`, `Dispute.lua`, `TradeWatch.lua`, `Mail.lua`, `Pit.lua` own
 money, fairness and networking. `Media/` holds art and sound made by `tools/make_*.js`. `LICENSE.txt` is a copy of the
 root `LICENSE` so the licence ships in the friends' zip; the two must stay identical.
 

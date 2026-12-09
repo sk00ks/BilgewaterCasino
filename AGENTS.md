@@ -68,6 +68,10 @@ Repo-wide rules (folder details are in the child files):
   characters, art or look. Tune only hidden math; never invent visible mechanics to fix it.
 - **Don't build new games** unless the owner asks. Pachinko is shelved. Always-online relay
   characters are ruled out. No tax or fee to the author. Prefer warnings over hard limits.
+- **Only secure, verifiable designs** (owner, 2026-12-09). No single client may be able to
+  manipulate what others see or rely on: balances, stats, boards, reputations and flags rest
+  on figures both sides signed (or that every client can recompute), never on one client's
+  own count. If a design can't meet that, say so before building it.
 - **Gold safety first:** anything that can lose or misbook real gold beats other bugs, which
   beat cosmetic work.
 - **Say what was tested where.** "Harness only" and "seen in game" are different claims; every

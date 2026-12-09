@@ -50,11 +50,11 @@ G.Symbols = {
   [H2] = sym("Drakefire Amulet", "INV_Jewelry_Talisman_11", "INV_Jewelry_Amulet_01"),
   [H3] = sym("Onyxia Scale Cloak", "INV_Misc_Cape_18", "INV_Misc_MonsterScales_05"),
   [H4] = sym("Whelp Scale", "INV_Misc_MonsterScales_15", "INV_Misc_MonsterScales_05"),
-  [L1] = sym("Hoard Gold", "INV_Misc_Coin_01", "INV_Misc_Coin_02"),
+  [L1] = sym("Hoard Gold", "INV_Misc_Coin_06", "INV_Misc_Coin_01", "INV_Misc_Coin_02"),
   [L2] = sym("Ruby", "INV_Misc_Gem_Ruby_01", "INV_Misc_Gem_Ruby_02"),
   [L3] = sym("Sapphire", "INV_Misc_Gem_Sapphire_01", "INV_Misc_Gem_Sapphire_02"),
   [L4] = sym("Emerald", "INV_Misc_Gem_Emerald_01", "INV_Misc_Gem_Emerald_02"),
-  [L5] = sym("Amethyst", "INV_Misc_Gem_Amethyst_01", "INV_Misc_Gem_Amethyst_02"),
+  [L5] = sym("Amethyst", "INV_Misc_Gem_AmethystRough_03", "INV_Misc_Gem_Amethyst_01", "INV_Misc_Gem_Amethyst_02"),
 }
 G.PAYING = { H1, H2, H3, H4, L1, L2, L3, L4, L5 }
 G.LOWS = { L1, L2, L3, L4, L5 }
