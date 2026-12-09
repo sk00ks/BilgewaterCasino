@@ -406,20 +406,12 @@ function F.WasKey(name, pk)
   return false
 end
 
--- When the character said this key of theirs leaked (/bilgewater rotate-key revoke), or nil.
--- Signatures under it that we first see after that time don't confirm anything.
-function F.RevokedAt(name, pk)
-  local p = ns.db and ns.db.pins and ns.db.pins[name]
-  return p and p.revoked and p.revoked[pk] or nil
-end
-
--- Does a signature under an earlier key of this character still count? Yes unless they
--- revoked that key and we only saw the signature after they did.
-function F.OldKeyCounts(name, pk, seen)
-  if not F.WasKey(name, pk) then return false end
-  local r = F.RevokedAt(name, pk)
-  return not r or (seen or 0) < r
-end
+-- A key change never changes what an earlier signature proves (owner, 2026-12-09, #44):
+-- every key a character has had (F.WasKey) keeps verifying what it signed, for good,
+-- revoke included. A character who says an old key was stolen denies the SPECIFIC
+-- records they didn't sign (Board.lua, /bilgewater deny), and those show as disputed,
+-- with both sides' word. There is deliberately no "revoked at" time: a time the
+-- character signs could be backdated to cancel a payment they really received.
 
 -- A short note on a character's signing key for lists and the debt board ("" if nothing to say).
 F.ROTATED_SHOW = 7 * 86400

@@ -2017,6 +2017,6 @@ SlashCmdList.BILGEWATERCASINO = function(input)
     ns.Print("/bilgewater cashout [host] [copper] - ask for your gold back (seated or not)  |  /bilgewater cashout cancel <host>  |  /bilgewater debts  |  /bilgewater dispute <name> - compare books  |  /bilgewater flags [name] - mid-trade warnings")
     ns.Print("/bilgewater house open|close  |  /bilgewater house paid|received <name> <copper> [reason] - offer a correction they must accept  |  /bilgewater payout <name> [copper]  |  /bilgewater pit rake <0-3> - deathroll rake")
     ns.Print("/bilgewater net  |  /bilgewater chat <text>  |  /bilgewater netchat on|off  |  /bilgewater stats [house]  |  /bilgewater verify [n] - re-check a spin  |  /bilgewater log  |  /bilgewater voices on|off  |  /bilgewater bug [what happened]  |  /bilgewater version")
-    ns.Print("/bilgewater rotate-key - a new signing key, handed over by the old one  |  /bilgewater rotate-key revoke - your key may have leaked")
+    ns.Print("/bilgewater rotate-key - a new signing key, handed over by the old one  |  /bilgewater rotate-key revoke - your key may have leaked  |  /bilgewater deny - records under an old key you did not sign")
   end
 end

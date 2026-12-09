@@ -1252,3 +1252,19 @@ The owner's list from the polish pass and issue #30, with his leaderboard choice
   together could still agree on fake figures. New file `Leaderboard.lua` (needs a full WoW
   restart). Settings `db.lb` (players are listed unless they untick it).
 - Older clients don't know `lb`/`lbh` and simply don't pass it on. No protocol or fingerprint change.
+
+## 2026-12-09: a key revoke disputes records, never erases them (#44, harness only)
+
+- Every key a character has had keeps verifying what it signed, for good, revoke included.
+  `F.RevokedAt`, `F.OldKeyCounts` and the claim field `revokedKey` are gone, the list of old
+  keys (`pins[name].changes`) is never trimmed, and a revoke carries no "revoked at" time that
+  could be backdated to wipe countersigned payments off the debt board.
+- **Denials.** `/bilgewater deny` lists debt-board records signed under one of your old keys;
+  `/bilgewater deny <name> <entry> [reason]` publishes a signed `deny:<other>` Net record. A denial counts
+  only when it checks out under your first-hand key and names an older-key record. A denied
+  record shows as "disputed" with your reason, never as unpaid or erased.
+- Fix: the host's debt-board answer now carries the key that actually signed the player's
+  countersignature (saved with it), so newcomers still see "answered" after the player changes
+  key. Before, it named the player's current key and failed after any honest key change.
+- No protocol bump (ns.PROTOCOL stays 8): older builds ignore the new `deny:` kind.
+  `tools/test_denials.lua` covers it.

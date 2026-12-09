@@ -2,7 +2,8 @@
 -- runs and goes back at logout; /bilgewater rotate-key hands an identity to a new key
 -- without touching balances, debts, disputes or cash-outs; a stolen key racing the
 -- owner marks the character contested and freezes money until the owner shows up;
--- revoking a leaked key can't erase a debt.
+-- revoking a leaked key can't erase a debt (and, since #44, changes nothing by itself:
+-- test_denials.lua covers denying old-key records).
 -- node run.js test_keys.lua
 local T = dofile("harness.lua")
 local check, run = T.check, T.run
@@ -88,7 +89,7 @@ check(a.session().balance == 100 * GOLD and house.acct(a).balance == 100 * GOLD,
 check(a.db().myClaims[HOST] and a.db().myClaims[HOST].req and a.db().myClaims[HOST].req.amount == 40 * GOLD, "the 40g cash-out request is still open")
 st, owed = w.ns.Board.Status(w.db().board.claims[id])
 check(st == "unpaid" and owed == 40 * GOLD, "Wit still sees 40g unpaid (" .. tostring(st) .. ")")
-check(house.ns.Fair.VerifyHex(pk0, psig0.text, psig0.sig) and house.ns.Fair.OldKeyCounts(ME, pk0, 0),
+check(house.ns.Fair.VerifyHex(pk0, psig0.text, psig0.sig) and house.ns.Fair.WasKey(ME, pk0),
   "the old countersignature still checks out and counts")
 local lc0 = house.acct(a).psig.lc
 local bet = a.ns.AllowedBets(a.session(), "kettles")[1]
@@ -102,7 +103,7 @@ a.out = {}
 a.env.SlashCmdList.BILGEWATERCASINO("rotate-key")
 check(said(a, "less than a day") and not a.ns.Fair.NextKey(), "a second rotation the same day is refused")
 
-print("6. the host revokes a leaked key: debts stay owed, the leaked key confirms nothing new")
+print("6. the host revokes a leaked key: debts stay owed, and what the old key signs still counts until denied")
 local hostOldSeed = house.ns.Fair.SeedFor(HOST)
 local _, hpk0 = house.ns.Fair.MyKey()
 house.env.SlashCmdList.BILGEWATERCASINO("rotate-key revoke")
@@ -111,7 +112,7 @@ house.ns.Keys.Resume()
 run(15)
 local _, hpk1 = house.ns.Fair.MyKey()
 check(hpk1 ~= hpk0 and w.db().pins[HOST].pk == hpk1, "Wit moved to the host's new key")
-check(w.ns.Fair.RevokedAt(HOST, hpk0), "and marks the old one as revoked")
+check(w.ns.Fair.WasKey(HOST, hpk0) and w.db().pins[HOST].revoked == nil, "and keeps the old one as the host's, with no revoke time")
 st, owed = w.ns.Board.Status(w.db().board.claims[id])
 check(st == "unpaid" and owed == 40 * GOLD, "Sassy's 40g debt still stands (" .. tostring(st) .. ")")
 -- whoever holds the leaked key signs a big fake debt to themselves and publishes it
@@ -122,10 +123,10 @@ local fsig = E.ToHex(E.Sign(leaked, stmt))
 thief.ns.Net.Publish("owed:" .. HOST, table.concat({ 5, hex64(thief, "fake"), 9000 * GOLD, fsig, hpk0, 0, 0 }, "~"), 3600)
 run(10)
 local fc = w.db().board.claims[thief.name .. "/" .. HOST]
-check(fc and fc.revokedKey, "Wit keeps the claim, marked as signed with the revoked key")
+check(fc, "Wit keeps the claim")
 st, owed = w.ns.Board.Status(fc)
-check(st == "unconfirmed" and owed == 9000 * GOLD, "shown as unconfirmed, not erased and not confirmed (" .. tostring(st) .. ")")
-check(w.ns.Board.Describe(fc):find("reported leaked"), "and says why: " .. w.ns.Board.Describe(fc))
+check(st == "unpaid" and owed == 9000 * GOLD, "it counts like anything the old key signed, until the host denies it (" .. tostring(st) .. ")")
+check(w.ns.Board.Describe(fc):find("host changed key"), "and says the host changed key: " .. w.ns.Board.Describe(fc))
 
 print("7. a thief with Sassy's key races her: contested, money frozen, the owner settles it")
 local stolen = a.ns.Fair.SeedFor(ME) -- what a shared SavedVariables file would give away

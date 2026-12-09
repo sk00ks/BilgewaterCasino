@@ -113,6 +113,7 @@ Commands:
 | `/bilgewater net`, `/bilgewater chat <text>`, `/bilgewater netchat on\|off`, `/bilgewater mute\|unmute <name>` | Bilgewater Net page; talk; net chat in your chat window; hide someone |
 | `/bilgewater communities`, `/bilgewater invite [code]`, `/bilgewater autoinvite on\|off`, `/bilgewater alts on\|off` | Communities list; share or check an invite code; auto-invite; linked characters |
 | `/bilgewater rotate-key [revoke\|confirm\|cancel]` | A new signing key handed over by the old one; `revoke` if it may have leaked |
+| `/bilgewater deny [name entry reason]` | List debt-board records under your old keys, or deny one you didn't sign (shown as disputed) |
 | `/bilgewater models`, `/bilgewater models preview`, `/bilgewater models host on\|off` | Which 3D models and spell effects this client has; preview them on the open machine; the host standing beside the machine |
 | `/bilgewater voices on\|off`, `/bilgewater log`, `/bilgewater version`, `/bilgewater bug [what happened]` | Voices; the security log; your build; a bug report to copy |
 
@@ -291,8 +292,10 @@ which any other addon can read while WoW runs, so use only addons you trust and 
 - `/bilgewater rotate-key` makes a new key (once a day). It goes live after a `/reload` saves
   it; the old key signs a handover sent to everyone you have a seat, gold or a debt with, and
   across Bilgewater Net. `/bilgewater rotate-key cancel` throws a waiting key away.
-- `/bilgewater rotate-key revoke` does the same at once for a key that may have leaked. Anything new
-  signed with the old key after that still shows as owed but never counts as confirmed.
+- `/bilgewater rotate-key revoke` does the same at once for a key that may have leaked. Everything the
+  old key signed still counts (a revoke can't undo a payment you countersigned). `/bilgewater deny`
+  lists debt-board records under your old keys; `/bilgewater deny <name> <entry> [reason]` denies one you
+  didn't sign, and everyone sees it as **disputed**, with your reason, never as unpaid.
 - A rotation never changes balances, debts, disputes or cash-outs, and old signatures stay valid.
   Recent rotations show "rotated key" in host lists and on the debt board.
 - Two different handovers from one old key mean someone else has it: that character shows

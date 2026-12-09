@@ -47,6 +47,9 @@ simulators, media generators, the polish audit, website export and packaging.
   clock running; a suite that tests the gate itself must do the same.
 - `test_keys.lua` simulates a /reload as `PLAYER_LOGOUT` then `ns.Fair.HideKeys()` (what the
   file round trip does to the key vault).
+- `test_denials.lua` covers key revokes on the debt board (#44): old-key signatures keep
+  counting, and `/bilgewater deny` turns a record into "disputed". Check "answered" on a
+  newcomer client: one that already saw the paid claim ignores the replay.
 
 ## Verification
 

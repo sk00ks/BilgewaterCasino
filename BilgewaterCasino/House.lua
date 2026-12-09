@@ -1064,7 +1064,7 @@ function HH.PSIG(H, name, lc, sig)
     return
   end
   if a.psWait == lc then a.psWait = nil end
-  a.psig = { lc = lc, text = text, sig = sig, t = time() }
+  a.psig = { lc = lc, text = text, sig = sig, pk = pk, t = time() }
   -- deposits and payouts keep their own receipt: proof the player saw the money move
   local L = a.ledger or {}
   for i = #L, math.max(1, #L - 5), -1 do
