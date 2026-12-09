@@ -49,6 +49,27 @@ function FX.Sound(name)
   return handle
 end
 
+-- The client's own alert sounds, for moments you shouldn't miss with the machine in
+-- the background: "ready" (ready check: a player offers a deposit at your house),
+-- "warning" (raid warning: a table's books disagree and it freezes) and "levelup"
+-- (a top-tier win). Sound kit IDs are the Classic ones; SOUNDKIT names win when the
+-- client has them. Off with Sound off; one alert per kind every 3 seconds.
+FX.ALERTS = {
+  ready = { kit = "READY_CHECK", id = 8960 },
+  warning = { kit = "RAID_WARNING", id = 8959 },
+  levelup = { kit = "LEVELUPSOUND", id = 888 },
+}
+local lastAlert = {}
+function FX.Alert(kind)
+  local a = FX.ALERTS[kind]
+  if not a or (ns.db and ns.db.mute) or not PlaySound then return false end
+  local now = GetTime and GetTime() or 0
+  if lastAlert[kind] and now - lastAlert[kind] < 3 then return false end
+  lastAlert[kind] = now
+  local id = (SOUNDKIT and SOUNDKIT[a.kit]) or a.id
+  return pcall(PlaySound, id, "Master") and true or false
+end
+
 function FX.StopSound(handle, fadeMs)
   if handle and StopSound then StopSound(handle, fadeMs or 150) end
 end
@@ -134,7 +155,7 @@ function FX.Emit(o)
   if not FX.layer or #live >= MAX_PARTICLES then return end
   local t = table.remove(pool)
   if not t then t = FX.layer:CreateTexture(nil, "OVERLAY") end
-  t:SetTexture(FX.MEDIA .. (o.tex or "spark"))
+  t:SetTexture(o.path or (FX.MEDIA .. (o.tex or "spark")))
   t:SetBlendMode(o.blend or "ADD")
   t:SetVertexColor(o.r or 1, o.g or 1, o.b or 1)
   t:SetDrawLayer("OVERLAY", o.sub or 7)
@@ -216,7 +237,21 @@ function FX.CoinBurst(x, y, count, power)
   end
 end
 
+-- The client's own four-point star (the cooldown flash), drawn additive: a sharper
+-- twinkle than our soft spark. Every third sparkle is one.
+FX.STAR = "Interface\\Cooldown\\star4"
+function FX.Stars(x, y, count, spread, r, g, b)
+  for _ = 1, count do
+    FX.Emit({ path = FX.STAR, blend = "ADD", x = x + (random() - 0.5) * spread, y = y + (random() - 0.5) * spread,
+      vx = (random() - 0.5) * 40, vy = (random() - 0.5) * 40 + 15, life = 0.45 + random() * 0.45,
+      size = 18 + random() * 22, size2 = 4, a = 1, a2 = 0, fadeIn = 0.08, r = r or 1, g = g or 0.95, b = b or 0.7,
+      rot = random() * pi, vrot = (random() - 0.5) * 6 })
+  end
+end
+
 function FX.Sparkles(x, y, count, spread, r, g, b)
+  local stars = math.floor(count / 3)
+  if stars > 0 then FX.Stars(x, y, stars, spread, r, g, b) count = count - stars end
   for _ = 1, count do
     FX.Emit({ tex = "spark", x = x + (random() - 0.5) * spread, y = y + (random() - 0.5) * spread,
       vx = (random() - 0.5) * 60, vy = (random() - 0.5) * 60 + 20, life = 0.5 + random() * 0.5,

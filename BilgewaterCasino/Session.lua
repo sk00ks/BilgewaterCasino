@@ -601,6 +601,7 @@ local function adopt(s, bal, why)
   table.insert(s.drifts, s.drift)
   while #s.drifts > 20 do table.remove(s.drifts, 1) end
   send(s.partner, "DSP", mine, bal, (tostring(why or ""):gsub("[|~]", " ")))
+  if ns.FX and ns.FX.Alert then ns.FX.Alert("warning") end
   ns.Print("|cffff4040Your books and %s's disagree (%s):|r their ledger says %s, yours says %s. Play, deposits and payouts with them are frozen until you both agree on a correction (the resolver, or a proposal you both accept).",
     ns.ShortName(s.partner), why, ns.Money(bal), ns.Money(mine))
   ns.Log("DISPUTE with %s (%s): host ledger %s at entry %s, this client %s. Frozen until both agree.", s.partner, why,
@@ -1223,6 +1224,7 @@ function ns.TradeOffer(sender, kind, amount)
     c.payOK = { amount = amount, t = ns.Board.Now() }
   end
   send(sender, "TRA", kind, amount)
+  if kind == "dep" and ns.FX and ns.FX.Alert then ns.FX.Alert("ready") end -- a deposit is coming: look up
   if ns.trade and ns.trade.partner == sender then ns.Fire("TRADE_SHOW", (kind == "dep" or kind == "mdep") and "house" or "player", sender) end
   if kind == "mpay" then ns.Log("%s offered to mail you %s; accepted.", sender, ns.Money(amount, true)) end
 end

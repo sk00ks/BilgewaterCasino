@@ -321,4 +321,30 @@ do
   c.env.PlaySoundFile = realPlay
 end
 
+-- 14. the additive star sparkle: every third sparkle is the client's star4, drawn ADD
+do
+  local FX = ns.FX
+  check(FX.STAR == "Interface\\Cooldown\\star4", "the star sparkle is the client's own star4")
+  local p = FX.Emit({ path = FX.STAR, x = 1, y = 1 })
+  check(p == nil or p.t ~= nil, "a particle with a client texture path is emitted")
+  FX.Sparkles(100, 100, 9, 40, 1, 1, 1)
+  FX.Stars(100, 100, 3, 40)
+  run(1.2)
+end
+
+-- 15. stock alert sounds: ready check, raid warning, level up; once per 3 s; off with Sound off
+do
+  local FX = ns.FX
+  local before = T.sounds.kit8960 or 0
+  check(FX.Alert("ready") and (T.sounds.kit8960 or 0) == before + 1, "a deposit offer plays the ready-check sound")
+  check(not FX.Alert("ready"), "not twice within 3 seconds")
+  run(3.5)
+  ns.db.mute = true
+  check(not FX.Alert("ready"), "Sound off: no alert")
+  ns.db.mute = nil
+  check(FX.Alert("warning") and (T.sounds.kit8959 or 0) >= 1, "a frozen table plays the raid warning")
+  check(FX.Alert("levelup") and (T.sounds.kit888 or 0) >= 1, "a top win plays the level-up sound")
+  check(not FX.Alert("nope"), "an unknown alert plays nothing")
+end
+
 print("WIN MODEL TESTS PASSED")

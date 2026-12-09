@@ -1059,6 +1059,59 @@ end
 
 local ACCT_ROWS = 7
 
+-- Seat portraits: the player's real portrait when the client can see them (target,
+-- mouseover, party or raid), else their class circle once we've seen their class,
+-- else a blank portrait. Names in class colour. Cosmetic only, kept for the session.
+local classOf = {}
+L.classOf = classOf
+local function unitFor(name)
+  if not UnitName then return nil end
+  local short = ns.ShortName(name)
+  local function is(u)
+    local n = UnitExists and UnitExists(u) and UnitName(u)
+    return n and (n == name or ns.ShortName(n) == short)
+  end
+  for _, u in ipairs({ "target", "mouseover", "focus" }) do if is(u) then return u end end
+  for i = 1, 4 do if is("party" .. i) then return "party" .. i end end
+  for i = 1, 40 do if is("raid" .. i) then return "raid" .. i end end
+end
+function L.SeatLook(name)
+  local u = unitFor(name)
+  if u and UnitClass then
+    local _, cls = UnitClass(u)
+    if cls then classOf[name] = cls end
+  end
+  return u, classOf[name]
+end
+function L.ClassColor(cls)
+  local c = cls and RAID_CLASS_COLORS and RAID_CLASS_COLORS[cls]
+  if not c then return "ffffffff" end
+  return c.colorStr or ("ff%02x%02x%02x"):format(floor(c.r * 255), floor(c.g * 255), floor(c.b * 255))
+end
+local TICK = {
+  ready = "Interface\\RaidFrame\\ReadyCheck-Ready",
+  waiting = "Interface\\RaidFrame\\ReadyCheck-Waiting",
+  frozen = "Interface\\RaidFrame\\ReadyCheck-NotReady",
+}
+L.TICK = TICK
+local function setPortrait(r, name)
+  local u, cls = L.SeatLook(name)
+  local p = r.portrait
+  if u and SetPortraitTexture then
+    p:SetTexCoord(0, 1, 0, 1)
+    SetPortraitTexture(p, u)
+    return
+  end
+  local co = cls and CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[cls]
+  if co then
+    p:SetTexture("Interface\\TargetingFrame\\UI-Classes-Circles")
+    p:SetTexCoord(co[1], co[2], co[3], co[4])
+  else
+    p:SetTexture("Interface\\CharacterFrame\\TempPortrait")
+    p:SetTexCoord(0, 1, 0, 1)
+  end
+end
+
 function L:BuildHouse(p)
   local h = text(p, MORPH, 20, "")
   h:SetPoint("TOPLEFT", 16, -12)
@@ -1081,7 +1134,7 @@ function L:BuildHouse(p)
   self.moneyWarn:SetJustifyH("LEFT")
 
   -- balance and cash-out asked are separate columns (owner, 2026-12-08)
-  local cols = { { "PLAYER", 8, 112 }, { "STATUS", 122, 78 }, { "BALANCE", 202, 76 }, { "CASH-OUT ASKED", 280, 96 }, { "SPINS", 378, 36 }, { "HOUSE NET", 416, 90 } }
+  local cols = { { "PLAYER", 44, 76 }, { "STATUS", 122, 78 }, { "BALANCE", 202, 76 }, { "CASH-OUT ASKED", 280, 96 }, { "SPINS", 378, 36 }, { "HOUSE NET", 416, 90 } }
   for _, c in ipairs(cols) do
     local t = text(p, BOLD, 9, "")
     t:SetPoint("TOPLEFT", 14 + c[2], -114)
@@ -1094,6 +1147,19 @@ function L:BuildHouse(p)
     r:SetPoint("TOPLEFT", 14, -128 - (i - 1) * 26)
     r.bg = box(r, "BACKGROUND", "ui_round", 8)
     r.bg:SetColor(1, 1, 1, 0.04)
+    -- round portrait, status tick, and a thin live bar: this seat's spins (length)
+    -- and the house's net with them (green up, red down)
+    r.portrait = r:CreateTexture(nil, "ARTWORK")
+    r.portrait:SetSize(22, 22)
+    r.portrait:SetPoint("LEFT", 2, 0)
+    r.tick = r:CreateTexture(nil, "OVERLAY")
+    r.tick:SetSize(14, 14)
+    r.tick:SetPoint("LEFT", 26, 0)
+    r.bar = r:CreateTexture(nil, "BORDER")
+    r.bar:SetTexture("Interface\\Buttons\\WHITE8X8")
+    r.bar:SetHeight(2)
+    r.bar:SetPoint("BOTTOMLEFT", 44, 1)
+    r.bar:Hide()
     r.cells = {}
     for k, c in ipairs(cols) do
       local t = text(r, FRIZ, 10, "OUTLINE")
@@ -1173,6 +1239,19 @@ function L.PlayableLine(risk, cap)
   return ("|cffffd100%d of %d games playable:|r %s.%s"):format(n, total, which, more)
 end
 
+-- The live bar under a seat: length = its spins against the busiest seat's, colour =
+-- the house's net with it. Returns the width and colour (for tests).
+function L.SeatBar(r, a, topSpins, width)
+  local spins = a.spins or 0
+  if spins <= 0 then r.bar:Hide() return 0 end
+  local net = (a.wagered or 0) - (a.won or 0)
+  local w = max(2, floor(width * spins / max(topSpins, 1)))
+  r.bar:SetWidth(w)
+  if net >= 0 then r.bar:SetVertexColor(0.25, 0.9, 0.3, 0.8) else r.bar:SetVertexColor(1, 0.3, 0.25, 0.8) end
+  r.bar:Show()
+  return w, net >= 0 and "up" or "down"
+end
+
 function L:RefreshHouse()
   local hs = house()
   local open = hs.open and ns.db.allowHosting
@@ -1214,14 +1293,21 @@ function L:RefreshHouse()
   local pages = max(1, math.ceil(#list / ACCT_ROWS))
   self.acctPage = min(max(self.acctPage or 1, 1), pages)
   local first = (self.acctPage - 1) * ACCT_ROWS
+  local topSpins = 1
+  for _, a in ipairs(list) do topSpins = max(topSpins, a.spins or 0) end
   for i = 1, ACCT_ROWS do
     local r, a = self.acctRows[i], list[first + i]
     r:SetShown(a ~= nil)
     if a then
       r.acct = a.name
       local net = (a.wagered or 0) - (a.won or 0)
-      r.cells[1]:SetText("|cffffffff" .. ns.ShortName(a.name) .. "|r" .. (ns.TradeWatch and ns.TradeWatch.Tag(a.name) or ""))
+      setPortrait(r, a.name)
+      r.cells[1]:SetText("|c" .. L.ClassColor(classOf[a.name]) .. ns.ShortName(a.name) .. "|r" .. (ns.TradeWatch and ns.TradeWatch.Tag(a.name) or ""))
       local st = a.settle
+      r.tick:SetTexture(a.dispute and TICK.frozen or (a.seated and not a.pending) and TICK.ready or a.seated and TICK.waiting or nil)
+      r.tick:SetShown((a.dispute or a.seated) and true or false)
+      r.portrait:SetDesaturated(not a.seated)
+      L.SeatBar(r, a, topSpins, W - 70 - 44 - 250)
       r.cells[2]:SetText(a.dispute and "|cffff4040FROZEN|r" or st and st.state == "offered" and "|cffffd040fix offered|r"
         or st and st.state == "disputed" and "|cffff8040disputed|r"
         or st and st.state == "booked" and "|cffffd040fix unconfirmed|r"

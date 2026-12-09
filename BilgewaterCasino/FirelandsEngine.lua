@@ -49,16 +49,16 @@ local function sym(name, ...)
 end
 G.Symbols = {
   [CROWN] = sym("Sulfuras", "INV_Hammer_Unique_Sulfuras", "INV_Hammer_14", "INV_Hammer_04"),
-  [GLASS] = sym("Crown of Destruction", "INV_Crown_01", "INV_Crown_02", "INV_Helmet_25"),
-  [RING] = sym("Band of Sulfuras", "INV_Jewelry_Ring_15", "INV_Jewelry_Ring_03", "INV_Jewelry_Ring_01"),
-  [CHALICE] = sym("Fiery Core", "INV_Misc_Gem_Bloodstone_01", "INV_Misc_Orb_05", "Spell_Fire_Fire"),
+  [GLASS] = sym("Crown of Destruction", "INV_Crown_15", "INV_Crown_01", "INV_Crown_02", "INV_Helmet_25"),
+  [RING] = sym("Band of Sulfuras", "INV_Jewelry_Ring_25", "INV_Jewelry_Ring_15", "INV_Jewelry_Ring_03", "INV_Jewelry_Ring_01"),
+  [CHALICE] = sym("Fiery Core", "INV_Elemental_Primal_Fire", "INV_Misc_Gem_Bloodstone_01", "INV_Misc_Orb_05", "Spell_Fire_Fire"),
   [RED] = sym("Fire Ruby", "INV_Misc_Gem_Bloodstone_03", "INV_Misc_Gem_Ruby_01"),
   [PURPLE] = sym("Shadowgem", "INV_Misc_Gem_Amethyst_01", "INV_Misc_Gem_Amethyst_02"),
   [YELLOW] = sym("Citrine", "INV_Misc_Gem_Opal_02", "INV_Misc_Gem_Topaz_01"),
   [GREEN] = sym("Jade", "INV_Misc_Gem_Stone_01", "INV_Misc_Gem_Emerald_01"),
   [BLUE] = sym("Lava Core", "Spell_Nature_Earthquake", "Spell_Fire_Volcano", "INV_Misc_Gem_Sapphire_01"),
   [SIGIL] = sym("Eye of Sulfuras", "INV_Misc_Gem_Pearl_05", "Spell_Fire_SealOfFire", "Spell_Fire_Incinerate"),
-  [ORB] = sym("Molten Orb", "Spell_Fire_FlameBolt", "Spell_Fire_Fireball02", "Spell_Fire_Fire"),
+  [ORB] = sym("Molten Orb", "Spell_Fire_MoltenBlood", "Spell_Fire_FlameBolt", "Spell_Fire_Fireball02", "Spell_Fire_Fire"),
 }
 
 -- Pays x total bet, by count anywhere: 8-9, 10-11, 12+

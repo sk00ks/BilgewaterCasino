@@ -3050,6 +3050,7 @@ end
 function UI:FinishPlay(st, bet, win, s, balanceBefore, balanceAfter, W)
   local winX = win / (self.tierBase or bet)
   if ns.Models and winX < TIERS[#TIERS].x then ns.Models.HostResult(self, win, bet) end
+  if winX >= TIERS[#TIERS].x and FX.Alert then FX.Alert("levelup") end -- a top-tier win
   self.tierBase = nil
   -- what this play really cost (a bought bonus or a paid mode costs more than the bet):
   -- the banner's multiple is of that, so a 100x buy that pays 120x reads 1.2x

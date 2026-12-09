@@ -210,6 +210,7 @@ function T.newClient(name, money)
     T.sounds[n or path] = (T.sounds[n or path] or 0) + 1
     return true, 1
   end
+  env.PlaySound = function(id) T.sounds["kit" .. tostring(id)] = (T.sounds["kit" .. tostring(id)] or 0) + 1 return true end
   env.StopSound = function() end
   env.IsControlKeyDown = function() return false end
   env.C_Timer = { After = function(sec, fn) T.timers[#T.timers + 1] = { at = T.now + sec, fn = fn } end }
