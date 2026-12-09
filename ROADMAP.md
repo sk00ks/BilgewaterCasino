@@ -1117,3 +1117,14 @@ An audit of the BWDISPUTE and BWTRADEW handlers (`tools/test_dispute_input.lua`)
   intended) and which trades open the table's trade panel (a private trade with someone we have
   no table with no longer does).
 - No protocol or fingerprint change, no new saved fields. New suite `tools/test_adjstranger.lua`.
+
+## 2026-12-09: say plainly what's public (#13, part; harness only)
+
+- **Link my characters** (and `/bilgewater alts on`) now says it signs and posts every character
+  on this account, both factions, to Bilgewater Net. FRIENDS_GUIDE says the same.
+- `tools/export_site.js` (and so `upload_site.js`) prints a note that the exported debt board
+  lists character names, and that publishing the website makes that list public.
+- **The /say beacon is gone** (owner's call): the SAY HELLO button, `/bilgewater beacon` and the
+  listener that whispered back to anyone saying the "[Bilgewater Net]" tag. It advertised a
+  gambling addon in public chat and let anyone list nearby users. Communities, guild, group,
+  friends and past tables still find players. The guide PDF needs a reprint.

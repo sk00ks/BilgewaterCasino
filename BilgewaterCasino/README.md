@@ -236,8 +236,8 @@ whispers; nobody can forge or alter one.
   who is the only one online able to invite is asked to let members invite. Nothing can keep
   players online around the clock (a relay character left running would be a bot), so the
   more players overlap, the better the net holds.
-- **Without communities:** guild, group and friends-list pings, everyone you've played with,
-  and **Say hello** (one line in /say for addon users nearby).
+- **Without communities:** guild, group and friends-list pings, and everyone you've played
+  with.
 - **Linked characters** (`/bilgewater alts on`, or the box on the page): each character's own
   key signs the link, and hosts lists show your history with any of them.
 - **Archive mode** (`/bilgewater archive on|off|prune`) is for the website's owner: that client

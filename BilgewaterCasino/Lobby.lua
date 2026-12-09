@@ -2345,15 +2345,12 @@ function L:BuildNet(p)
     GameTooltip:Show()
   end)
   comm:SetScript("OnLeave", function() GameTooltip:Hide() end)
-  local hello = skinButton(p, "SAY HELLO", 96, 22, function() Cm.Beacon() end)
-  hello:SetPoint("LEFT", comm, "RIGHT", 6, 0)
-  tooltip(hello, "Say hello", "Says one line in /say so addon users standing near you find you (handy in a capital city).")
   self.netShowChat = check(p, "Net chat in my chat window", function() return ns.db.netChatPrint ~= false end,
     function(v) ns.db.netChatPrint = v end)
-  self.netShowChat:SetPoint("LEFT", hello, "RIGHT", 12, 0)
+  self.netShowChat:SetPoint("LEFT", comm, "RIGHT", 12, 0)
   self.netAlts = check(p, "Link my characters", function() return ns.db.altLink end,
     function(v) ns.db.altLink = v or nil if v then Cm.AnnounceAlts() end end,
-    "Your characters on this account vouch for each other with their own keys, so a reputation earned on one counts for all.")
+    "Your characters on this account vouch for each other with their own keys, so a reputation earned on one counts for all.\n\n|cffff8040Public:|r this signs and posts EVERY character on this account (both factions) to Bilgewater Net, so anyone on the Net can see they're all yours.")
   self.netAlts:SetPoint("LEFT", self.netShowChat.label, "RIGHT", 12, 0)
   -- History follows play live, so a hand played with the page open shows up at once.
   ns.On("HISTORY", function() if L.current == "history" and L.frame and L.frame:IsShown() then L:RefreshHistory() end end)
