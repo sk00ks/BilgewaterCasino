@@ -964,7 +964,7 @@ local SKINS = {
     ring = { 1, 0.45, 0.05 }, btn = { 0.5, 0.28, 0.08 }, lit = { 1, 0.78, 0.2 },
     warm = { 1, 0.82, 0.3 }, cold = { 1, 0.3, 0.15 }, ledCap = { 1, 0.75, 0.3 }, emblemGlow = { 1, 0.6, 0.15 },
     emblem = "Interface\\Icons\\Achievement_Character_Goblin_Male", emblemAlt = "Interface\\Icons\\INV_Misc_Coin_17",
-    ambient = "ember",
+    ambient = "ember", burst = "fire",
     art = { path = "Interface\\Glues\\LoadingScreens\\LoadingScreen_GoblinMine_MasterWidescreen_BattleForAzeroth", alt = "Interface\\Glues\\LoadingScreens\\LoadScreenBlackrockDepths", shade = { 0.08, 0.03, 0 } },
   },
   wolves = {
@@ -973,8 +973,8 @@ local SKINS = {
     ring = { 0.3, 0.65, 1 }, btn = { 0.16, 0.3, 0.55 }, lit = { 0.6, 0.85, 1 },
     warm = { 0.85, 0.95, 1 }, cold = { 0.35, 0.6, 1 }, ledCap = { 0.65, 0.85, 1 }, emblemGlow = { 0.4, 0.7, 1 },
     emblem = "Interface\\Icons\\Spell_Nature_SpiritWolf", emblemAlt = "Interface\\Icons\\Ability_Hunter_Pet_Wolf",
-    ambient = "snow",
-    art = { path = "Interface\\Glues\\LoadingScreens\\LoadScreenPvPBattleground", shade = { 0, 0.02, 0.06 } },
+    ambient = "snow", burst = "frost",
+    art = { path = "Interface\\Glues\\LoadingScreens\\LoadScreenPvPBattleground", alt = "Interface\\Glues\\LoadingScreens\\LoadScreenEasternKingdom", shade = { 0, 0.02, 0.06 } },
   },
   worgen = {
     cabinet = "cabinet_worgen", panel = "panel_worgen", led = "led_worgen", tile = "tile_worgen", spin = "spin_worgen", spinDown = "spin_worgen_down",
@@ -982,7 +982,7 @@ local SKINS = {
     ring = { 0.55, 0.9, 0.7 }, btn = { 0.16, 0.3, 0.22 }, lit = { 0.7, 1, 0.8 },
     warm = { 0.95, 0.95, 0.85 }, cold = { 0.5, 0.85, 0.65 }, ledCap = { 0.8, 0.95, 0.85 }, emblemGlow = { 0.55, 1, 0.7 },
     emblem = "Interface\\Icons\\Ability_Worgen_Darkflight", emblemAlt = "Interface\\Icons\\Ability_Mount_BlackDireWolf",
-    ambient = "fog",
+    ambient = "fog", burst = "moon",
     art = { path = "Interface\\Glues\\LoadingScreens\\LoadScreenGilneasBG", alt = "Interface\\Glues\\LoadingScreens\\LoadScreenShadowfangKeep", shade = { 0, 0.03, 0.02 } },
   },
   faire = {
@@ -991,7 +991,7 @@ local SKINS = {
     ring = { 1, 0.4, 0.85 }, btn = { 0.4, 0.12, 0.45 }, lit = { 1, 0.6, 0.95 },
     warm = { 1, 0.9, 0.6 }, cold = { 0.75, 0.4, 1 }, ledCap = { 1, 0.85, 0.5 }, emblemGlow = { 1, 0.45, 0.9 },
     emblem = "Interface\\Icons\\INV_Misc_Ticket_Tarot_Madness", emblemAlt = "Interface\\Icons\\INV_Misc_Food_19",
-    ambient = "confetti",
+    ambient = "confetti", burst = "arcane",
     art = { path = "Interface\\Glues\\LoadingScreens\\LoadScreenDarkmoonIsland_ClassicLogo", alt = "Interface\\Glues\\LoadingScreens\\LoadScreenDarkmoonIsland", alt2 = "Interface\\Glues\\LoadingScreens\\LoadScreenEasternKingdom", shade = { 0.06, 0, 0.08 } },
   },
   bass = {
@@ -1000,8 +1000,8 @@ local SKINS = {
     ring = { 0.3, 0.8, 1 }, btn = { 0.1, 0.32, 0.42 }, lit = { 0.5, 0.9, 1 },
     warm = { 1, 0.85, 0.55 }, cold = { 0.3, 0.75, 1 }, ledCap = { 0.9, 0.85, 0.65 }, emblemGlow = { 0.35, 0.85, 1 },
     emblem = "Interface\\Icons\\INV_Fishingpole_02", emblemAlt = "Interface\\Icons\\Trade_Fishing",
-    ambient = "bubble",
-    art = { path = "Interface\\Glues\\LoadingScreens\\LoadScreenZulGurub", shade = { 0, 0.03, 0.05 } },
+    ambient = "bubble", burst = "water",
+    art = { path = "Interface\\Glues\\LoadingScreens\\LoadScreenZulGurub", alt = "Interface\\Glues\\LoadingScreens\\LoadScreenStranglethorn", shade = { 0, 0.03, 0.05 } },
   },
   heist = {
     cabinet = "cabinet_heist", panel = "panel_heist", led = "led_heist", tile = "tile_heist", spin = "spin_heist", spinDown = "spin_heist_down",
@@ -1009,7 +1009,7 @@ local SKINS = {
     ring = { 1, 0.8, 0.3 }, btn = { 0.3, 0.16, 0.36 }, lit = { 1, 0.85, 0.4 },
     warm = { 1, 0.85, 0.45 }, cold = { 0.7, 0.5, 1 }, ledCap = { 1, 0.88, 0.55 }, emblemGlow = { 1, 0.8, 0.3 },
     emblem = "Interface\\Icons\\INV_Misc_Bandana_03", emblemAlt = "Interface\\Icons\\INV_Misc_Coin_01",
-    ambient = "glint",
+    ambient = "glint", burst = "shadow",
     art = { path = "Interface\\Glues\\LoadingScreens\\LoadScreenStormwindStockade", alt = "Interface\\Glues\\LoadingScreens\\LoadScreenEasternKingdom", shade = { 0.05, 0.02, 0.08 } },
   },
   crew = {
@@ -1018,7 +1018,7 @@ local SKINS = {
     ring = { 0.45, 0.9, 1 }, btn = { 0.08, 0.26, 0.3 }, lit = { 0.6, 1, 0.6 },
     warm = { 0.75, 1, 0.55 }, cold = { 0.45, 0.85, 1 }, ledCap = { 0.9, 0.95, 1 }, emblemGlow = { 0.4, 1, 0.5 },
     emblem = "Interface\\Icons\\INV_Pet_Cats_WhiteKitten", emblemAlt = "Interface\\Icons\\INV_Misc_Bone_HumanSkull_01",
-    ambient = "plague",
+    ambient = "plague", burst = "plague",
     art = { path = "Interface\\Glues\\LoadingScreens\\LoadScreenNaxxramas", alt = "Interface\\Glues\\LoadingScreens\\LoadScreenScholomance", shade = { 0, 0.04, 0.03 } },
   },
   anubis = {
@@ -1027,7 +1027,7 @@ local SKINS = {
     ring = { 1, 0.78, 0.35 }, btn = { 0.4, 0.26, 0.08 }, lit = { 1, 0.85, 0.45 },
     warm = { 1, 0.82, 0.45 }, cold = { 0.75, 0.45, 1 }, ledCap = { 1, 0.9, 0.6 }, emblemGlow = { 1, 0.75, 0.3 },
     emblem = "Interface\\Icons\\INV_Misc_AhnQirajTrinket_01", emblemAlt = "Interface\\Icons\\INV_Misc_Idol_03",
-    ambient = "sand",
+    ambient = "sand", burst = "gold",
     art = { path = "Interface\\Glues\\LoadingScreens\\LoadScreenAhnQiraj40man", alt = "Interface\\Glues\\LoadingScreens\\LoadScreenAhnQiraj20man", shade = { 0.06, 0.03, 0.01 } },
   },
   boars = {
@@ -1036,8 +1036,8 @@ local SKINS = {
     ring = { 1, 0.2, 0.2 }, btn = { 0.45, 0.16, 0.1 }, lit = { 1, 0.35, 0.3 },
     warm = { 1, 0.85, 0.6 }, cold = { 1, 0.18, 0.2 }, ledCap = { 1, 0.8, 0.65 }, emblemGlow = { 1, 0.2, 0.2 },
     emblem = "Interface\\Icons\\INV_Misc_Head_Quillboar_01", emblemAlt = "Interface\\Icons\\INV_Misc_Gem_Bloodstone_01",
-    ambient = "thorn",
-    art = { path = "Interface\\Glues\\LoadingScreens\\LoadScreenRazorfenKraul", shade = { 0.08, 0.01, 0 } },
+    ambient = "thorn", burst = "blood",
+    art = { path = "Interface\\Glues\\LoadingScreens\\LoadScreenRazorfenKraul", alt = "Interface\\Glues\\LoadingScreens\\LoadScreenRazorfenDowns", shade = { 0.08, 0.01, 0 } },
   },
   murlocs = {
     cabinet = "cabinet_fish", panel = "panel_fish", led = "led_fish", tile = "tile_fish", spin = "spin_fish", spinDown = "spin_fish_down",
@@ -1045,8 +1045,8 @@ local SKINS = {
     ring = { 0.25, 0.95, 0.85 }, btn = { 0.08, 0.36, 0.36 }, lit = { 0.35, 1, 0.9 },
     warm = { 1, 0.85, 0.45 }, cold = { 0.25, 0.95, 0.85 }, ledCap = { 0.6, 1, 0.92 }, emblemGlow = { 0.3, 1, 0.85 },
     emblem = "Interface\\Icons\\INV_Misc_Head_Murloc_01", emblemAlt = "Interface\\Icons\\INV_Misc_Fish_02",
-    ambient = "bubble",
-    art = { path = "Interface\\Glues\\LoadingScreens\\LoadScreenBlackfathomDeeps", shade = { 0, 0.04, 0.06 } },
+    ambient = "bubble", burst = "water",
+    art = { path = "Interface\\Glues\\LoadingScreens\\LoadScreenBlackfathomDeeps", alt = "Interface\\Glues\\LoadingScreens\\LoadScreenKalimdor", shade = { 0, 0.04, 0.06 } },
   },
   winds = {
     cabinet = "cabinet_winds", panel = "panel_winds", led = "led_winds", tile = "tile_winds", spin = "spin_winds", spinDown = "spin_winds_down",
@@ -1054,7 +1054,7 @@ local SKINS = {
     ring = { 0.55, 0.65, 1 }, btn = { 0.16, 0.18, 0.46 }, lit = { 0.7, 0.75, 1 },
     warm = { 0.9, 0.92, 1 }, cold = { 0.6, 0.45, 1 }, ledCap = { 0.8, 0.85, 1 }, emblemGlow = { 0.55, 0.6, 1 },
     emblem = "Interface\\Icons\\Spell_Nature_Lightning", emblemAlt = "Interface\\Icons\\Spell_Nature_Cyclone",
-    ambient = "wisp",
+    ambient = "wisp", burst = "storm",
     art = { path = "Interface\\Glues\\LoadingScreens\\LoadScreen_Classic_Storm_Cliffs", alt = "Interface\\Glues\\LoadingScreens\\LoadScreenSkywall", alt2 = "Interface\\Glues\\LoadingScreens\\LoadScreenHyjal", shade = { 0.02, 0.03, 0.08 } },
   },
   treats = {
@@ -1063,8 +1063,8 @@ local SKINS = {
     ring = { 1, 0.55, 0.15 }, btn = { 0.42, 0.14, 0.05 }, lit = { 1, 0.75, 0.35 },
     warm = { 1, 0.85, 0.6 }, cold = { 0.7, 0.35, 0.9 }, ledCap = { 1, 0.7, 0.3 }, emblemGlow = { 1, 0.5, 0.1 },
     emblem = "Interface\\Icons\\INV_Misc_Food_59", emblemAlt = "Interface\\Icons\\INV_Misc_Bag_28_Halloween",
-    ambient = "leaf",
-    art = { path = "Interface\\Glues\\LoadingScreens\\LoadScreenMonastery", shade = { 0.08, 0, 0.1 } },
+    ambient = "leaf", burst = "fel",
+    art = { path = "Interface\\Glues\\LoadingScreens\\LoadScreenMonastery", alt = "Interface\\Glues\\LoadingScreens\\LoadScreenShadowfangKeep", shade = { 0.08, 0, 0.1 } },
   },
   wanted = {
     cabinet = "cabinet_wanted", panel = "panel_wanted", led = "led_wanted", tile = "tile_wanted", spin = "spin_wanted", spinDown = "spin_wanted_down",
@@ -1072,8 +1072,8 @@ local SKINS = {
     ring = { 0.95, 0.4, 0.2 }, btn = { 0.4, 0.12, 0.05 }, lit = { 1, 0.7, 0.4 },
     warm = { 1, 0.85, 0.6 }, cold = { 0.8, 0.3, 0.2 }, ledCap = { 1, 0.75, 0.4 }, emblemGlow = { 1, 0.4, 0.2 },
     emblem = "Interface\\Icons\\INV_Misc_Bandana_03", emblemAlt = "Interface\\Icons\\INV_Misc_Note_01",
-    ambient = "dust",
-    art = { path = "Interface\\Glues\\LoadingScreens\\LoadScreenDeadmines" },
+    ambient = "dust", burst = "fire",
+    art = { path = "Interface\\Glues\\LoadingScreens\\LoadScreenDeadmines", alt = "Interface\\Glues\\LoadingScreens\\LoadScreenStormwindStockade" },
   },
   booty = {
     cabinet = "cabinet_booty", panel = "panel_booty", led = "led_booty", tile = "tile_booty", spin = "spin_booty", spinDown = "spin_booty_down",
@@ -1081,7 +1081,7 @@ local SKINS = {
     ring = { 1, 0.5, 0.75 }, btn = { 0.42, 0.1, 0.28 }, lit = { 1, 0.75, 0.85 },
     warm = { 1, 0.85, 0.7 }, cold = { 0.35, 0.75, 1 }, ledCap = { 1, 0.75, 0.85 }, emblemGlow = { 1, 0.45, 0.7 },
     emblem = "Interface\\Icons\\INV_Misc_Bandana_01", emblemAlt = "Interface\\Icons\\INV_Drink_04",
-    ambient = "bubble",
+    ambient = "bubble", burst = "coins",
     tierNames = { ["BIG WIN"] = "BIG FINISH", ["HUGE WIN"] = "HUGE LOAD", ["MEGA WIN"] = "MEGA LOAD", ["EPIC WIN"] = "BLOWN AWAY", ["LEGENDARY WIN"] = "THE MOTHERLODE" },
     art = { path = "Interface\\Glues\\LoadingScreens\\LoadScreenStranglethorn", alt = "Interface\\Glues\\LoadingScreens\\LoadScreenDeadmines", alt2 = "Interface\\Glues\\LoadingScreens\\LoadScreenEasternKingdom", shade = { 0.08, 0.02, 0.1 } },
   },
@@ -1091,7 +1091,7 @@ local SKINS = {
     ring = { 1, 0.45, 0.15 }, btn = { 0.32, 0.1, 0.38 }, lit = { 1, 0.65, 0.3 },
     warm = { 1, 0.8, 0.45 }, cold = { 0.7, 0.4, 1 }, ledCap = { 1, 0.7, 0.35 }, emblemGlow = { 1, 0.4, 0.1 },
     emblem = "Interface\\Icons\\Achievement_Boss_Onyxia", emblemAlt = "Interface\\Icons\\INV_Misc_Head_Dragon_Black",
-    ambient = "ember",
+    ambient = "ember", burst = "fire",
     art = { path = "Interface\\Glues\\LoadingScreens\\LoadScreenBlackrockSpire", alt = "Interface\\Glues\\LoadingScreens\\LoadScreenBlackrockDepths", shade = { 0.08, 0.01, 0.06 } },
   },
   kodo = {
@@ -1100,7 +1100,7 @@ local SKINS = {
     ring = { 1, 0.7, 0.25 }, btn = { 0.42, 0.24, 0.08 }, lit = { 1, 0.85, 0.4 },
     warm = { 1, 0.88, 0.55 }, cold = { 0.55, 0.8, 0.35 }, ledCap = { 1, 0.82, 0.45 }, emblemGlow = { 1, 0.7, 0.2 },
     emblem = "Interface\\Icons\\Ability_Mount_Kodo_03", emblemAlt = "Interface\\Icons\\INV_Misc_Coin_17",
-    ambient = "dust",
+    ambient = "dust", burst = "gold",
     art = { path = "Interface\\Glues\\LoadingScreens\\LoadScreenMaraudon", alt = "Interface\\Glues\\LoadingScreens\\LoadScreenRazorfenDowns", alt2 = "Interface\\Glues\\LoadingScreens\\LoadScreenKalimdor", shade = { 0.08, 0.04, 0 } },
   },
   azshara = {
@@ -1109,7 +1109,7 @@ local SKINS = {
     ring = { 0.45, 0.7, 1 }, btn = { 0.14, 0.18, 0.45 }, lit = { 0.65, 0.85, 1 },
     warm = { 1, 0.88, 0.6 }, cold = { 0.6, 0.45, 1 }, ledCap = { 0.7, 0.85, 1 }, emblemGlow = { 0.5, 0.7, 1 },
     emblem = "Interface\\Icons\\Achievement_Boss_Azshara", emblemAlt = "Interface\\Icons\\Achievement_Character_Nightelf_Female",
-    ambient = "bubble",
+    ambient = "bubble", burst = "arcane",
     art = { path = "Interface\\Glues\\LoadingScreens\\LoadScreenWellOfEternity", alt = "Interface\\Glues\\LoadingScreens\\LoadScreenBlackfathomDeeps", alt2 = "Interface\\Glues\\LoadingScreens\\LoadScreenKalimdor", shade = { 0.02, 0.03, 0.1 } },
   },
   vault = {
@@ -1118,7 +1118,7 @@ local SKINS = {
     ring = { 1, 0.6, 0.2 }, btn = { 0.36, 0.26, 0.16 }, lit = { 1, 0.85, 0.55 },
     warm = { 1, 0.75, 0.4 }, cold = { 0.7, 0.88, 1 }, ledCap = { 1, 0.8, 0.5 }, emblemGlow = { 0.7, 0.9, 1 },
     emblem = "Interface\\Icons\\INV_Misc_Gem_Diamond_02", emblemAlt = "Interface\\Icons\\INV_Ingot_03",
-    ambient = "ember",
+    ambient = "ember", burst = "coins",
     art = { path = "Interface\\Glues\\LoadingScreens\\LoadScreenUldaman", alt = "Interface\\Glues\\LoadingScreens\\LoadScreenBlackrockDepths", shade = { 0.06, 0.04, 0.02 } },
   },
   roulette = {
@@ -1127,7 +1127,7 @@ local SKINS = {
     ring = { 1, 0.3, 0.2 }, btn = { 0.4, 0.1, 0.08 }, lit = { 1, 0.6, 0.4 },
     warm = { 1, 0.8, 0.4 }, cold = { 0.3, 0.9, 0.5 }, ledCap = { 1, 0.7, 0.4 }, emblemGlow = { 1, 0.4, 0.2 },
     emblem = "Interface\\Icons\\INV_Misc_Coin_02", emblemAlt = "Interface\\Icons\\INV_Misc_Coin_01",
-    ambient = "ember",
+    ambient = "glint", burst = "coins",
     art = { path = "Interface\\Glues\\LoadingScreens\\LoadScreenWailingCaverns", alt = "Interface\\Glues\\LoadingScreens\\LoadScreenKalimdor", shade = { 0.08, 0.02, 0.01 } },
   },
   keno = {
@@ -1136,7 +1136,7 @@ local SKINS = {
     ring = { 0.4, 0.85, 1 }, btn = { 0.12, 0.25, 0.4 }, lit = { 0.6, 0.9, 1 },
     warm = { 1, 0.85, 0.4 }, cold = { 0.4, 0.8, 1 }, ledCap = { 0.6, 0.9, 1 }, emblemGlow = { 0.4, 0.8, 1 },
     emblem = "Interface\\Icons\\INV_Gizmo_01", emblemAlt = "Interface\\Icons\\Trade_Engineering",
-    ambient = "bubble",
+    ambient = "bubble", burst = "arcane",
     art = { path = "Interface\\Glues\\LoadingScreens\\LoadScreenGnomeregan", alt = "Interface\\Glues\\LoadingScreens\\LoadScreenEasternKingdom", shade = { 0.01, 0.04, 0.08 } },
   },
   dice = {
@@ -1145,7 +1145,7 @@ local SKINS = {
     ring = { 1, 0.6, 0.2 }, btn = { 0.35, 0.2, 0.08 }, lit = { 1, 0.8, 0.45 },
     warm = { 1, 0.75, 0.35 }, cold = { 0.9, 0.5, 0.3 }, ledCap = { 1, 0.75, 0.4 }, emblemGlow = { 1, 0.6, 0.2 },
     emblem = "Interface\\Icons\\INV_Misc_Dice_02", emblemAlt = "Interface\\Icons\\INV_Misc_Dice_01",
-    ambient = "ember",
+    ambient = "dust", burst = "coins",
     art = { path = "Interface\\Glues\\LoadingScreens\\LoadScreenBlackrockDepths", alt = "Interface\\Glues\\LoadingScreens\\LoadScreenBlackrockSpire", shade = { 0.08, 0.03, 0.01 } },
   },
   blackjack = {
@@ -1154,7 +1154,7 @@ local SKINS = {
     ring = { 0.3, 0.9, 0.5 }, btn = { 0.08, 0.3, 0.16 }, lit = { 0.6, 1, 0.7 },
     warm = { 1, 0.84, 0.4 }, cold = { 0.4, 1, 0.6 }, ledCap = { 0.6, 1, 0.7 }, emblemGlow = { 0.4, 1, 0.5 },
     emblem = "Interface\\Icons\\INV_Misc_Ticket_Tarot_Furies", emblemAlt = "Interface\\Icons\\INV_Misc_Coin_02",
-    ambient = "ember",
+    ambient = "glint", burst = "coins",
     art = { path = "Interface\\Glues\\LoadingScreens\\LoadScreenZulFarrak", alt = "Interface\\Glues\\LoadingScreens\\LoadScreenStranglethorn", alt2 = "Interface\\Glues\\LoadingScreens\\LoadScreenKalimdor", shade = { 0.01, 0.06, 0.03 } },
   },
   firelands = {
@@ -1163,7 +1163,7 @@ local SKINS = {
     ring = { 1, 0.4, 0.1 }, btn = { 0.45, 0.12, 0.03 }, lit = { 1, 0.7, 0.3 },
     warm = { 1, 0.75, 0.3 }, cold = { 1, 0.35, 0.1 }, ledCap = { 1, 0.6, 0.25 }, emblemGlow = { 1, 0.4, 0.05 },
     emblem = "Interface\\Icons\\INV_Hammer_Unique_Sulfuras", emblemAlt = "Interface\\Icons\\Spell_Fire_Incinerate",
-    ambient = "ember",
+    ambient = "ember", burst = "fire",
     art = { path = "Interface\\Glues\\LoadingScreens\\LoadScreenMoltenCore", alt = "Interface\\Glues\\LoadingScreens\\LoadScreenFirelands", alt2 = "Interface\\Glues\\LoadingScreens\\LoadScreenBlackrockDepths", shade = { 0.1, 0.02, 0 } },
   },
   plinko = {
@@ -1172,7 +1172,7 @@ local SKINS = {
     ring = { 0.7, 0.35, 1 }, btn = { 0.3, 0.1, 0.45 }, lit = { 0.85, 0.6, 1 },
     warm = { 1, 0.82, 0.35 }, cold = { 0.6, 0.4, 1 }, ledCap = { 0.85, 0.6, 1 }, emblemGlow = { 0.7, 0.35, 1 },
     emblem = "Interface\\Icons\\INV_Misc_Ticket_Darkmoon_01", emblemAlt = "Interface\\Icons\\INV_Misc_Orb_05",
-    ambient = "confetti",
+    ambient = "confetti", burst = "arcane",
     art = { path = "Interface\\Glues\\LoadingScreens\\LoadScreenDarkmoonIsland", alt = "Interface\\Glues\\LoadingScreens\\LoadScreenDarkmoonIsland_ClassicLogo", alt2 = "Interface\\Glues\\LoadingScreens\\LoadScreenEasternKingdom", shade = { 0.06, 0, 0.1 } },
   },
   lunar = {
@@ -1181,7 +1181,7 @@ local SKINS = {
     ring = { 1, 0.3, 0.15 }, btn = { 0.5, 0.08, 0.05 }, lit = { 1, 0.7, 0.4 },
     warm = { 1, 0.8, 0.35 }, cold = { 0.6, 0.7, 1 }, ledCap = { 1, 0.75, 0.4 }, emblemGlow = { 1, 0.35, 0.15 },
     emblem = "Interface\\Icons\\INV_Misc_LuckyMoneyEnvelope", emblemAlt = "Interface\\Icons\\INV_Misc_ElvenCoins",
-    ambient = "wisp",
+    ambient = "wisp", burst = "gold",
     art = { path = "Interface\\Glues\\LoadingScreens\\LoadScreenHyjal", alt = "Interface\\Glues\\LoadingScreens\\LoadScreenDireMaul", alt2 = "Interface\\Glues\\LoadingScreens\\LoadScreenKalimdor", shade = { 0.06, 0.01, 0.02 } },
   },
   smokywood = {
@@ -1190,7 +1190,7 @@ local SKINS = {
     ring = { 0.95, 0.25, 0.25 }, btn = { 0.45, 0.06, 0.08 }, lit = { 1, 0.6, 0.6 },
     warm = { 1, 0.85, 0.5 }, cold = { 0.4, 0.9, 0.5 }, ledCap = { 1, 0.7, 0.7 }, emblemGlow = { 1, 0.3, 0.3 },
     emblem = "Interface\\Icons\\INV_Holiday_Christmas_Present_01", emblemAlt = "Interface\\Icons\\INV_Misc_Gift_01",
-    ambient = "snow",
+    ambient = "snow", burst = "frost",
     art = { path = "Interface\\Glues\\LoadingScreens\\LoadScreenWintergrasp", alt = "Interface\\Glues\\LoadingScreens\\LoadScreenPvPBattleground", alt2 = "Interface\\Glues\\LoadingScreens\\LoadScreenEasternKingdom", shade = { 0.02, 0.04, 0.08 } },
   },
   arena = {
@@ -1199,7 +1199,7 @@ local SKINS = {
     ring = { 1, 0.6, 0.2 }, btn = { 0.42, 0.2, 0.06 }, lit = { 1, 0.78, 0.35 },
     warm = { 1, 0.82, 0.45 }, cold = { 0.4, 0.6, 1 }, ledCap = { 1, 0.82, 0.5 }, emblemGlow = { 1, 0.5, 0.15 },
     emblem = "Interface\\Icons\\INV_Gauntlets_10", emblemAlt = "Interface\\Icons\\INV_Gauntlets_04",
-    ambient = "dust",
+    ambient = "dust", burst = "blood",
     art = { path = "Interface\\Glues\\LoadingScreens\\LoadScreenNagrandArenaBattlegrounds", alt = "Interface\\Glues\\LoadingScreens\\LoadScreenRuinsofLordaeronBattlegrounds", alt2 = "Interface\\Glues\\LoadingScreens\\LoadScreenZulGurub", shade = { 0.06, 0.03, 0.01 } },
   },
   pit = {
@@ -1208,7 +1208,7 @@ local SKINS = {
     ring = { 1, 0.45, 0.15 }, btn = { 0.4, 0.16, 0.05 }, lit = { 1, 0.75, 0.4 },
     warm = { 1, 0.7, 0.3 }, cold = { 0.9, 0.4, 0.25 }, ledCap = { 1, 0.7, 0.35 }, emblemGlow = { 1, 0.4, 0.15 },
     emblem = "Interface\\Icons\\INV_Misc_Bone_HumanSkull_01", emblemAlt = "Interface\\Icons\\INV_Misc_Dice_01",
-    ambient = "dust",
+    ambient = "dust", burst = "coins",
     art = { path = "Interface\\Glues\\LoadingScreens\\LoadScreenTanaris", alt = "Interface\\Glues\\LoadingScreens\\LoadScreenZulFarrak", alt2 = "Interface\\Glues\\LoadingScreens\\LoadScreenKalimdor", shade = { 0.08, 0.04, 0.01 } },
   },
 }
@@ -1359,6 +1359,7 @@ function UI:SetGame(id)
   self.overlay:SetPoint("TOPLEFT", win, "TOPLEFT", -16, k and 60 or 26)
   self.overlay:SetPoint("BOTTOMRIGHT", win, "BOTTOMRIGHT", 16, -20)
   if self.paytable:IsShown() then self.paytable:Hide() end
+  if ns.Models then ns.Models.HostSet(self) end
   self:Refresh()
   -- a pinned paytable follows you to the next game
   if follow and self.game == id then self:TogglePaytable() end
@@ -2059,6 +2060,11 @@ function UI:ShowBigWin(name, rayColor)
   self.overlayActive = true
   FX.Fade(o, 0, 1, 0.2)
   FX.Pop(o.holder, 0.3, 1, 0.55, Ease.outElastic)
+  if self.skin and self.skin.burst then
+    local x, y = FX.Pos(o.holder)
+    local d = BW_TIER[name] or BW_TIER["BIG WIN"]
+    FX.ThemeBurst(self.skin.burst, x, y, 1 + 0.25 * d[1])
+  end
   if ns.Models then ns.Models.BigWin(self, name) end
 end
 
@@ -2987,6 +2993,10 @@ function UI:ShowOverlay(title, sub, color, hint)
   self.overlayActive = true
   FX.Fade(o, 0, 1, 0.2)
   FX.Pop(o.titleHolder, 0.2, 1, 0.5, Ease.outElastic)
+  if self.skin and self.skin.burst then
+    local x, y = FX.Pos(o.titleHolder)
+    FX.ThemeBurst(self.skin.burst, x, y, 1)
+  end
   if ns.Models then ns.Models.Overlay(self, title) end
 end
 
@@ -3039,6 +3049,7 @@ end
 -- W is the playback's token-guarded wait.
 function UI:FinishPlay(st, bet, win, s, balanceBefore, balanceAfter, W)
   local winX = win / (self.tierBase or bet)
+  if ns.Models and winX < TIERS[#TIERS].x then ns.Models.HostResult(self, win, bet) end
   self.tierBase = nil
   -- what this play really cost (a bought bonus or a paid mode costs more than the bet):
   -- the banner's multiple is of that, so a 100x buy that pays 120x reads 1.2x

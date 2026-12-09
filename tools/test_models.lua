@@ -12,6 +12,9 @@ local UIp, M = ns.UI, ns.Models
 ns.Fire("TOGGLE_UI", true)
 
 check(M ~= nil and UIp.models ~= nil, "model frames are built on the overlays")
+check(UIp.host ~= nil, "the host frame is built beside the cabinet")
+-- sections 1-9 check the banner's own boss: the host is off for them (section 12 has the host)
+ns.db.noHost = true
 local win, bonus = UIp.models.win, UIp.models.bonus
 
 -- record what each model frame is asked to show
@@ -55,13 +58,17 @@ check(#calls == 0, "no model is touched after the banner closed (" .. #calls .. 
 -- 4. a bonus overlay: you, the machine's NPC and its effect
 UIp:SetGame("faire")
 UIp:ShowOverlay("FREE SPINS", "10 SPINS", { 1, 0.4, 0.85 })
-check(bonus.me:IsShown() and saw("bme", "SetAnimation", M.ANIM.EXCLAIM), "bonus trigger: your character exclaims")
+check(bonus.me:IsShown() and saw("bme", "SetAnimation", M.ANIM.SHOUT), "bonus trigger: your character shouts")
+check(saw("bboss", "SetAnimation", M.GAME.faire.mascot.feature[1]) and M.GAME.faire.mascot.feature[1] == M.ANIM.BOW, "Silas bows at the trigger (his own feature move)")
 check(bonus.boss:IsShown() and saw("bboss", "SetDisplayInfo", 14855), "Silas Darkmoon (14855) stands beside the Faire bonus")
 check(saw("bfx", "SetModel", M.EFFECTS.arcaneBurst), "Darkmoon Faire's bonus effect")
 UIp:HideOverlay()
 run(1)
 UIp:ShowOverlay("FREE SPINS WIN", "", { 1, 0.4, 0.85 })
 check(saw("bme", "SetAnimation", M.ANIM.APPLAUD), "a feature's total: your character applauds")
+check(saw("bboss", "SetAnimation", M.GAME.faire.mascot.total[1]), "and the NPC plays its total move")
+run(2.5)
+check(saw("bme", "SetAnimation", M.ANIM.BOW), "then bows")
 UIp:HideOverlay()
 run(1)
 check(not bonus.me:IsShown() and not bonus.fx:IsShown(), "overlay closed: models hidden")
@@ -106,6 +113,15 @@ end
 for t, e in pairs(M.TIER_FX) do check(M.EFFECTS[e] ~= nil, t .. ": tier effect exists") end
 check(#M.CheckList() >= 17 + 27, "the in-game check list names every model")
 check(M.GAME.kettles.mascot ~= nil, "kettles: has an NPC too")
+for id, g in pairs(M.GAME) do
+  for _, k in ipairs({ "feature", "win", "total" }) do
+    local l = g.mascot[k]
+    local okList = type(l) == "table" and #l >= 1
+    for _, a in ipairs(l or {}) do if type(a) ~= "number" then okList = false end end
+    check(okList, id .. ": NPC has a " .. k .. " move list")
+  end
+end
+check(M.GAME.onyxia.mascot.feature[1] == M.ANIM.SPELL, "Onyxia casts (breathes) at a trigger")
 
 -- 8. a real big win plays through with the models and leaves nothing behind
 UIp:SetGame("kettles")
@@ -136,5 +152,98 @@ ns.Models.Preview(UIp)
 check(UIp.bigWin:IsShown(), "preview opens the banner")
 run(30)
 check(not UIp.bigWin:IsShown() and not UIp.overlay:IsShown(), "preview ends closed")
+
+-- 10. /bilgewater models: every ID tried once in a hidden frame; the report names what's missing
+local probeIds = {}
+c.fire("PLAYER_LOGIN")
+local report
+M.SelfCheck(function(r) report = r end)
+check(M.probe ~= nil and M.checking, "self-check started")
+local missingDisplay = { [11121] = true, [7163] = true } -- pretend: no Ragnaros, no Kebok
+M.probe.SetDisplayInfo = function(_, v) probeIds[#probeIds + 1] = v M.probe.cur = missingDisplay[v] and 0 or v end
+M.probe.SetModel = function(_, v) probeIds[#probeIds + 1] = v M.probe.cur = (v == M.EFFECTS.bomb) and 0 or v end
+M.probe.GetModelFileID = function() return M.probe.cur end
+run(80)
+check(report ~= nil and not M.checking, "self-check finished")
+if report then
+  local s = table.concat(report.none, ",") .. "|" .. table.concat(report.fallback, ",") .. "|" .. table.concat(report.missFx, ",")
+  check(s:find("kettles") and s:find("7163"), "kettles named: Kebok missing, no fallback (" .. s .. ")")
+  check(table.concat(report.fallback, ","):find("firelands uses 12129"), "firelands falls back to Baron Geddon")
+  check(table.concat(report.missFx, ","):find("bomb"), "missing spell effect named")
+  check(not M.probe:IsShown(), "probe hidden after")
+end
+calls = {}
+c.env.SlashCmdList.BILGEWATERCASINO("models")
+check(M.checking, "/bilgewater models starts the check")
+run(80)
+check(not M.checking, "and ends")
+
+-- 11. every game's skin names a theme burst, and the burst draws without errors
+for _, m in ipairs(UIp.MACHINES) do
+  UIp:SetGame(m.id)
+  check(UIp.skin and type(UIp.skin.burst) == "string", m.id .. ": skin has a theme burst")
+  UIp:ShowOverlay("TEST", "", { 1, 1, 1 })
+  UIp:HideOverlay()
+  run(0.5)
+end
+for _, k in ipairs({ "fire", "coins", "frost", "fel", "nope" }) do ns.FX.ThemeBurst(k, 100, 100, 2) end
+check(true, "theme bursts of every kind draw")
+
+-- 12. the host stands beside the cabinet and reacts there instead of a second copy on the banner
+ns.db.noHost = nil
+local h = UIp.host
+local hcalls = {}
+for _, k in ipairs({ "SetDisplayInfo", "SetAnimation" }) do h[k] = function(_, v) hcalls[#hcalls + 1] = { k = k, v = v } end end
+local function hsaw(k, v) for _, e in ipairs(hcalls) do if e.k == k and (v == nil or e.v == v) then return true end end return false end
+UIp:SetGame("blackjack")
+check(h:IsShown() and hsaw("SetDisplayInfo", 7167), "Baron Revilgaz stands beside the blackjack table")
+hcalls = {}
+ns.FX.Voice("blackjack", "hello", true)
+check(hsaw("SetAnimation", M.GAME.blackjack.mascot.hello[1]), "and welcomes you with his hello line")
+run(6)
+check(hsaw("SetAnimation", M.ANIM.STAND), "then goes back to standing")
+-- a lost hand: he laughs (the chance is forced here)
+local rnd = math.random
+math.random = function(a, b) if a then return rnd(a, b) end return 0 end
+hcalls = {}
+M.HostResult(UIp, 0, 100)
+check(hsaw("SetAnimation", M.ANIM.LAUGH), "a lost hand: the dealer laughs")
+hcalls = {}
+M.HostResult(UIp, 150, 100)
+check(hsaw("SetAnimation", M.GAME.blackjack.mascot.total[1]), "a won hand: the dealer claps")
+math.random = rnd
+-- a slot's ordinary spin: no reaction
+UIp:SetGame("onyxia")
+hcalls = {}
+M.HostResult(UIp, 0, 100)
+check(not hsaw("SetAnimation", M.ANIM.LAUGH), "slots: no laugh at every losing spin")
+check(h.game == "onyxia", "the host follows the machine (Onyxia)")
+-- big win: the host roars beside the cabinet, the banner shows no second Onyxia
+calls, hcalls = {}, {}
+UIp:ShowBigWin("BIG WIN", { 1, 0.8, 0.3 })
+check(hsaw("SetAnimation", M.GAME.onyxia.mascot.win[1]), "big win: the host reacts")
+check(not win.boss:IsShown(), "and the banner has no second copy")
+UIp:HideBigWin()
+run(1)
+check(h:IsShown(), "the host stays after the banner")
+-- a bonus trigger: the host plays its feature move
+hcalls = {}
+UIp:ShowOverlay("DEEP BREATH", "", { 1, 0.5, 0.2 })
+check(hsaw("SetAnimation", M.ANIM.SPELL), "bonus trigger: Onyxia casts beside the cabinet")
+UIp:HideOverlay()
+run(1)
+-- switched off: gone, and the banner gets its boss back
+c.env.SlashCmdList.BILGEWATERCASINO("models host off")
+check(ns.db.noHost and not h:IsShown(), "/bilgewater models host off hides the host")
+UIp:ShowBigWin("BIG WIN", { 1, 0.8, 0.3 })
+check(win.boss:IsShown(), "host off: the banner shows the boss again")
+UIp:HideBigWin()
+run(1)
+c.env.SlashCmdList.BILGEWATERCASINO("models host on")
+check(not ns.db.noHost and h:IsShown(), "and back on")
+ns.db.noModels = true
+UIp:SetGame("kettles")
+check(not h:IsShown(), "models off: no host either")
+ns.db.noModels = nil
 
 print("WIN MODEL TESTS PASSED")
