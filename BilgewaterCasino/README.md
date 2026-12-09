@@ -113,6 +113,7 @@ Commands:
 | `/bilgewater net`, `/bilgewater chat <text>`, `/bilgewater netchat on\|off`, `/bilgewater mute\|unmute <name>` | Bilgewater Net page; talk; net chat in your chat window; hide someone |
 | `/bilgewater communities`, `/bilgewater invite [code]`, `/bilgewater autoinvite on\|off`, `/bilgewater alts on\|off` | Communities list; share or check an invite code; auto-invite; linked characters |
 | `/bilgewater rotate-key [revoke\|confirm\|cancel]` | A new signing key handed over by the old one; `revoke` if it may have leaked |
+| `/bilgewater models`, `/bilgewater models preview`, `/bilgewater models host on\|off` | Which 3D models and spell effects this client has; preview them on the open machine; the host standing beside the machine |
 | `/bilgewater voices on\|off`, `/bilgewater log`, `/bilgewater version`, `/bilgewater bug [what happened]` | Voices; the security log; your build; a bug report to copy |
 
 **Same build only.** A house only seats players running exactly the same build: the same
