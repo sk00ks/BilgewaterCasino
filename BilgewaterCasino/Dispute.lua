@@ -51,6 +51,15 @@ end
 D.db = ddb
 
 local function opp(side) return side == "H" and "P" or "H" end
+
+-- A time from the other side, as text: date() gives nil (or errors) for one that is
+-- negative, fractional or past 2038, so anything off the wire goes through here.
+local function clock(fmt, t)
+  t = tonumber(t)
+  if not t or t < 0 or t > 2147483647 then return "?" end
+  return date(fmt, math.floor(t)) or "?"
+end
+D.Clock = clock
 D.Opp = opp
 
 ---------------------------------------------------------------------------
@@ -173,6 +182,7 @@ end
 ---------------------------------------------------------------------------
 
 local out, pumping = {}, false
+local queuedTo = {} -- name -> messages to them still waiting in out
 local function rawSend(msg, to)
   local target = ns.WhisperTarget and ns.WhisperTarget(to) or to
   if type(target) == "string" and ns.whisperedAt then ns.whisperedAt[target:lower()] = GetTime() end
@@ -183,6 +193,8 @@ local function pump()
   local n = 0
   while out[1] and n < 10 do
     if not rawSend(out[1][1], out[1][2]) then break end
+    local to = out[1][2]
+    queuedTo[to] = (queuedTo[to] or 1) > 1 and queuedTo[to] - 1 or nil
     table.remove(out, 1)
     n = n + 1
   end
@@ -193,6 +205,7 @@ local function dsend(to, ...)
   local parts = { ... }
   for i = 1, select("#", ...) do parts[i] = clean(parts[i]) end
   out[#out + 1] = { table.concat(parts, "|"):sub(1, 255), to }
+  queuedTo[to] = (queuedTo[to] or 0) + 1
   if not pumping then pumping = true pump() end
 end
 
@@ -292,6 +305,8 @@ function D.OnMessage(prefix, text, channel, sender)
     -- side names which of MY books they want
     if not D.Book(side, sender) then return dsend(sender, "N", side, "no book") end
     if lastAnswer[key] and GetTime() - lastAnswer[key] < D.ANSWER_GAP then return end
+    -- still sending them an earlier answer: asking again doesn't queue another whole book
+    if queuedTo[sender] then return end
     lastAnswer[key] = GetTime()
     D.SendBook(sender, side)
     -- and ask for theirs, so both sides can line the books up
@@ -440,7 +455,7 @@ function D.Suggest(r, house, player)
     elseif row.status == "player" then what = ("only %s's book has %s"):format(ps, D.Describe(row.p))
     else what = ("%s's book has %s, %s's has %s"):format(hs, D.Describe(row.h), ps, D.Describe(row.p)) end
     local when = (row.h and row.h.t) or (row.p and row.p.t)
-    lines[#lines + 1] = ("  entry %d%s: %s (%s%s)"):format(row.c, when and when > 0 and (" at " .. date("%H:%M", when)) or "",
+    lines[#lines + 1] = ("  entry %d%s: %s (%s%s)"):format(row.c, when and when > 0 and (" at " .. clock("%H:%M", when)) or "",
       what, row.delta > 0 and "+" or "-", ns.Money(math.abs(row.delta), true))
   end
   local fix = -r.net
@@ -612,10 +627,10 @@ function D.Auto(house, player, hbook, hw, pw, hfix, pfix)
       if settled[id] then
       elseif p and p.agreed then
         local fx = h.dir == "in" and h.amount or -h.amount
-        r.items[#r.items + 1] = { id = id, delta = fx, what = ("agreed %s of %s at %s, never booked"):format(word[h.dir], ns.Money(h.amount, true), date("%H:%M", h.lt)) }
+        r.items[#r.items + 1] = { id = id, delta = fx, what = ("agreed %s of %s at %s, never booked"):format(word[h.dir], ns.Money(h.amount, true), clock("%H:%M", h.lt)) }
         r.delta = r.delta + fx
       else
-        r.manual[#r.manual + 1] = { id = id, what = ("%s of %s at %s: only %s's addon has it as agreed"):format(word[h.dir], ns.Money(h.amount, true), date("%H:%M", h.lt), ns.ShortName(house)) }
+        r.manual[#r.manual + 1] = { id = id, what = ("%s of %s at %s: only %s's addon has it as agreed"):format(word[h.dir], ns.Money(h.amount, true), clock("%H:%M", h.lt), ns.ShortName(house)) }
       end
     end
   end
@@ -695,7 +710,20 @@ function ns.DisputeAutoAccept(host, st)
   local s = ns.db.session
   local got = ddb().got[host .. "|H"]
   local closes = true
-  if s and not s.practice and s.partner == host and s.dispute then closes = got and got.bal and got.bal + st.delta == s.balance end
+  if s and not s.practice and s.partner == host and s.dispute then closes = got and got.bal and got.bal + st.delta == s.balance
+  else
+    -- not frozen: the house's copy of its book is only its claim. Undoing an entry is taken
+    -- without asking only if this client booked that same entry too (count and chain hash);
+    -- otherwise a made-up entry in the copy could take gold off our balance
+    local have, byId = {}, {}
+    local mine = D.Book("P", host)
+    for _, e in ipairs(mine and mine.entries or {}) do have[tostring(e.c) .. "|" .. tostring(e.h)] = true end
+    for _, e in ipairs(got and not got.none and got.entries or {}) do byId["e" .. tostring(e.c)] = e end
+    for _, it in ipairs(r.items or {}) do
+      local e = byId[it.id]
+      if it.id:sub(1, 1) == "e" and not (e and have[tostring(e.c) .. "|" .. tostring(e.h)]) then closes = false end
+    end
+  end
   if r.key == key and r.delta == st.delta and #r.items > 0 and #r.manual == 0 and closes then
     markSettled(host, ns.Me(), idsOf(r))
     ns.Log("Accepted %s's automatic correction %s: both addons reached it on their own.", host, ns.SettleText(st))

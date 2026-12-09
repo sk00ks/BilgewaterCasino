@@ -1069,3 +1069,24 @@ The owner asked that a cash-out request always says whether the host got it.
   receipt)" or "host offline, not received yet (N net members online; relayed when possible)".
 - No protocol or fingerprint change. Older clients ignore `rcpt:` records (the net only passes
   on kinds it knows). New saved field: `account.netRcpt` (optional). Suite: `test_cashreceipt.lua`.
+
+## 2026-12-09: dispute resolver and trade watch message checks (harness only)
+
+An audit of the BWDISPUTE and BWTRADEW handlers (`tools/test_dispute_input.lua`).
+- **Automatic corrections need our own book too.** When the books aren't frozen, the player's
+  addon took an automatic correction that undoes an entry on the house's book without asking,
+  even if that entry was only in the copy the house sent. A house could put a made-up deposit
+  in that copy and take gold off the player's balance with no popup. Now an undone entry is
+  taken automatically only if the player's own book has the same entry (count and chain hash);
+  otherwise the usual Accept/Reject popup comes up. Frozen books keep their rule (the fix must
+  end at the player's own figure).
+- **Times from the other side can't break the window.** A trade or entry time that `date()`
+  can't show (negative, fractional, past 2038) from a partner, or a trade flag's time from a
+  partner or Bilgewater Net, made a Lua error in the dispute window, the automatic check, the
+  My table line and `/bilgewater flags`. They now show as "?".
+- **Trade flags:** only a table partner (or someone our own flags name) can send us a flag
+  about a trade; a stranger's could push real ones out of the 60 we keep. Only the person a flag
+  is about can confirm getting it (the id is on Bilgewater Net, so anyone could stop delivery).
+- **No double books:** a second request for our book while the first is still being sent no
+  longer queues the whole book again.
+- No protocol or fingerprint change, no new saved fields.
