@@ -117,8 +117,9 @@ are sized so you can always pay every seat's top win.
   old key: someone else may have it. Gold with them freezes until they show you their key
   themselves (being seated, or `/bilgewater rotate-key confirm` on their side). "New key,
   unverified" means their key changed with no handover from the old one: be careful.
-- **Linked characters are public.** If you tick Link my characters, everyone on Bilgewater Net
-  can see those characters belong together. Debt claims and host records travel the net too.
+- **Linked characters are public.** If you tick Link my characters, the addon signs and posts
+  every character on this account (both factions) to Bilgewater Net, and everyone on the Net
+  can see they belong together. Debt claims and host records travel the net too.
 - **Don't take our word for the fairness:** **History > SPIN CHECKER** re-runs any spin on
   your own PC and shows every check, and **REPLAY** plays it again with the proof, your bet and
   your balance beside the machine. `/bilgewater verify` checks the last spin in chat.

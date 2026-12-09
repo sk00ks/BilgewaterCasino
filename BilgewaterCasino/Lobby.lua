@@ -2353,7 +2353,7 @@ function L:BuildNet(p)
   self.netShowChat:SetPoint("LEFT", hello, "RIGHT", 12, 0)
   self.netAlts = check(p, "Link my characters", function() return ns.db.altLink end,
     function(v) ns.db.altLink = v or nil if v then Cm.AnnounceAlts() end end,
-    "Your characters on this account vouch for each other with their own keys, so a reputation earned on one counts for all.")
+    "Your characters on this account vouch for each other with their own keys, so a reputation earned on one counts for all.\n\n|cffff8040Public:|r this signs and posts EVERY character on this account (both factions) to Bilgewater Net, so anyone on the Net can see they're all yours.")
   self.netAlts:SetPoint("LEFT", self.netShowChat.label, "RIGHT", 12, 0)
   -- History follows play live, so a hand played with the page open shows up at once.
   ns.On("HISTORY", function() if L.current == "history" and L.frame and L.frame:IsShown() then L:RefreshHistory() end end)

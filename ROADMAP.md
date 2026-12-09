@@ -1069,3 +1069,11 @@ The owner asked that a cash-out request always says whether the host got it.
   receipt)" or "host offline, not received yet (N net members online; relayed when possible)".
 - No protocol or fingerprint change. Older clients ignore `rcpt:` records (the net only passes
   on kinds it knows). New saved field: `account.netRcpt` (optional). Suite: `test_cashreceipt.lua`.
+
+## 2026-12-09: say plainly what's public (#13, part; harness only)
+
+- **Link my characters** (and `/bilgewater alts on`) now says it signs and posts every character
+  on this account, both factions, to Bilgewater Net. FRIENDS_GUIDE says the same.
+- `tools/export_site.js` (and so `upload_site.js`) prints a note that the exported debt board
+  lists character names, and that publishing the website makes that list public.
+- The /say beacon (SAY HELLO) is unchanged: whether to drop or reword it is the owner's call.

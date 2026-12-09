@@ -1160,7 +1160,7 @@ SlashCmdList.BILGEWATERCASINO = function(input)
   elseif cmd == "alts" then
     if rest == "on" or rest == "off" then
       ns.db.altLink = rest == "on" or nil
-      ns.Print(rest == "on" and "Your characters on this account now share one reputation (each one's key signs the link)." or "Your characters no longer announce each other.")
+      ns.Print(rest == "on" and "Your characters on this account now share one reputation (each one's key signs the link). This is public: every character on this account, both factions, is posted to Bilgewater Net as yours." or "Your characters no longer announce each other.")
       if rest == "on" then C.AnnounceAlts() end
       return
     end
