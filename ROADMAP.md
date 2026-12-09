@@ -1180,3 +1180,21 @@ machine, new effects).
 - `.toc` gains `## X-License: All Rights Reserved`; `tools/package.json` licence field is now
   `UNLICENSED` (npm's word for "not open source") instead of npm's default ISC.
 - No Lua changed: fingerprint and protocol unchanged.
+
+## 2026-12-09: trade flags need proof, name their reporters, and can be answered (harness only)
+
+- The "(N trade flags)" tag added up the running totals Bilgewater Net records claimed, and one
+  Net member could claim up to 100,000 about anyone. Each reporter now counts once.
+- **Proof of a trade.** TRI (offer) and TRA (acceptance) now carry the sender's signature over
+  "BILGEWATER-TRADE|signer|to|cmd|kind|amount|time". A flag carries the flagged player's last
+  one to the reporter, and on the Net it counts only if that checks out under the flagged
+  player's key, names the reporter, and is within a day of the flag. So nobody can flag a player
+  they never traded with, or reuse someone else's proof. Unproven flags are kept and listed by
+  `/bilgewater flags <name>` as "not counted". Older clients send no signature (their flags
+  show unproven) and ignore the extra fields, so ns.PROTOCOL stays 8.
+- **Reporters named.** The tag reads "(flagged by you, Grizzle +2)": only proven reporters.
+- **Answers.** `/bilgewater flags answer <name> <text>` posts a signed "flagre:<reporter>"
+  Net record (100 characters) shown beside that reporter's flag everywhere it's listed. Older
+  clients don't pass it on.
+- Net copies of other players' flags are kept forever, as before (owner's call, 2026-12-09).
+- No protocol or fingerprint change. New saved field tradeFlags.answers (defaulted in db()).

@@ -723,7 +723,7 @@ function ns.HousePayout(name, amount)
   end
   -- offer it: it counts only once their client accepts (TRA) and the trade moves exactly this
   H.pendingPayout = { name = name, amount = amount, t = GetTime() }
-  send(H, name, "TRI", "pay", amount)
+  send(H, name, "TRI", "pay", amount, ns.TradeSig(name, "TRI", "pay", amount))
   -- the gold goes in only once their addon accepts (Session.lua TradeAccepted)
   if not (ns.trade and ns.trade.partner == name) then ns.OpenTrade(name) end
   ns.WatchAnswer(name, "house")
