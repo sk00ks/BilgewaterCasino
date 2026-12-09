@@ -181,6 +181,54 @@ local function visible(f)
 end
 
 ---------------------------------------------------------------------------
+-- Your own character's voice: when your character cheers or laughs on the banner,
+-- your race's real /cheer or /laugh sound plays (once per banner, more on a tier
+-- climb). Off with Sound or Voice lines off. FileDataIDs from the community
+-- listfile, unverified in Forever until /bilgewater models shows them; a missing
+-- file plays nothing. Keys: englishRace from UnitRace, then 2 male / 3 female.
+---------------------------------------------------------------------------
+M.RACE_VOICE = {
+  Human    = { [2] = { cheer = { 540694, 540707 }, laugh = { 540739 } }, [3] = { cheer = { 540628, 540610 }, laugh = { 540540 } } },
+  Orc      = { [2] = { cheer = { 541435, 541404 }, laugh = { 541230 } }, [3] = { cheer = { 541328, 541320 }, laugh = { 541153 } } },
+  Dwarf    = { [2] = { cheer = { 540024, 540070, 540076 }, laugh = { 539883 } }, [3] = { cheer = { 540014, 539977 }, laugh = { 539798 } } },
+  NightElf = { [2] = { cheer = { 541138, 541126 }, laugh = { 540945 } }, [3] = { cheer = { 541043, 541055 }, laugh = { 540877 } } },
+  Scourge  = { [2] = { cheer = { 542783, 542781 }, laugh = { 542595 } }, [3] = { cheer = { 542697, 542691 }, laugh = { 542518 } } },
+  Tauren   = { [2] = { cheer = { 543078, 543025 }, laugh = { 542898 } }, [3] = { cheer = { 542976, 542985 }, laugh = { 542806 } } },
+  Gnome    = { [2] = { cheer = { 540493, 540463 }, laugh = { 540267 } }, [3] = { cheer = { 540434, 540445 }, laugh = { 540268 } } },
+  Troll    = { [2] = { cheer = { 543331, 543330, 543326 }, laugh = { 543094 } }, [3] = { cheer = { 543253, 543277 }, laugh = { 543091 } } },
+}
+M.RACE_VOICE.Undead = M.RACE_VOICE.Scourge
+
+-- The sound list for your character and an emote ("cheer" / "laugh"), or nil.
+function M.SelfVoiceIDs(kind)
+  if not UnitRace then return nil end
+  local _, race = UnitRace("player")
+  local sex = UnitSex and UnitSex("player")
+  local r = race and M.RACE_VOICE[race]
+  local s = r and (r[sex] or r[2])
+  return s and s[kind]
+end
+
+-- Plays your race's cheer or laugh; true if something played.
+function M.SelfVoice(kind)
+  if ns.db and (ns.db.mute or ns.db.noVoice) then return false end
+  local ids = M.SelfVoiceIDs(kind)
+  if not ids then return false end
+  local start = math.random(#ids)
+  for k = 0, #ids - 1 do
+    if PlaySoundFile(ids[(start + k - 1) % #ids + 1], "Dialog") then return true end
+  end
+  return false
+end
+
+-- Called whenever the player actor starts an emote: voices the first cheer or laugh.
+local function selfVoiceFor(m, anim)
+  if not m.selfVoice or m.voiced then return end
+  local kind = (anim == A.CHEER and "cheer") or (anim == A.LAUGH and "laugh")
+  if kind then m.voiced = true M.SelfVoice(kind) end
+end
+
+---------------------------------------------------------------------------
 -- A character slot: your own character or a creature, playing a list of anims
 ---------------------------------------------------------------------------
 local function newActor(parent, w, h)
@@ -206,6 +254,7 @@ local function newActor(parent, w, h)
     if not visible(self) then return M.StopActor(self) end
     self.step = (self.step or 1) % #self.anims + 1
     try(self, "SetAnimation", self.anims[self.step])
+    selfVoiceFor(self, self.anims[self.step])
     self.timer = FX.Wait(2.1, function() self:Tick() end)
   end
   return m
@@ -216,6 +265,7 @@ local function play(m, who, anims, facing)
   if not M.Enabled() or not who then return M.StopActor(m) end
   FX.Cancel(m.timer)
   m.anims, m.step, m.facing = anims or { A.CHEER }, 1, facing or 0
+  m.selfVoice, m.voiced = who == "player", nil
   m:Show() -- shown before the model is set (1.15/Forever)
   local ok
   if who == "player" then
@@ -229,6 +279,7 @@ local function play(m, who, anims, facing)
   end
   if not ok then m:Hide() return false end
   m:pose()
+  selfVoiceFor(m, m.anims[1])
   m.timer = FX.Wait(2.1, function() m:Tick() end)
   -- the client may not have it: nothing loaded after a moment means try the next one,
   -- then hide (the overlay underneath is complete without it)
@@ -259,8 +310,9 @@ end
 -- Re-aim the current loop at a new list of anims (a tier climbed).
 local function retarget(m, anims)
   if not m:IsShown() then return end
-  m.anims, m.step = anims, 1
+  m.anims, m.step, m.voiced = anims, 1, nil
   try(m, "SetAnimation", anims[1])
+  selfVoiceFor(m, anims[1])
 end
 
 ---------------------------------------------------------------------------

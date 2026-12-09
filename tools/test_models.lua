@@ -277,4 +277,48 @@ UIp:SetGame("kettles")
 check(not h:IsShown(), "models off: no host either")
 ns.db.noModels = nil
 
+-- 13. your own character's voice: your race's cheer/laugh on the banner, once, off with voice lines off
+do
+  local played = {}
+  local realPlay = c.env.PlaySoundFile
+  c.env.PlaySoundFile = function(id, ch) played[#played + 1] = id return true, 1 end
+  c.env.UnitRace = function() return "Orc", "Orc" end
+  c.env.UnitSex = function() return 3 end
+  local function has(list, id) for _, v in ipairs(list) do if v == id then return true end end return false end
+  local cheer = M.RACE_VOICE.Orc[3].cheer
+  check(M.SelfVoiceIDs("cheer") == cheer, "an orc woman gets the orc female cheer")
+  UIp:ShowBigWin("BIG WIN", { 1, 0.8, 0.3 })
+  local n = 0
+  for _, id in ipairs(played) do if has(cheer, id) then n = n + 1 end end
+  check(n == 1, "BIG WIN: your race's cheer plays once as your character cheers")
+  run(5)
+  n = 0
+  for _, id in ipairs(played) do if has(cheer, id) then n = n + 1 end end
+  check(n == 1, "and not again while the emote loops")
+  UIp:HideBigWin() run(1)
+  played = {}
+  M.Tier(UIp, "LEGENDARY WIN") -- banner closed: nothing
+  check(#played == 0, "no voice from a closed banner")
+  UIp:ShowBigWin("LEGENDARY WIN", { 1, 0.8, 0.3 })
+  run(4.5) -- dance, then laugh
+  check(has(played, M.RACE_VOICE.Orc[3].laugh[1]), "LEGENDARY WIN: your race's laugh plays when your character laughs")
+  UIp:HideBigWin() run(1)
+  played = {}
+  ns.db.noVoice = true
+  UIp:ShowBigWin("BIG WIN", { 1, 0.8, 0.3 })
+  local any = false
+  for _, id in ipairs(played) do if has(cheer, id) then any = true end end
+  check(not any, "voice lines off: no race cheer")
+  UIp:HideBigWin() run(1)
+  ns.db.noVoice = nil
+  c.env.UnitRace = function() return "Goblin", "Goblin" end
+  check(M.SelfVoiceIDs("cheer") == nil and M.SelfVoice("cheer") == false, "a race with no sounds listed plays nothing")
+  for race, t in pairs(M.RACE_VOICE) do
+    for _, sex in ipairs({ 2, 3 }) do
+      check(t[sex] and #t[sex].cheer > 0 and #t[sex].laugh > 0, race .. " " .. sex .. " has a cheer and a laugh")
+    end
+  end
+  c.env.PlaySoundFile = realPlay
+end
+
 print("WIN MODEL TESTS PASSED")
