@@ -1159,3 +1159,15 @@ machine, new effects).
   items (single display ID, thin voice groups, few theme cues, shared bonus effect, no fallback
   backdrop) as warnings. None are open now.
 - Cosmetic only: no protocol or fingerprint change. None of the new IDs is seen on Forever yet.
+
+## 2026-12-09: all rights reserved licence (no code change)
+
+- New `LICENSE` (copy in `BilgewaterCasino/LICENSE.txt`, so it ships in the release zip):
+  copyright sk00ks, all rights reserved. Personal play and reading the code are allowed;
+  redistribution, modification and reuse need written permission.
+- Exceptions listed: Inter and Montserrat fonts (SIL OFL 1.1), vendored agent skills in
+  `.claude/skills` (their own licences), npm packages. Blizzard's names and game content are
+  excluded; the add-on only refers to them in the client.
+- `.toc` gains `## X-License: All Rights Reserved`; `tools/package.json` licence field is now
+  `UNLICENSED` (npm's word for "not open source") instead of npm's default ISC.
+- No Lua changed: fingerprint and protocol unchanged.
