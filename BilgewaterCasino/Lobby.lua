@@ -2096,8 +2096,8 @@ end
 
 local LB_ROWS = 12
 local LB_COLS = {
-  player = { { "#", 0 }, { "PLAYER", 30 }, { "NET", 200 }, { "BIGGEST WIN", 310 }, { "ON", 420 }, { "SPINS", 560 } },
-  house = { { "#", 0 }, { "HOUSE", 30 }, { "VOLUME", 200 }, { "PAID OUT", 330 }, { "SPINS HOSTED", 460 } },
+  player = { { "#", 0 }, { "PLAYER", 30 }, { "NET", 200 }, { "BIGGEST WIN", 320 }, { "HOUSES", 450 }, { "SPINS", 540 } },
+  house = { { "#", 0 }, { "HOUSE", 30 }, { "VOLUME", 200 }, { "PAID OUT", 320 }, { "PLAYERS", 450 }, { "SPINS", 540 } },
 }
 local LB_VIEWS = { net = "player", best = "player", volume = "house", paid = "house" }
 
@@ -2123,7 +2123,7 @@ function L:BuildBoard(p)
   h:SetText("|cfff2c14eLeaderboard|r")
   local sub = text(p, FRIZ, 11, "")
   sub:SetPoint("BOTTOMLEFT", h, "BOTTOMRIGHT", 12, 2)
-  sub:SetText("|cff9a927eOpt-in, signed|r")
+  sub:SetText("|cff9a927eSigned by both sides|r")
   L.StatTabs(p, "board")
   local LB = ns.Leaderboard
   local function opt(label, key, y, tip)
@@ -2131,12 +2131,10 @@ function L:BuildBoard(p)
     c:SetPoint("TOPLEFT", 16, y)
     return c
   end
-  self.lbShare = opt("Share my stats (real gold: spins, net, biggest win)", "player", -46,
-    "Puts a line for this character on everyone's leaderboard. Off by default; turning it off takes your line down.")
+  self.lbShare = opt("Show me on the leaderboard", "show", -46,
+    "Your line on the player board: spins, net and biggest win at houses that signed the same figures. Untick it to leave the board (your houses still count your play in their volume).")
   self.lbHide = opt("Hide my net (show spins and biggest win only)", "hideNet", -70,
     "Your line shows your spins and biggest win, but not how much you're up or down.")
-  self.lbHouse = opt("Share my house (volume and paid out)", "house", -94,
-    "Puts your house on the house board: gold wagered at your house and what it paid out.")
   local function view(key, label, x)
     local b = skinButton(p, label, 96, 20, function() L.lbView = key L:RefreshBoard() FX.Sound("click") end)
     b:SetPoint("TOPLEFT", x, -124)
@@ -2171,8 +2169,8 @@ function L:BuildBoard(p)
   self.lbNote:SetPoint("BOTTOMLEFT", 16, 14)
   self.lbNote:SetWidth(PW - 32)
   self.lbNote:SetJustifyH("LEFT")
-  self.lbNote:SetText("|cff7d7666Each line is signed by its character over Bilgewater Net, so nobody can post or change one for someone else."
-    .. " The numbers are that character's own count, not checked by anyone. Lines last six hours and renew while shared.|r")
+  self.lbNote:SetText("|cff7d7666Only what a house and its player BOTH signed counts: each publishes its totals for the other from the ledger they share,"
+    .. " and a pair counts only when the two match exactly. One client alone can't add a gold piece. Figures update within ten minutes of play stopping.|r")
   ns.On("LEADERBOARD_CHANGED", function() if L.current == "board" and L.frame:IsShown() then L:RefreshBoard() end end)
 end
 
@@ -2180,10 +2178,9 @@ function L:RefreshBoard()
   if not self.lbRows then return end
   local LB = ns.Leaderboard
   local s = LB.Settings()
-  self.lbShare:SetChecked(s.player)
+  self.lbShare:SetChecked(s.show)
   self.lbHide:SetChecked(s.hideNet)
-  self.lbHide:SetEnabled(s.player)
-  self.lbHouse:SetChecked(s.house)
+  self.lbHide:SetEnabled(s.show)
   local v = self.lbView or "net"
   self.lbView = v
   for k, b in pairs(self.lbViews) do b:SetLit(k == v) end
@@ -2207,10 +2204,9 @@ function L:RefreshBoard()
       local name = (e.origin == me and "|cff7ed957" or "|cffffffff") .. ns.ShortName(e.origin) .. "|r"
       local vals
       if which == "player" then
-        local meta = e.bestGame and ns.GAMES[e.bestGame]
-        vals = { tostring(i), name, e.hideNet and "|cff888888hidden|r" or signed(e.net), money(e.best), meta and meta.name or "-", tostring(e.spins) }
+        vals = { tostring(i), name, e.hideNet and "|cff888888hidden|r" or signed(e.net), money(e.best), tostring(e.houses), tostring(e.n) }
       else
-        vals = { tostring(i), name, money(e.wager), money(e.paid), tostring(e.hSpins) }
+        vals = { tostring(i), name, money(e.wager), money(e.won), tostring(e.players), tostring(e.n) }
       end
       for c, cell in ipairs(r.cells) do
         local col = cols[c]
@@ -2225,8 +2221,8 @@ function L:RefreshBoard()
     end
   end
   self.lbEmpty:SetShown(#list == 0)
-  self.lbEmpty:SetText(which == "player" and "|cffaaaaaaNo players shared yet. Tick the first box to put yourself up.|r"
-    or "|cffaaaaaaNo houses shared yet. Tick the last box to put your house up.|r")
+  self.lbEmpty:SetText(which == "player" and "|cffaaaaaaNo player has figures both they and a house signed yet.|r"
+    or "|cffaaaaaaNo house has figures both it and a player signed yet.|r")
 end
 StaticPopupDialogs["BILGEWATER_RESET_STATS"] = {
   text = "Reset your stats to zero?\n\nReal gold and practice totals both start again. Your spin records and the spin checker are kept.",

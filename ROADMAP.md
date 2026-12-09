@@ -1240,9 +1240,15 @@ The owner's list from the polish pass and issue #30, with his leaderboard choice
   beside the trade window on whichever side has room, else under it, clamped to the screen.
 - **Equity curve.** CURVE on the Stats page: running net over the spins kept on this PC, by
   side, as green/red columns.
-- **Leaderboard** (LEADERS tab; the owner chose opt-in for players' net and biggest wins and
-  houses' volume and paid out, with a box to hide your net). A new Net record kind `lb`,
-  signed by its character, six hours, renewed while shared; "off" withdraws it. Numbers are
-  each character's own count, and the page says so. New file `Leaderboard.lua` (needs a full
-  WoW restart, not /reload). Settings in `db.lb` (optional, all off).
-- Older clients don't know `lb` and simply don't pass it on. No protocol or fingerprint change.
+- **Leaderboard** (LEADERS tab), on figures both sides signed. The owner asked (2026-12-09) that
+  it count only what a house signed, and made it a standing rule: only secure, verifiable
+  designs, nothing one client can manipulate (root AGENTS.md). Each house/player pair is counted
+  on both sides from the ledger they share, as each entry is written (`lbt` on the house's
+  account and in the player's hostStats: entries c0+1..lc, spins, bet, won, best). Houses publish
+  `lbh` (per player), players `lb` (per house, plus show/nonet/off); a pair counts only when
+  both records name the same stretch and the same totals, and the board keeps the last agreed
+  figures. A gap in one side's book restarts its count; the other side follows forward from
+  its own kept ledger, so history can be dropped, never added. A house and a player lying
+  together could still agree on fake figures. New file `Leaderboard.lua` (needs a full WoW
+  restart). Settings `db.lb` (players are listed unless they untick it).
+- Older clients don't know `lb`/`lbh` and simply don't pass it on. No protocol or fingerprint change.
