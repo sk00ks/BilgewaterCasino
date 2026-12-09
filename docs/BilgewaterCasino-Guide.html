@@ -264,7 +264,9 @@
   <tr><th style="width:18%">Page</th><th>What's on it</th></tr>
   <tr><td><b>Bilgewater Net</b></td><td>Everyone online on your faction with the addon (level, class, open house, communities), net chat (one line every 10 seconds per player; long messages wrap), a <b>Communities</b> list of every Bilgewater community on the net with its member count, health and <b>join code</b> (JOIN, or LINK for your own), <b>Say hello</b> for players standing near you, <b>Link my characters</b>, and an <b>INVITE</b> button when WoW asks for invites by click. Right-click a name to mute it.</td></tr>
   <tr><td><b>Debt board</b></td><td>Your own gold with each host, with <b>ASK FOR PAYOUT</b> / <b>CANCEL</b> and "seen by N members", then every debt claim heard on the net, worst first, with its status explained on hover.</td></tr>
-  <tr><td><b>Stats</b></td><td>Totals over time only, in three tabs: <b>REAL GOLD</b>, <b>PRACTICE</b> and <b>MY HOUSE</b> (spins hosted, cashed in and out, house net today, this week and overall, by game or by player, and a books check). <code>/bilgewater stats house</code>.</td></tr>
+  <tr><td><b>Stats</b></td><td>Totals over time only, in four tabs: <b>REAL GOLD</b>, <b>PRACTICE</b>, <b>MY HOUSE</b> (spins hosted, cashed in and out, house net today, this week and overall, by game or by player, and a books check) and <b>LEADERS</b>. <b>CURVE</b> draws your running net over the spins kept on your PC. <code>/bilgewater stats house</code>.</td></tr>
+  <tr><td><b>Leaders</b></td><td>The opt-in leaderboard: players who tick <b>Share my stats</b> show their spins, net (unless they tick <b>Hide my net</b>) and biggest win; houses that tick <b>Share my house</b> show their volume and what they paid out. Each line is signed by its character over Bilgewater Net, so nobody can post one for someone else, but the numbers are that character's own count. Unticking takes your line down.</td></tr>
+  <tr><td><b>My house</b></td><td>Each seat has a round portrait (the real one when you can see them, else their class), the name in class colour, a status tick (seated, spinning, frozen) and a thin bar: its spins, green while the house is up with them, red while down.</td></tr>
   <tr><td><b>Is it safe?</b></td><td>What the addon can and can't do with your gold, in plain words, and every kept spin checked again, house by house. <code>/bilgewater safe</code>. Its last card is about your signing key (chapter 8).</td></tr>
   <tr><td><b>Books</b></td><td>Both books with one player or house side by side (chapter 3).</td></tr>
   <tr><td><b>Host lists</b></td><td>Each open house shows its reputation: "known 12d, paid you 3x", any unpaid debts, the host's level, and a tooltip with the first-met date, deposits and payouts.</td></tr>
@@ -287,6 +289,16 @@
     <p>Ctrl + mouse wheel resizes the machine. Clicking a big-win banner skips it.</p>
   </div>
 </div>
+
+<h2>The host and the models</h2>
+<p>Every machine has a <b>host</b>: the game's own NPC standing beside the cabinet. It welcomes you, reacts to a bonus, cheers a big win, laughs when a table hand loses and waves goodbye. On the big-win banner your own character celebrates too, with your race's real <b>/cheer</b> or <b>/laugh</b> sound, and each game has its own spell effects that climb with the win tier. At Gadgetzan Deathroll, every player your client can see (you, your target, party or raid) sits at their seat as their own model: a rolled 1 knocks them down and they stay down, the winner cheers.</p>
+<table>
+  <tr><th style="width:38%">Command</th><th>What it does</th></tr>
+  <tr><td><code>/bilgewater models</code></td><td>Checks every model and effect this client has, in a hidden frame, and prints which ones are missing (each has a fallback, so a missing one only looks plainer).</td></tr>
+  <tr><td><code>/bilgewater models preview</code></td><td>On the open machine: plays the five big-win tiers, then this game's bonus look. No spin, no gold.</td></tr>
+  <tr><td><code>/bilgewater models host on|off</code></td><td>Shows or hides the host beside the cabinet. Off, the NPC appears on the banner instead.</td></tr>
+</table>
+<p>Settings has a switch for all models, and the Voice lines and Sound switches cover the voices, your race's cheer and the alert sounds (ready check when a player offers a deposit, raid warning when a table's books disagree and it freezes, level-up on a top-tier win).</p>
 </section>
 
 <!-- ===================== 3 ===================== -->
@@ -723,6 +735,7 @@
   <tr><td><code>chat</code></td><td>One line of net chat.</td><td>Handed to latecomers for 30 minutes; the last 200 lines are kept.</td></tr>
   <tr><td><code>club</code></td><td>The name, join code and member count of every Bilgewater community the sender may invite to (up to 6), sent at once when a new invite link appears.</td><td>2 days, renewed every 6 hours.</td></tr>
   <tr><td><code>alts</code></td><td>Linked characters, each signing the link with its own key.</td><td>7 days.</td></tr>
+  <tr><td><code>lb</code></td><td>A leaderboard line: spins ~ net (or x, hidden) ~ biggest win ~ its game ~ house spins ~ volume ~ paid out; either half may be empty, "off" withdraws it. Opt-in only.</td><td>6 hours, renewed while shared.</td></tr>
   <tr><td><code>host</code></td><td>free seats ~ max bet ~ games ~ max-bet cap, or "closed"</td><td>15 minutes, renewed every 5 while open; announced on opening and closing.</td></tr>
   <tr><td><code>owed:&lt;host&gt;</code></td><td>A debt claim (chapter 11).</td><td>7 days, renewed daily while unpaid.</td></tr>
   <tr><td><code>paid:&lt;player&gt;</code></td><td>The host's answer to a claim (chapter 11).</td><td>7 days.</td></tr>
@@ -1012,6 +1025,7 @@
   <tr><td><code>/bilgewater dispute Name</code></td><td>The BOOKS window with that house or player.</td></tr>
   <tr><td><code>/bilgewater debts</code> · <code>/bilgewater paid &lt;host&gt;</code></td><td>Print the debt board / accept a host's signed word that it paid you.</td></tr>
   <tr><td><code>/bilgewater flags [name]</code></td><td>Signed mid-trade warnings.</td></tr>
+  <tr><td><code>/bilgewater models [preview]</code> · <code>/bilgewater models host on|off</code></td><td>Check which models and effects this client has / preview the big-win look / show or hide the host beside the machine.</td></tr>
   <tr><td><code>/bilgewater stats [house]</code> · <code>/bilgewater safe</code> · <code>/bilgewater verify [n]</code></td><td>Stats / Is it safe? / check a spin again.</td></tr>
   <tr><td><code>/bilgewater netchat on|off</code></td><td>Net chat in your chat window.</td></tr>
   <tr><td><code>/bilgewater rotate-key [revoke|confirm|cancel]</code></td><td>A new signing key handed over by the old one; <code>revoke</code> if it may have leaked.</td></tr>

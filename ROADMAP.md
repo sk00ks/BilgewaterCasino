@@ -1100,3 +1100,35 @@ machine, new effects).
   items (single display ID, thin voice groups, few theme cues, shared bonus effect, no fallback
   backdrop) as warnings. None are open now.
 - Cosmetic only: no protocol or fingerprint change. None of the new IDs is seen on Forever yet.
+
+## 2026-12-09: polish round 2 (harness only)
+
+The owner's list from the polish pass and issue #30, with his leaderboard choices.
+- **Your race's voice.** When your character cheers or laughs on the big-win banner, your
+  race and sex's real /cheer or /laugh plays once (eight classic races; `Models.RACE_VOICE`,
+  listfile IDs, unverified on Forever). Off with Sound or Voice lines off.
+- **Icons.** The 20 icons that two games shared (and Bigglesworth's twin) each got their own
+  first choice; the old icon stays as a fallback. Symbols are cosmetic: no fingerprint change.
+- **Sparkle.** Every third sparkle is the client's own star (`Interface\Cooldown\star4`,
+  additive, `FX.Stars`).
+- **Alert sounds** (`FX.Alert`, Sound off silences them, one per kind every 3 s): ready check
+  when a deposit offer reaches your house, raid warning when a table's books disagree and it
+  freezes (both sides), level-up on a top-tier win.
+- **My house seats.** A round portrait (the real one for anyone this client can see, else the
+  class circle once seen, else a blank), the name in class colour, a status tick (seated,
+  spinning, frozen) and a live bar: the seat's spins against the busiest seat's, green while
+  the house is up with them, red while down.
+- **Deathroll.** Each seat shows its player as a model when this client can see them; a 1
+  knocks them down and holds the last frame of the death animation (`SetSequenceTime`; the
+  looping dead pose where the client lacks it); the seat keeps a red glow for the round; the
+  winner cheers.
+- **Trade helper.** A coloured status line (AGREED, WAITING, CHECK IT, STOP, NOT COUNTED);
+  beside the trade window on whichever side has room, else under it, clamped to the screen.
+- **Equity curve.** CURVE on the Stats page: running net over the spins kept on this PC, by
+  side, as green/red columns.
+- **Leaderboard** (LEADERS tab; the owner chose opt-in for players' net and biggest wins and
+  houses' volume and paid out, with a box to hide your net). A new Net record kind `lb`,
+  signed by its character, six hours, renewed while shared; "off" withdraws it. Numbers are
+  each character's own count, and the page says so. New file `Leaderboard.lua` (needs a full
+  WoW restart, not /reload). Settings in `db.lb` (optional, all off).
+- Older clients don't know `lb` and simply don't pass it on. No protocol or fingerprint change.
