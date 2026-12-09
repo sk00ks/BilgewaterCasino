@@ -1090,3 +1090,16 @@ An audit of the BWDISPUTE and BWTRADEW handlers (`tools/test_dispute_input.lua`)
 - **No double books:** a second request for our book while the first is still being sent no
   longer queues the whole book again.
 - No protocol or fingerprint change, no new saved fields.
+
+## 2026-12-09: house seat fixes (harness only, no protocol change)
+
+- **No seat without the host:** a SPIN from an account that isn't seated sits it down only if
+  it has gold on the books (or auto-seat is on), the same rule as a seat request (INV). Before,
+  an account with nothing in it could take a seat back by spinning, without the host's yes.
+- **An old build's mail note opens no account:** with table mail off, `MAIL|<amount>` is only
+  a note to the host. It no longer creates an empty account, which let anyone whisper
+  MAIL then SPIN to take a seat (and count as a table partner at the message gate). Junk
+  amounts are ignored.
+- **CLEAR SETTLED keeps money records:** an account in dispute, or with a forfeited spin a late
+  reveal can still win, is no longer cleared.
+- Suite: `test_houseseats.lua`.
