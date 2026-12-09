@@ -1171,3 +1171,19 @@ machine, new effects).
 - `.toc` gains `## X-License: All Rights Reserved`; `tools/package.json` licence field is now
   `UNLICENSED` (npm's word for "not open source") instead of npm's default ISC.
 - No Lua changed: fingerprint and protocol unchanged.
+
+## 2026-12-09: watch a seat from My house (harness only)
+
+- A spyglass on each My house row watches that seat. The host's client already works out every
+  spin at its house (House.lua `resolve`), so while a seat is watched it fires `HOUSE_SPIN`
+  with a display copy (bet, stake, result, balance before and after, a deep copy of the result)
+  made after the books are written. The machine plays it like a spin-checker replay, with
+  "THEIR BET" / "THEIR BALANCE" on the LEDs, and a panel docks beside it (seat, balance, spins,
+  house net, last spin).
+- Display only: nothing is sent, no balance or ledger changes, and nothing on the panel or the
+  machine acts for the seat. Your own play comes first: a spin that lands while the machine is
+  busy waits (only the newest; the rest are counted on the panel). Your own spin, a bet change,
+  another game, a spin-checker replay, closing the machine, Escape or STOP WATCHING ends it.
+  `ns.HouseWatching` is session-only, not saved.
+- Not for Gadgetzan Deathroll (player vs player, not banked by the house) or practice tables.
+- No protocol, fingerprint or SavedVariables change. `tools/test_watch.lua` covers it.

@@ -149,6 +149,12 @@ the house owner. Nothing is sent for you.
   reason and new balance, and only an accepted offer is booked. A rejected one stays disputed.
 - **House stats** (`/bilgewater stats house`): spins hosted, gold cashed in and out, house net
   today, this week and overall, by game or by player, and a books check.
+- **Watch a seat** (the spyglass on a My house row): that player's spins play on your machine as
+  they land, with their bet and balance, and a panel beside it shows their seat, balance and last
+  spin. Your client already works out every spin at your house, so nothing extra is sent. It is
+  display only (you can't spin, bet or move gold for them) and your own play comes first: a spin
+  that lands while your machine is busy waits, and only the newest one waits. Using the machine
+  yourself, closing it, or STOP WATCHING ends it.
 - **PAY NEXT** (My house) offers the oldest cash-out a player asked for by trade and opens the
   trade with them; their addon still has to accept before the gold goes in. Books that disagree
   are frozen and skipped. The trade note checks the gold box after filling it: if your client
