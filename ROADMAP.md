@@ -1222,7 +1222,7 @@ machine, new effects).
   keys (`pins[name].changes`) is never trimmed, and a revoke carries no "revoked at" time that
   could be backdated to wipe countersigned payments off the debt board.
 - **Denials.** `/bilgewater deny` lists debt-board records signed under one of your old keys;
-  `/bilgewater deny <n> [reason]` publishes a signed `deny:<other>` Net record. A denial counts
+  `/bilgewater deny <name> <entry> [reason]` publishes a signed `deny:<other>` Net record. A denial counts
   only when it checks out under your first-hand key and names an older-key record. A denied
   record shows as "disputed" with your reason, never as unpaid or erased.
 - Fix: the host's debt-board answer now carries the key that actually signed the player's

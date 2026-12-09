@@ -171,7 +171,7 @@ function K.Command(rest)
   ns.Log("New signing key made (%s), waiting for a /reload to save it: %s", mode, nextPk)
   ns.Print("|cff40ff40New signing key made.|r Type |cffffd100/reload|r now so WoW saves it to disk; the handover goes out as soon as you're back. Until then you keep signing with your current key.")
   if mode == "revoke" then
-    ns.Print("After the handover, anything new signed with your old key won't count. Don't share your SavedVariables file again: it holds the new key too.")
+    ns.Print("After the handover, check the debt board with /bilgewater deny: anything your old key signed still counts until you deny it. Don't share your SavedVariables file again: it holds the new key too.")
   end
 end
 

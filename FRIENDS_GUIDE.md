@@ -115,7 +115,8 @@ are sized so you can always pay every seat's top win.
   SavedVariables). It holds your character's signing key: whoever has it can sign as you.
   If you ever shared it, or think your key leaked, type `/bilgewater rotate-key revoke` and then
   `/reload`. Your old key hands over to a new one; your balances, debts and cash-outs stay as
-  they are. (`/bilgewater rotate-key` swaps keys without the hurry, once a day.)
+  they are. What the old key signed still counts: type `/bilgewater deny` to see debt-board
+  records under it and deny any you didn't sign (they show as disputed). (`/bilgewater rotate-key` swaps keys without the hurry, once a day.)
 - **"Signing key contested"** beside someone means two different key changes came from their
   old key: someone else may have it. Gold with them freezes until they show you their key
   themselves (being seated, or `/bilgewater rotate-key confirm` on their side). "New key,
