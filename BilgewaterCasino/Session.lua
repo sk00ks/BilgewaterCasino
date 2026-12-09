@@ -1174,11 +1174,23 @@ end
 ns.IntentOf = intentOf
 
 -- Does this player hold our gold at a table (or we theirs)? Only then do we take offers.
+-- (Board.Holds gives a number, and 0 is true in Lua: it must be compared, or every
+-- character counts as our host.)
 local function myHost(name)
   local s = S()
   if s and not s.practice and s.partner == name then return true end
-  return ns.Board and ns.Board.Holds and ns.Board.Holds(name) or false
+  return ns.Board and ns.Board.Holds and (ns.Board.Holds(name) or 0) > 0 or false
 end
+
+-- A host we have had a table with: our seat's host, one that holds our gold, or one whose
+-- signed statement we keep on the debt board (we cashed out from them in full). Only such
+-- a host may propose a correction to our balance (#29).
+local function knownHost(name)
+  if myHost(name) then return true end
+  local c = ns.db.myClaims and ns.db.myClaims[name]
+  return c ~= nil and c.sig ~= nil
+end
+local strangerAdj = {} -- name -> GetTime() of the last ignored correction we logged
 
 -- An offer arrived. Accept it if it's for a table we have with them.
 function ns.TradeOffer(sender, kind, amount)
@@ -1277,6 +1289,17 @@ function ns.SettleOffer(sender, id, delta, reason)
   local sd = S()
   local disp = sd and not sd.practice and sd.partner == sender and sd.dispute
   if disp then held = disp.host end -- the correction is to the house's figure
+  if not knownHost(sender) then
+    -- a stranger: no popup (it would read like free gold), one log line a minute at most
+    local now = GetTime()
+    if not strangerAdj[sender] or now - strangerAdj[sender] > 60 then
+      if strangerAdj.n and strangerAdj.n > 200 then strangerAdj = {} end -- keep it small
+      strangerAdj.n = (strangerAdj.n or 0) + 1
+      strangerAdj[sender] = now
+      ns.Log("%s sent a balance correction, but you have no table or debt board record with them: ignored.", sender)
+    end
+    return
+  end
   if not myHost(sender) and delta < 0 then return end -- they hold nothing of ours to correct
   ns.db.myClaims = ns.db.myClaims or {}
   local c = ns.db.myClaims[sender] or {}
