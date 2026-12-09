@@ -40,6 +40,7 @@ check(p1.tradeMoney == 2 * GOLD, "after a moment the agreed 2g is in")
 local t = p1.ns.trade
 check(t.fillWant == 2 * GOLD and t.fillOK == true, "and read back: it matches")
 check((p1.ns.TradeFillText or ""):find("is in", 1, true), "the note says it's in: " .. tostring(p1.ns.TradeFillText))
+check(p1.ns.TradeHelper.state == "ok" or p1.ns.TradeHelper.state == "wait", "the status line is green or waiting, not red: " .. tostring(p1.ns.TradeHelper.state))
 T.completeTrade()
 check(host.acct(p1).balance == 12 * GOLD, "booked: 12g")
 
@@ -55,6 +56,7 @@ t = p1.ns.trade
 check(t.fillOK == false, "read back: the gold box is empty")
 check((p1.ns.TradeFillText or ""):find("yourself", 1, true), "the note says enter 1g yourself: " .. tostring(p1.ns.TradeFillText))
 check(p1.ns.TradeHelper.refill:IsShown(), "REFILL is offered")
+check(p1.ns.TradeHelper.state == "stop", "and the status line says STOP")
 p1.env.SetTradeMoney = realSet
 p1.ns.RefillTrade()
 run(0.3, true)
@@ -74,6 +76,7 @@ check(not (host.ns.TradeFillText or ""):find("not", 1, true), "the house sees th
 p1.env.SetTradeMoney(3 * GOLD)
 pump()
 check((host.ns.TradeFillText or ""):find("Don't press Trade", 1, true), "the house is warned when 3g arrives for a 1g deposit: " .. tostring(host.ns.TradeFillText))
+check(host.ns.TradeHelper.state == "stop", "the house's status line says STOP too")
 p1.env.SetTradeMoney(1 * GOLD)
 pump()
 T.completeTrade()
@@ -143,4 +146,20 @@ name, amt, waiting = host.ns.HouseNextCashout(H)
 check(waiting == 0 and name == nil, "nothing left to pay")
 check(host.ns.HousePayNext() == nil, "PAY NEXT with nothing waiting just says so")
 
+print("7. the helper stays on screen: right, else left, else under the trade window")
+do
+  local UI, TF, UIP = host.ns.UI, host.env.TradeFrame, host.env.UIParent
+  local h = host.ns.TradeHelper
+  local where
+  h.SetPoint = function(_, p) where = p end
+  TF.GetLeft = function() return 300 end
+  TF.GetRight = function() return 640 end
+  UIP.GetRight = function() return 1920 end
+  check(UI.PlaceTradeHelper(h) == "right" and where == "TOPLEFT", "room on the right: beside it, right")
+  TF.GetLeft, TF.GetRight = function() return 1500 end, function() return 1840 end
+  check(UI.PlaceTradeHelper(h) == "left" and where == "TOPRIGHT", "at the right edge: it moves to the left")
+  UIP.GetRight = function() return 500 end
+  TF.GetLeft, TF.GetRight = function() return 100 end, function() return 440 end
+  check(UI.PlaceTradeHelper(h) == "below" and where == "TOP", "no room either side: under the trade window")
+end
 print("TRADE FILL TESTS PASSED")

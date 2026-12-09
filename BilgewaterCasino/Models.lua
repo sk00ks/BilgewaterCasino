@@ -315,6 +315,79 @@ local function retarget(m, anims)
   selfVoiceFor(m, anims[1])
 end
 
+
+---------------------------------------------------------------------------
+-- Seats at the Deathroll pit: each seated player as their own model when this
+-- client can see them (you, your target, party or raid), else just the plaque.
+-- A rolled 1 plays the death animation and holds the last frame (SetSequenceTime);
+-- the winner cheers.
+---------------------------------------------------------------------------
+-- The unit token for a player name this client can see, or nil.
+function M.UnitFor(name)
+  if not name or not UnitName then return nil end
+  local short = ns.ShortName and ns.ShortName(name) or name
+  local function is(u)
+    local n = (not UnitExists or UnitExists(u)) and UnitName(u)
+    return n and (n == name or (ns.ShortName and ns.ShortName(n) or n) == short)
+  end
+  local me = UnitName("player")
+  if me and (me == name or (ns.ShortName and ns.ShortName(me) or me) == short) then return "player" end
+  for _, u in ipairs({ "target", "mouseover", "focus" }) do if is(u) then return u end end
+  for i = 1, 4 do if is("party" .. i) then return "party" .. i end end
+  for i = 1, 40 do if is("raid" .. i) then return "raid" .. i end end
+end
+
+A.DEATH = 1
+M.DEATH_HOLD = 1.5 -- seconds into the death animation that we freeze on (lying down)
+function M.NewSeatActor(parent, w, h)
+  local m = newActor(parent, w, h)
+  m.Tick = function() end -- a seat plays what it's told, once
+  m:SetScript("OnUpdate", function(self, el)
+    if not self.dead then return end
+    self.deadT = (self.deadT or 0) + el
+    -- the fall plays out, then stays on its last frame
+    if self.deadT >= M.DEATH_HOLD then
+      if not try(self, "SetSequenceTime", A.DEATH, M.DEATH_HOLD * 1000) then
+        self.anims = { 6 } -- no SetSequenceTime here: the looping "dead" pose instead
+        try(self, "SetAnimation", 6)
+        self.dead = nil
+      end
+    end
+  end)
+  return m
+end
+
+-- Shows a seat's player (or hides the model). Returns true when a model is up.
+function M.SeatShow(m, name)
+  if not m then return false end
+  if not M.Enabled() or not name then m.who = nil return M.StopActor(m) end
+  if m.who == name and m:IsShown() then return true end
+  local u = M.UnitFor(name)
+  if not u then m.who = nil M.StopActor(m) return false end
+  FX.Cancel(m.timer)
+  m.who, m.dead, m.deadT, m.posed = name, nil, nil, nil
+  m.anims, m.step, m.facing, m.cam = { A.STAND }, 1, 0.35, nil
+  m:Show()
+  if not try(m, "SetUnit", u) then m.who = nil m:Hide() return false end
+  m:pose()
+  return true
+end
+
+-- anim: "die" (rolled a 1: fall and stay down), "cheer" (won), or "stand".
+function M.SeatEmote(m, what)
+  if not m or not m:IsShown() then return end
+  if what == "die" then
+    if m.dead or (m.anims and m.anims[1] == 6) then return end -- already down
+    m.anims, m.step, m.dead, m.deadT = { A.DEATH }, 1, true, 0
+    try(m, "SetAnimation", A.DEATH)
+  else
+    m.dead = nil
+    local anim = what == "cheer" and A.CHEER or A.STAND
+    if m.anims and m.anims[1] == anim and m.step == 1 and m.posed then return end
+    m.anims, m.step, m.posed = { anim }, 1, true
+    try(m, "SetAnimation", anim)
+  end
+end
 ---------------------------------------------------------------------------
 -- A spell effect, replayed while it's up (most effects play once)
 ---------------------------------------------------------------------------

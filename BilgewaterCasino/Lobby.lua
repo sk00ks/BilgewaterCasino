@@ -1065,15 +1065,8 @@ local ACCT_ROWS = 7
 local classOf = {}
 L.classOf = classOf
 local function unitFor(name)
-  if not UnitName then return nil end
-  local short = ns.ShortName(name)
-  local function is(u)
-    local n = UnitExists and UnitExists(u) and UnitName(u)
-    return n and (n == name or ns.ShortName(n) == short)
-  end
-  for _, u in ipairs({ "target", "mouseover", "focus" }) do if is(u) then return u end end
-  for i = 1, 4 do if is("party" .. i) then return "party" .. i end end
-  for i = 1, 40 do if is("raid" .. i) then return "raid" .. i end end
+  local u = ns.Models and ns.Models.UnitFor(name)
+  if u ~= "player" then return u end
 end
 function L.SeatLook(name)
   local u = unitFor(name)

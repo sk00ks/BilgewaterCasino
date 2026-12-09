@@ -347,4 +347,40 @@ do
   check(not FX.Alert("nope"), "an unknown alert plays nothing")
 end
 
+-- 16. Deathroll seats: the seated player as a model, death pose held on a 1, the winner cheers
+do
+  local m = M.NewSeatActor(UIp.frame, 34, 40)
+  local seen = {}
+  for _, k in ipairs({ "SetUnit", "SetAnimation", "SetSequenceTime" }) do
+    m[k] = function(_, a, b) seen[#seen + 1] = { k = k, a = a, b = b } end
+  end
+  local function got(k, a) for _, e in ipairs(seen) do if e.k == k and (a == nil or e.a == a) then return e end end end
+  check(M.UnitFor(ns.Me()) == "player", "your own seat is the 'player' unit")
+  check(M.SeatShow(m, ns.Me()) and m:IsShown() and got("SetUnit", "player"), "your seat shows your character")
+  M.SeatEmote(m, "die")
+  check(got("SetAnimation", 1), "a rolled 1: the death animation")
+  m.scripts.OnUpdate(m, 0.5)
+  check(not got("SetSequenceTime"), "it plays out first")
+  m.scripts.OnUpdate(m, 1.2)
+  local e = got("SetSequenceTime")
+  check(e and e.a == 1 and e.b == M.DEATH_HOLD * 1000, "then holds the last frame (SetSequenceTime)")
+  seen = {}
+  M.SeatEmote(m, "die")
+  check(not got("SetAnimation"), "already down: it doesn't fall again on a refresh")
+  M.SeatEmote(m, "cheer")
+  check(got("SetAnimation", M.ANIM.CHEER) and not m.dead, "the winner's seat cheers")
+  -- a seat for someone this client can't see: no model
+  check(not M.SeatShow(m, "Nobody Seen") and not m:IsShown(), "a player out of sight: the plaque only")
+  -- no SetSequenceTime on this client: the looping dead pose instead
+  M.SeatShow(m, ns.Me())
+  m.SetSequenceTime = false
+  seen = {}
+  M.SeatEmote(m, "die")
+  m.scripts.OnUpdate(m, 2)
+  check(got("SetAnimation", 6), "without SetSequenceTime: the 'dead' loop")
+  ns.db.noModels = true
+  check(not M.SeatShow(m, ns.Me()), "models off: no seat models")
+  ns.db.noModels = nil
+end
+
 print("WIN MODEL TESTS PASSED")
