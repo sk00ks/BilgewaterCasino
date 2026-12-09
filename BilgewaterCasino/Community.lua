@@ -40,7 +40,6 @@ C.SCAN_EVERY = 120                     -- seconds between community member scans
 C.PING_EVERY = 600                     -- guild/group "anyone here?" pings
 C.MAX_FRIEND_PINGS = 30
 C.MAX_ALTS = 6
-C.BEACON_TAG = "[Bilgewater Net]"
 C.ARCHIVE_MAX = 5000
 
 C.online = {}   -- name -> { level, class, house, clubs = { [name] = true }, exp }
@@ -926,10 +925,8 @@ ns.NetHandlers.NP = function(sender)
 end
 ns.NetHandlers.NPR = function() end
 
--- A line in /say for addon users nearby (needs a click: Blizzard only lets /say come from one).
-function C.Beacon()
-  if SendChatMessage then SendChatMessage(C.BEACON_TAG .. " Bilgewater Casino player here - addon users nearby will find me.", "SAY") end
-end
+-- (The /say "hello" beacon was dropped on 2026-12-09, #13: it advertised a gambling addon in
+-- public chat, and anyone could type its tag to learn who nearby runs the addon.)
 
 ---------------------------------------------------------------------------
 -- Linked alts: one player's characters share a reputation, proved by each key
@@ -1081,7 +1078,7 @@ end)
 
 local ev = CreateFrame("Frame")
 for _, e in ipairs({ "CLUB_TICKETS_RECEIVED", "CLUB_MEMBER_PRESENCE_UPDATED", "CLUB_MEMBER_ADDED", "CLUB_ADDED", "CLUB_REMOVED",
-  "CLUB_INVITATION_ADDED_FOR_SELF", "CLUB_TICKET_CREATED", "ADDON_ACTION_BLOCKED", "ADDON_ACTION_FORBIDDEN", "CHAT_MSG_SAY", "PLAYER_LOGOUT" }) do
+  "CLUB_INVITATION_ADDED_FOR_SELF", "CLUB_TICKET_CREATED", "ADDON_ACTION_BLOCKED", "ADDON_ACTION_FORBIDDEN", "PLAYER_LOGOUT" }) do
   pcall(ev.RegisterEvent, ev, e)
 end
 local scanSoon = false
@@ -1103,11 +1100,6 @@ ev:SetScript("OnEvent", function(_, e, a1, a2)
   elseif e == "CLUB_ADDED" or e == "CLUB_REMOVED" then
     -- joined or left: tell the net now, so inviters stop asking
     C_Timer.After(2, function() C.Scan() C.AnnounceHere() end)
-  elseif e == "CHAT_MSG_SAY" then
-    if type(a1) == "string" and a1:find(C.BEACON_TAG, 1, true) and a2 then
-      local who = ns.FullName(a2)
-      if who ~= ns.Me() and not pinged[who] then pinged[who] = GetTime() N.Out(who, "NP", true) end
-    end
   elseif e == "PLAYER_LOGOUT" then
     -- a goodbye, best effort (a lost one just expires)
     if F.CanSign() and ns.db then pcall(N.Publish, "here", "off", 60) end
@@ -1149,7 +1141,6 @@ SlashCmdList.BILGEWATERCASINO = function(input)
     local club = C.InviteClub()
     return ns.Print("Auto-invite is %s%s. %d waiting. /bilgewater autoinvite on|off", autoInviteOn() and "on" or "off",
       club and (" (to " .. club.name .. ")") or " (you can't invite to a Bilgewater community)", #C.InviteCandidates())
-  elseif cmd == "beacon" then return ns.Print("Use the Say hello button on the Bilgewater Net page (Blizzard only lets /say come from a click).")
   elseif cmd == "archive" then
     if rest == "on" then return C.SetArchive(true) end
     if rest == "off" then return C.SetArchive(false) end
@@ -1160,7 +1151,7 @@ SlashCmdList.BILGEWATERCASINO = function(input)
   elseif cmd == "alts" then
     if rest == "on" or rest == "off" then
       ns.db.altLink = rest == "on" or nil
-      ns.Print(rest == "on" and "Your characters on this account now share one reputation (each one's key signs the link)." or "Your characters no longer announce each other.")
+      ns.Print(rest == "on" and "Your characters on this account now share one reputation (each one's key signs the link). This is public: every character on this account, both factions, is posted to Bilgewater Net as yours." or "Your characters no longer announce each other.")
       if rest == "on" then C.AnnounceAlts() end
       return
     end

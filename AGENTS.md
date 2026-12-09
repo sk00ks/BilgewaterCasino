@@ -72,6 +72,9 @@ Repo-wide rules (folder details are in the child files):
   beat cosmetic work.
 - **Say what was tested where.** "Harness only" and "seen in game" are different claims; every
   issue, PR and report says which.
+- **Licence: all rights reserved** (`LICENSE`, copied to `BilgewaterCasino/LICENSE.txt`; keep
+  both identical). Never add an open licence or a licence field that says otherwise. Anything
+  third-party that is added keeps its own licence file and gets listed under Exceptions in both.
 - `ROADMAP.md` holds design notes and the dated change history (it is the changelog). Its
   checklists are not live status.
 

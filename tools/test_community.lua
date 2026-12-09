@@ -174,11 +174,13 @@ do
   f1.ns.Community.PingFriends()
   run(3, true)
   check(f1.ns.Net.DB().peers[f2.name], "online friends with the addon are found")
+  -- the /say beacon is gone (#13): a line in /say with the old tag gets no whisper back
   local s1, s2 = T.newClient("Sayer", GOLD), T.newClient("Hearer", GOLD)
   s1.near, s2.near = "Orgrimmar", "Orgrimmar"
-  s1.ns.Community.Beacon()
+  check(s1.ns.Community.Beacon == nil, "no SAY HELLO beacon")
+  s1.env.SendChatMessage("[Bilgewater Net] anyone here?", "SAY")
   run(3, true)
-  check(s2.ns.Net.DB().peers[s1.name] and s1.ns.Net.DB().peers[s2.name], "a /say hello finds addon users nearby")
+  check(not s1.ns.Net.DB().peers[s2.name] and not s2.ns.Net.DB().peers[s1.name], "a /say line finds nobody")
 end
 
 print("5. linked alts share a reputation, proved by each key")

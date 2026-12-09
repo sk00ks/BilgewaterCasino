@@ -11,7 +11,8 @@ Engines (`*Engine.lua`, `Engine.lua`, `PitEngine.lua`) own game math and are par
 fingerprint. `*UI.lua`, `UI.lua`, `Lobby.lua`, `FX.lua`, `Voices.lua`, `Models.lua` own
 presentation. `Core.lua`, `Fair.lua`, `Session.lua`, `House.lua`, `Verify.lua`, `Net.lua`,
 `Board.lua`, `Community.lua`, `Keys.lua`, `Dispute.lua`, `TradeWatch.lua`, `Mail.lua`, `Pit.lua` own
-money, fairness and networking. `Media/` holds art and sound made by `tools/make_*.js`.
+money, fairness and networking. `Media/` holds art and sound made by `tools/make_*.js`. `LICENSE.txt` is a copy of the
+root `LICENSE` so the licence ships in the friends' zip; the two must stay identical.
 
 ## Local Contracts
 
@@ -20,7 +21,8 @@ money, fairness and networking. `Media/` holds art and sound made by `tools/make
   shares state through `ns`. The intended globals are the SavedVariables table
   `BilgewaterCasinoDB`, `SLASH_BILGEWATERCASINO1..2`, entries in Blizzard tables (`SlashCmdList`,
   `StaticPopupDialogs`), and named frames, which must start with `Bilgewater` (for example
-  `BilgewaterCasinoFrame`). Anything else at global scope is a bug.
+  `BilgewaterCasinoFrame`). Anything else at global scope is a bug. `luacheck BilgewaterCasino` (repo
+  root, `.luacheckrc`) catches any other global write; add a new allowed global to both.
 - **.toc:** keep `## Interface: 16001, 16000, 11508` current with the Forever client. Add every
   new `.lua` file in load order. New files and new media need a full WoW restart, not `/reload`.
 - **SavedVariables (`BilgewaterCasinoDB`) need a migration path.** Existing players keep their

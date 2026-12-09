@@ -104,6 +104,9 @@ function ns.Send(target, ...)
   ns.SendRaw(msg, "WHISPER", target)
 end
 local send = ns.Send
+-- TRI/TRA carry the sender's signature (TradeWatch.lua fills this in; older clients ignore it)
+ns.TradeSig = ns.TradeSig or function() end
+ns.TradeProof = ns.TradeProof or function() end
 
 -- What a spin costs: the bet, or the feature price when it's bought.
 -- levels: the per-bet state both sides keep (a price can depend on it, like
@@ -956,7 +959,7 @@ function ns.RequestDeposit(copper)
   if s.dispute then return ns.Print("|cffff4040Your books and %s's disagree:|r deposits are frozen until you both agree on a correction.", ns.ShortName(s.partner)) end
   -- offer it: the house's client accepts (TRA) and only then does the trade count at either table
   s.pendingDeposit = { amount = copper, t = GetTime() }
-  send(s.partner, "TRI", "dep", copper)
+  send(s.partner, "TRI", "dep", copper, ns.TradeSig(s.partner, "TRI", "dep", copper))
   -- the gold goes in only once the house's addon accepts (TradeAccepted)
   if not (ns.trade and ns.trade.partner == s.partner) then ns.OpenTrade(s.partner) end
   ns.WatchAnswer(s.partner, "player")
@@ -1107,6 +1110,8 @@ local function onAddonMessage(prefix, text, channel, sender)
   if cmd == "TRI" or cmd == "TRA" then
     if channel ~= "WHISPER" or sender == ns.Me() then return end
     if cmd == "TRI" then ns.TradeOffer(sender, args[2], args[3]) else ns.TradeAccepted(sender, args[2], args[3]) end
+    -- their signature on it: what a trade flag about them shows as proof of the trade
+    ns.TradeProof(sender, cmd, args[2], args[3], args[4], args[5])
     return
   end
   do
@@ -1175,11 +1180,23 @@ end
 ns.IntentOf = intentOf
 
 -- Does this player hold our gold at a table (or we theirs)? Only then do we take offers.
+-- (Board.Holds gives a number, and 0 is true in Lua: it must be compared, or every
+-- character counts as our host.)
 local function myHost(name)
   local s = S()
   if s and not s.practice and s.partner == name then return true end
-  return ns.Board and ns.Board.Holds and ns.Board.Holds(name) or false
+  return ns.Board and ns.Board.Holds and (ns.Board.Holds(name) or 0) > 0 or false
 end
+
+-- A host we have had a table with: our seat's host, one that holds our gold, or one whose
+-- signed statement we keep on the debt board (we cashed out from them in full). Only such
+-- a host may propose a correction to our balance (#29).
+local function knownHost(name)
+  if myHost(name) then return true end
+  local c = ns.db.myClaims and ns.db.myClaims[name]
+  return c ~= nil and c.sig ~= nil
+end
+local strangerAdj = {} -- name -> GetTime() of the last ignored correction we logged
 
 -- An offer arrived. Accept it if it's for a table we have with them.
 function ns.TradeOffer(sender, kind, amount)
@@ -1223,7 +1240,7 @@ function ns.TradeOffer(sender, kind, amount)
     ns.db.myClaims[sender] = c
     c.payOK = { amount = amount, t = ns.Board.Now() }
   end
-  send(sender, "TRA", kind, amount)
+  send(sender, "TRA", kind, amount, ns.TradeSig(sender, "TRA", kind, amount))
   if kind == "dep" and ns.FX and ns.FX.Alert then ns.FX.Alert("ready") end -- a deposit is coming: look up
   if ns.trade and ns.trade.partner == sender then ns.Fire("TRADE_SHOW", (kind == "dep" or kind == "mdep") and "house" or "player", sender) end
   if kind == "mpay" then ns.Log("%s offered to mail you %s; accepted.", sender, ns.Money(amount, true)) end
@@ -1279,6 +1296,17 @@ function ns.SettleOffer(sender, id, delta, reason)
   local sd = S()
   local disp = sd and not sd.practice and sd.partner == sender and sd.dispute
   if disp then held = disp.host end -- the correction is to the house's figure
+  if not knownHost(sender) then
+    -- a stranger: no popup (it would read like free gold), one log line a minute at most
+    local now = GetTime()
+    if not strangerAdj[sender] or now - strangerAdj[sender] > 60 then
+      if strangerAdj.n and strangerAdj.n > 200 then strangerAdj = {} end -- keep it small
+      strangerAdj.n = (strangerAdj.n or 0) + 1
+      strangerAdj[sender] = now
+      ns.Log("%s sent a balance correction, but you have no table or debt board record with them: ignored.", sender)
+    end
+    return
+  end
   if not myHost(sender) and delta < 0 then return end -- they hold nothing of ours to correct
   ns.db.myClaims = ns.db.myClaims or {}
   local c = ns.db.myClaims[sender] or {}

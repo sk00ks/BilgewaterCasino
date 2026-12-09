@@ -1070,6 +1070,74 @@ The owner asked that a cash-out request always says whether the host got it.
 - No protocol or fingerprint change. Older clients ignore `rcpt:` records (the net only passes
   on kinds it knows). New saved field: `account.netRcpt` (optional). Suite: `test_cashreceipt.lua`.
 
+## 2026-12-09: dispute resolver and trade watch message checks (harness only)
+
+An audit of the BWDISPUTE and BWTRADEW handlers (`tools/test_dispute_input.lua`).
+- **Automatic corrections need our own book too.** When the books aren't frozen, the player's
+  addon took an automatic correction that undoes an entry on the house's book without asking,
+  even if that entry was only in the copy the house sent. A house could put a made-up deposit
+  in that copy and take gold off the player's balance with no popup. Now an undone entry is
+  taken automatically only if the player's own book has the same entry (count and chain hash);
+  otherwise the usual Accept/Reject popup comes up. Frozen books keep their rule (the fix must
+  end at the player's own figure).
+- **Times from the other side can't break the window.** A trade or entry time that `date()`
+  can't show (negative, fractional, past 2038) from a partner, or a trade flag's time from a
+  partner or Bilgewater Net, made a Lua error in the dispute window, the automatic check, the
+  My table line and `/bilgewater flags`. They now show as "?".
+- **Trade flags:** only a table partner (or someone our own flags name) can send us a flag
+  about a trade; a stranger's could push real ones out of the 60 we keep. Only the person a flag
+  is about can confirm getting it (the id is on Bilgewater Net, so anyone could stop delivery).
+- **No double books:** a second request for our book while the first is still being sent no
+  longer queues the whole book again.
+- No protocol or fingerprint change, no new saved fields.
+
+## 2026-12-09: house seat fixes (harness only, no protocol change)
+
+- **No seat without the host:** a SPIN from an account that isn't seated sits it down only if
+  it has gold on the books (or auto-seat is on), the same rule as a seat request (INV). Before,
+  an account with nothing in it could take a seat back by spinning, without the host's yes.
+- **An old build's mail note opens no account:** with table mail off, `MAIL|<amount>` is only
+  a note to the host. It no longer creates an empty account, which let anyone whisper
+  MAIL then SPIN to take a seat (and count as a table partner at the message gate). Junk
+  amounts are ignored.
+- **CLEAR SETTLED keeps money records:** an account in dispute, or with a forfeited spin a late
+  reveal can still win, is no longer cleared.
+- Suite: `test_houseseats.lua`.
+
+## 2026-12-09: correction popups only from our own hosts (#29, harness only)
+
+- A balance correction (ADJ) now shows its popup only from our seat's host, a host that holds
+  our gold, or a host whose signed statement we keep on the debt board (one we cashed out from
+  in full can still offer a positive correction). Anyone else's is logged, at most once a minute
+  per sender, and saves nothing. Before, any character could whisper one and get a popup that
+  read like free gold (accepting it booked nothing).
+- Found on the way: the "does this player hold our gold" check treated a zero balance as yes
+  (0 is true in Lua), so every character counted as our host. It now compares the amount. That
+  check also guards a negative correction from a host that holds nothing (now refused, as
+  intended) and which trades open the table's trade panel (a private trade with someone we have
+  no table with no longer does).
+- No protocol or fingerprint change, no new saved fields. New suite `tools/test_adjstranger.lua`.
+
+## 2026-12-09: say plainly what's public (#13, part; harness only)
+
+- **Link my characters** (and `/bilgewater alts on`) now says it signs and posts every character
+  on this account, both factions, to Bilgewater Net. FRIENDS_GUIDE says the same.
+- `tools/export_site.js` (and so `upload_site.js`) prints a note that the exported debt board
+  lists character names, and that publishing the website makes that list public.
+- **The /say beacon is gone** (owner's call): the SAY HELLO button, `/bilgewater beacon` and the
+  listener that whispered back to anyone saying the "[Bilgewater Net]" tag. It advertised a
+  gambling addon in public chat and let anyone list nearby users. Communities, guild, group,
+  friends and past tables still find players. The guide PDF needs a reprint.
+
+## 2026-12-09: luacheck for leaked globals (#6, tooling only)
+
+- `.luacheckrc` at the root: `luacheck BilgewaterCasino` from the repo root is preflight check 2c.
+  It allows only the globals the addon may set and reports any other global write. WoW API
+  reads (113) and unused-variable style warnings are ignored as the 2026-12-09 baseline (about
+  270 of them, none a bug found so far). `Libs/` is excluded (generated).
+- Cloud sessions install it with `apt-get install lua-check` (1.1.2). The owner's PC needs it
+  once too (LuaRocks, or the Windows binary from the luacheck releases), or check 2c is cloud-only.
+
 ## 2026-12-09: one polish standard for every game (harness only)
 
 The owner asked that every game be held to the same standard for models, emotes, voices,
@@ -1100,6 +1168,36 @@ machine, new effects).
   items (single display ID, thin voice groups, few theme cues, shared bonus effect, no fallback
   backdrop) as warnings. None are open now.
 - Cosmetic only: no protocol or fingerprint change. None of the new IDs is seen on Forever yet.
+
+## 2026-12-09: all rights reserved licence (no code change)
+
+- New `LICENSE` (copy in `BilgewaterCasino/LICENSE.txt`, so it ships in the release zip):
+  copyright sk00ks, all rights reserved. Personal play and reading the code are allowed;
+  redistribution, modification and reuse need written permission.
+- Exceptions listed: Inter and Montserrat fonts (SIL OFL 1.1), vendored agent skills in
+  `.claude/skills` (their own licences), npm packages. Blizzard's names and game content are
+  excluded; the add-on only refers to them in the client.
+- `.toc` gains `## X-License: All Rights Reserved`; `tools/package.json` licence field is now
+  `UNLICENSED` (npm's word for "not open source") instead of npm's default ISC.
+- No Lua changed: fingerprint and protocol unchanged.
+
+## 2026-12-09: trade flags need proof, name their reporters, and can be answered (harness only)
+
+- The "(N trade flags)" tag added up the running totals Bilgewater Net records claimed, and one
+  Net member could claim up to 100,000 about anyone. Each reporter now counts once.
+- **Proof of a trade.** TRI (offer) and TRA (acceptance) now carry the sender's signature over
+  "BILGEWATER-TRADE|signer|to|cmd|kind|amount|time". A flag carries the flagged player's last
+  one to the reporter, and on the Net it counts only if that checks out under the flagged
+  player's key, names the reporter, and is within a day of the flag. So nobody can flag a player
+  they never traded with, or reuse someone else's proof. Unproven flags are kept and listed by
+  `/bilgewater flags <name>` as "not counted". Older clients send no signature (their flags
+  show unproven) and ignore the extra fields, so ns.PROTOCOL stays 8.
+- **Reporters named.** The tag reads "(flagged by you, Grizzle +2)": only proven reporters.
+- **Answers.** `/bilgewater flags answer <name> <text>` posts a signed "flagre:<reporter>"
+  Net record (100 characters) shown beside that reporter's flag everywhere it's listed. Older
+  clients don't pass it on.
+- Net copies of other players' flags are kept forever, as before (owner's call, 2026-12-09).
+- No protocol or fingerprint change. New saved field tradeFlags.answers (defaulted in db()).
 
 ## 2026-12-09: polish round 2 (harness only)
 

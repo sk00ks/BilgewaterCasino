@@ -55,3 +55,12 @@ Running the tests: `cd tools && npm install`, then `node run.js test_<name>.lua`
 
 All game names, characters and art are original Warcraft-themed creations; no real-money
 gambling is involved, only in-game gold.
+
+## License
+
+Copyright (c) 2026 sk00ks. **All rights reserved.** You may download the add-on and use it,
+unmodified, for your own play, and read the code. You may not redistribute it, re-upload it,
+modify it, or reuse its code, art or sounds without written permission. The fonts (SIL Open
+Font License) and the vendored agent skills in `.claude/skills` keep their own licences, and
+Blizzard's names and game content stay Blizzard's. Full terms: [LICENSE](LICENSE) (the same
+text ships inside the add-on as `BilgewaterCasino/LICENSE.txt`).

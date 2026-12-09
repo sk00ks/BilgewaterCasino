@@ -27,4 +27,5 @@ fs.writeFileSync(out, json);
 // data.js too, so the site also opens straight from disk (file:// pages can't fetch)
 fs.writeFileSync(out.replace(/\.json$/, ".js"), "window.BILGEWATER_DATA = " + json + ";\n");
 const d = JSON.parse(json);
+console.log("Note: the debt board in this file lists character names next to what they owe. If you publish the website, that list is public.");
 console.log(`${out}: v${d.version}, ${d.games.length} games, ${d.board.claims.length} claims, ${d.board.rebuttals.length} answers, ${d.board.disputes.length} disputes, ${d.keys.length} keys, ${(d.history || []).length} archived records`);

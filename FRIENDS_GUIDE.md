@@ -75,7 +75,10 @@ Your max bet is whatever the house's gold can cover for that game's top win.
   stays disputed on both sides. Nobody can change your balance on their word alone.
 - **Trade warnings:** if the other player's addon goes silent or offline in the middle of a
   table trade, your addon writes a signed note of what it saw. It doesn't book or freeze
-  anything; it's evidence for the books window and shows as a count beside their name.
+  anything; it's evidence for the books window and shows beside their name as "flagged by"
+  and who. Only reports that carry the flagged player's own signature on a trade offer to the
+  reporter count, so nobody can flag a player they never traded with. If you're flagged,
+  answer it: `/bilgewater flags answer <their name> <your answer>` (shown beside the flag).
   `/bilgewater flags [name]` lists them.
 
 ## 4. Want to run a house?
@@ -117,8 +120,9 @@ are sized so you can always pay every seat's top win.
   old key: someone else may have it. Gold with them freezes until they show you their key
   themselves (being seated, or `/bilgewater rotate-key confirm` on their side). "New key,
   unverified" means their key changed with no handover from the old one: be careful.
-- **Linked characters are public.** If you tick Link my characters, everyone on Bilgewater Net
-  can see those characters belong together. Debt claims and host records travel the net too.
+- **Linked characters are public.** If you tick Link my characters, the addon signs and posts
+  every character on this account (both factions) to Bilgewater Net, and everyone on the Net
+  can see they belong together. Debt claims and host records travel the net too.
 - **Don't take our word for the fairness:** **History > SPIN CHECKER** re-runs any spin on
   your own PC and shows every check, and **REPLAY** plays it again with the proof, your bet and
   your balance beside the machine. `/bilgewater verify` checks the last spin in chat.
@@ -136,8 +140,7 @@ chat, and your communities. You only see players, houses and communities on your
   to 480 characters (sent as up to 3 lines). Net chat also shows in your chat window:
   `/bilgewater netchat off` (or the checkbox on the page) turns that off.
 - **Finding each other:** join a community whose name starts with **Bilgewater**. The addon also
-  finds addon users in your guild, group and friends list, and anyone you've played with. In a
-  city, **Say hello** finds players standing near you.
+  finds addon users in your guild, group and friends list, and anyone you've played with.
 - **First time?** A **Welcome to Bilgewater Net** popup offers a community to join. Join it:
   that's how other addon players find you. The **Communities** list shows every Bilgewater
   community on the net with its **join code**. **JOIN** puts Blizzard's own invite link in your
