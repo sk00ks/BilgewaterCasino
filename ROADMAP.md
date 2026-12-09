@@ -1128,3 +1128,34 @@ An audit of the BWDISPUTE and BWTRADEW handlers (`tools/test_dispute_input.lua`)
   listener that whispered back to anyone saying the "[Bilgewater Net]" tag. It advertised a
   gambling addon in public chat and let anyone list nearby users. Communities, guild, group,
   friends and past tables still find players. The guide PDF needs a reprint.
+
+## 2026-12-09: one polish standard for every game (harness only)
+
+The owner asked that every game be held to the same standard for models, emotes, voices,
+sounds, backdrops and spell effects, and picked the look-changing options (host at the
+machine, new effects).
+- **The host.** Each machine's NPC stands beside the cabinet (right side) the whole time:
+  it welcomes you with its hello line, plays its feature move on a bonus trigger, reacts to
+  big wins and bonus totals there (the banner then shows no second copy), laughs at some
+  lost table hands and claps some won ones, and waves on goodbye. Off with the models
+  setting or `/bilgewater models host off` (`db.noHost`, optional field).
+- **Moves per moment.** NPCs have their own animation lists for hello, feature, win, total,
+  lose and bye (Models.lua `npc(..., style, own)`); your character shouts and points at a
+  trigger and applauds then bows at a total. Standard emote IDs; a model without one stands.
+- **Effects.** 35 more classic-era spell effects (community listfile FileDataIDs). Every
+  machine has a bonus effect nobody else uses and its own 5-step big-win ladder by theme;
+  a missing effect falls back (`FX_FALLBACK`) to one of the original 17, then the shared
+  tier effect.
+- **Models.** A second display ID for the 14 NPCs that had one (mangoszero creature_template);
+  Deathroll's host is Marin Noggenfogger. `/bilgewater models` loads every display ID and
+  effect in a hidden frame and prints what this client lacks.
+- **Sounds.** At least 3 lines in the first group of hello/feature/bigwin/bye for every
+  game (the same characters' own lines; a file the client lacks is skipped), more theme cues
+  for Blackjack, Roulette, Dice and Azshara.
+- **Look.** A burst in each game's colours on bonus overlays and big-win banners
+  (`SKINS[game].burst`, `FX.ThemeBurst`); glint/dust ambients for Roulette, Blackjack and
+  Dice; fallback backdrops for six games.
+- `audit_polish.js` checks the burst and the tables' lose cue, and lists the standard's open
+  items (single display ID, thin voice groups, few theme cues, shared bonus effect, no fallback
+  backdrop) as warnings. None are open now.
+- Cosmetic only: no protocol or fingerprint change. None of the new IDs is seen on Forever yet.

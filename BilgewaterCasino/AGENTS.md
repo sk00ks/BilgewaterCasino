@@ -72,6 +72,12 @@ money, fairness and networking. `Media/` holds art and sound made by `tools/make
   `tools/make_media.js`, a SKINS entry in UI.lua), icons with fallbacks, voice lines in
   Voices.lua, reel spin, anticipation, bonus overlays, big-win tiers, a paytable/rules page, a
   simulator tuned to the original's RTP (~96%), a quick test, and a passing `tools/audit_polish.js`.
+- On top of that, the polish standard (Models.lua, Voices.lua, SKINS): an NPC with at least two
+  display IDs and its own moves per moment, a bonus effect no other game uses plus a big-win
+  ladder (`ladder`), at least 3 lines per core voice cue, 3+ theme sound cues, a `burst`, and a
+  fallback backdrop. `audit_polish.js` lists what's open. New client IDs come from the community
+  listfile or the mangoszero creature table, stay marked unverified until `/bilgewater models`
+  shows them in game, and always have a fallback.
 - Stakes: no per-game stake ranges. The house sets one max bet (or auto from its bankroll); each
   game's max is scaled to its top win.
 - Engine math must stay below 2^31 or wrap on purpose: the harness is 32-bit, the game is not.
