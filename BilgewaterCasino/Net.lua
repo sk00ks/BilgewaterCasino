@@ -283,6 +283,8 @@ end
 N.Wire = function(r, hops) return wire(r, hops) end
 N.Budget = function() return budget() end
 -- Keep and pass on a record someone else checked (Keys.lua checks handovers itself).
+function N.Seen(id) return seenIds[id] ~= nil end
+
 function N.Take(r, hops, sender, direct)
   seenIds[r.id] = clock()
   if accept(r, direct) then spread(r, hops, { [sender] = true }) end
@@ -323,8 +325,10 @@ local function process(r, hops, sender, pk, direct)
   if not budget() then N.stats.dropped = N.stats.dropped + 1 return end
   if not F.VerifyHex(pk, recText(r), r.sig) then
     N.stats.bad = N.stats.bad + 1
-    if not direct then
-      -- the key we hold was passed on by someone else and may be the fake one
+    local pin = ns.db.pins and ns.db.pins[r.origin]
+    if not direct or (pin and pin.pending and next(pin.pending)) then
+      -- the key we hold was passed on by someone else and may be the fake one, or a key
+      -- change for them is pending (Keys.lua, #45): hold it until they show us their key
       park(r, hops, sender)
       askKey(r.origin)
       return
@@ -349,7 +353,10 @@ function NH.NR(sender, hops, origin, kind, seq, exp, body, sig)
   if not N.kinds[kind] then N.stats.dropped = N.stats.dropped + 1 return end -- only kinds we understand travel
   local r = { origin = origin, kind = kind, seq = seq, exp = exp, body = body, sig = sig }
   r.id = recId(r)
-  if seenIds[r.id] then N.stats.duplicates = N.stats.duplicates + 1 return end
+  -- a key handover whispered by the character themself still counts after a relayed copy
+  -- of it (which only made it pending, Keys.lua #45): only their own word switches a key
+  local own = sender == origin and kind:sub(1, 7) == "keyrot:"
+  if seenIds[r.id] and not own then N.stats.duplicates = N.stats.duplicates + 1 return end
   -- nothing from the future (it could never be replaced), nothing stale, nothing too long-lived
   if exp < clock() or exp - seq > 30 * 86400 or seq > clock() + N.CLOCK_SKEW then return end
   -- a key handover is checked against the old key it names, not the one we hold now

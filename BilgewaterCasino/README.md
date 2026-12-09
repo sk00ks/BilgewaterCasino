@@ -298,10 +298,13 @@ which any other addon can read while WoW runs, so use only addons you trust and 
   didn't sign, and everyone sees it as **disputed**, with your reason, never as unpaid.
 - A rotation never changes balances, debts, disputes or cash-outs, and old signatures stay valid.
   Recent rotations show "rotated key" in host lists and on the debt board.
-- Two different handovers from one old key mean someone else has it: that character shows
-  **signing key contested** and gold with them freezes until they show their key themselves
-  (being seated, or `/bilgewater rotate-key confirm`). A key change with no handover shows
-  **new key, unverified** for 30 days.
+- Only the character can change their own key. A key change you hear from them (a whisper, being
+  seated, a trade) takes effect; one passed on by someone else only shows **key change pending,
+  unconfirmed** until they show you the new key themselves, and it never freezes anything. So a
+  stolen old key can't move your identity or freeze your tables. Two different key changes
+  whispered by the character themself show **signing key contested** and freeze gold with them
+  until they show one key (`/bilgewater rotate-key confirm`). A key change with no handover
+  shows **new key, unverified** for 30 days.
 - While WoW runs the key's seed is kept out of the saved data; it's written back at logout (a
   crash keeps the last saved copy). New keys mix in extra randomness.
 

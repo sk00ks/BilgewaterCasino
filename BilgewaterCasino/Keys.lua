@@ -27,13 +27,20 @@
 --     nothing by itself: every signature under the old key keeps counting. The owner
 --     denies the specific records they didn't sign (/bilgewater deny, Board.lua) and
 --     those show as disputed, both sides' word. Peers only show "replaced a leaked key".
---   * Two different handovers signed by the same old key (the owner and a thief
---     racing) mark the character "signing key contested" everywhere: money with
---     them is frozen (the dispute freeze) until the character shows their real key
---     to that peer themselves: a whisper, a seat, a KR. The first one in never wins
---     by default.
---   * One rotation a day (K.COOLDOWN). revoke skips the wait on the owner's side, and
---     a relayed rotation that comes too soon after the last one is treated as contested.
+--   * Only the character can change their own key (owner, 2026-12-09, #45). A peer
+--     switches a pin only on a handover the WoW server stamped as coming from the
+--     character: a KR whisper, their own Net record whispered by them, or their key
+--     shown first-hand (a seat, a trade, a KC or NK answer) that matches a handover we
+--     hold. A handover passed on by anyone else is checked and kept as PENDING
+--     ("key change pending, unconfirmed"), and we ask the character for their key
+--     (N.AskKey). Pending changes no pin, starts no contest and freezes nothing, so a
+--     stolen old key can never move an identity or freeze tables from afar.
+--   * Two different handovers from one old key, BOTH whispered by the character
+--     themself (only possible with their account), mark them "signing key contested":
+--     money with them is frozen (the dispute freeze) until they show one key again.
+--   * The owner's client still raises the alarm on any handover of their key they
+--     didn't make, relayed or not.
+--   * One rotation a day (K.COOLDOWN) on the owner's side; revoke skips the wait.
 --   * A new key goes live only after a /reload has saved it, so a crash can't leave
 --     peers pinned to a key we lost.
 local ADDON, ns = ...
@@ -244,6 +251,38 @@ end
 
 -- A handover reached us (direct: the character whispered it themselves).
 -- Returns "rotated", "known", "contested", "ignored" or nil (not valid).
+-- A handover passed on by someone else: information only (#45). Kept as pending until
+-- the character shows us the new key themselves (F.PinKey -> K.FromPending).
+local MAX_PENDING = 4
+local function pend(name, p, old, new, t, mode, sigOld, sigNew)
+  if not p or not p.pk then return "ignored" end -- nothing to move from: they'll show us their key
+  if p.pk == new or F.WasKey(name, new) then return "known" end
+  if p.pk ~= old then
+    if F.WasKey(name, old) then return "known" end -- an older rotation we're already past
+    return "ignored" -- signed by a key we never had for them
+  end
+  p.pending = p.pending or {}
+  if not p.pending[new] then
+    local n = 0
+    for _ in pairs(p.pending) do n = n + 1 end
+    if n >= MAX_PENDING then return "ignored" end
+    p.pending[new] = { old = old, t = t, mode = mode, sigOld = sigOld, sigNew = sigNew, seen = time() }
+    ns.Log("Key change for %s passed on by another player (%s -> %s): pending until %s shows it to you themselves.", name, old, new, name)
+    ns.Fire("KEYS_CHANGED", name)
+  end
+  if N and N.AskKey then N.AskKey(name) end
+  return "pending"
+end
+
+-- The character showed us pk themselves: a pending handover to pk becomes first-hand.
+function K.FromPending(name, pk)
+  local p = pins()[name]
+  local e = p and p.pending and p.pending[pk]
+  if not e then return nil end
+  return K.Receive(name, e.old, pk, e.t, e.mode, e.sigOld, e.sigNew, true)
+end
+
+-- direct: the WoW server stamped the character as the sender. Anything else only pends.
 function K.Receive(name, old, new, t, mode, sigOld, sigNew, direct)
   t = tonumber(t)
   if not (F.ValidName(name) and isHex(old, 64) and isHex(new, 64) and old ~= new and t and K.MODES[mode]
@@ -265,12 +304,17 @@ function K.Receive(name, old, new, t, mode, sigOld, sigNew, direct)
   end
   local P = pins()
   local p = P[name]
+  if not direct then return pend(name, p, old, new, t, mode, sigOld, sigNew) end
   if not p or not p.pk then
-    if not direct then return "ignored" end -- nothing to move from: they'll show us their key
     F.PinKey(name, new)
     return "known"
   end
-  -- every distinct handover from this old key
+  -- first-hand from here on: whatever was pending is settled by the character's own word
+  if p.pending then
+    p.pending = nil
+    ns.Fire("KEYS_CHANGED", name)
+  end
+  -- every distinct handover from this old key the character gave us themselves
   p.rots = p.rots or {}
   local list = p.rots[old] or {}
   p.rots[old] = list
@@ -281,31 +325,14 @@ function K.Receive(name, old, new, t, mode, sigOld, sigNew, direct)
     entry = { new = new, t = t, mode = mode }
     list[#list + 1] = entry
   end
-  if direct then
-    entry.direct = true
-    -- the character told us themselves: any other handover from this old key is not theirs
-    if #list == 1 or not list.owner then list.owner = new end
-  end
-  if p.contested then
-    if direct then K.Resolve(name, new) return "rotated" end
-    if p.contested.old == old then p.contested.keys[new] = true end
-    return "contested"
-  end
-  if #list > 1 then
-    -- two different new keys from one old key
-    if direct then
-      -- the character itself told us which: that settles it here
-      list.owner = new
-      if p.pk ~= new then switch(p, p.pk, new, t, mode, true) end
-      ns.Log("Two handovers for %s's key; %s confirmed %s themselves.", name, name, new)
-      return "rotated"
-    end
-    if list.owner == new then return "known" end
-    if list.owner then
-      ns.Log("A handover of %s's key to %s, passed on by someone else, ignored: %s gave you %s themselves.", name, new, name, list.owner)
-      return "ignored"
-    end
-    return contest(name, p, old, "two different new keys were signed by the same old key")
+  entry.direct = true
+  if p.contested then K.Resolve(name, new) return "rotated" end
+  if not list.owner then list.owner = new end
+  if list.owner ~= new then
+    -- the character themself whispered two different new keys from one old key: only
+    -- someone with their account can do that, so nothing from them counts until they
+    -- show one key again
+    return contest(name, p, old, "they sent two different new keys signed by the same old key")
   end
   if p.pk == new then
     switch(p, old, new, t, mode, direct) -- already had it (they showed it to us first): link the two
@@ -313,16 +340,10 @@ function K.Receive(name, old, new, t, mode, sigOld, sigNew, direct)
   end
   if p.pk ~= old then
     if F.WasKey(name, old) then return "known" end -- an older rotation we're already past
-    if direct then
-      switch(p, p.pk, new, t, mode, true) -- from the character itself: their key now
-      return "rotated"
-    end
-    return "ignored" -- signed by a key we never had for them
+    switch(p, p.pk, new, t, mode, true) -- from the character itself: their key now
+    return "rotated"
   end
-  if not direct and mode == "rotate" and p.lastRot and t - p.lastRot < K.COOLDOWN then
-    return contest(name, p, old, "a second key change within a day, passed on by someone else")
-  end
-  switch(p, old, new, t, mode, direct)
+  switch(p, old, new, t, mode, true)
   ns.Log("Signing key for %s rotated (%s, signed by the old key): %s -> %s", name, mode, old, new)
   ns.Print("%s %s their signing key; the old key signed the handover. Their balances and debts are unchanged.",
     ns.ShortName(name), mode == "revoke" and "replaced a leaked" or "rotated")
@@ -341,7 +362,8 @@ local function fromNet(r, hops, sender)
     return true
   end
   local st = K.Receive(r.origin, old, new, t, mode, sigOld, sigNew, sender == r.origin)
-  if st and st ~= "alarm" and r.origin ~= ns.Me() then N.Take(r, hops, sender, sender == r.origin) end
+  -- (a copy we already passed on is only re-read: the character whispering it makes it real)
+  if st and st ~= "alarm" and r.origin ~= ns.Me() and not (N.Seen and N.Seen(r.id)) then N.Take(r, hops, sender, sender == r.origin) end
   return true
 end
 
@@ -360,7 +382,7 @@ if N then
   ns.NetHandlers.KC = function(sender, pk)
     if sender == ns.Me() or not F.ValidName(sender) or not isHex(pk, 64) then return end
     local p = pins()[sender]
-    if p and p.pk and (p.contested or p.pk == pk) then F.PinKey(sender, pk, false) end
+    if p and p.pk and (p.contested or p.pk == pk or (p.pending and p.pending[pk])) then F.PinKey(sender, pk, false) end
   end
   ns.NetHandlers.KR = function(sender, name, old, new, t, mode, sigOld, sigNew)
     if not N.Budget() then return end
