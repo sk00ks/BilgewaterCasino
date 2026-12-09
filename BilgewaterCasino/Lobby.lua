@@ -1060,6 +1060,7 @@ end
 ---------------------------------------------------------------------------
 
 local ACCT_ROWS = 7
+local WATCH_ICON = { "Interface\\Icons\\INV_Misc_Spyglass_02", "Interface\\Icons\\INV_Misc_Spyglass_03", "Interface\\Icons\\INV_Misc_Eye_01" }
 
 -- Seat portraits: the player's real portrait when the client can see them (target,
 -- mouseover, party or raid), else their class circle once we've seen their class,
@@ -1177,6 +1178,17 @@ function L:BuildHouse(p)
     r.kick = skinButton(r, "STAND UP", 62, 18, function() ns.HouseUnseat(r.acct, "the house stood you up") end, { 0.5, 0.12, 0.1 })
     r.kick:SetPoint("RIGHT", -2, 0)
     tooltip(r.kick, "Stand them up", "Frees the seat. Their balance stays on your books until you pay it.")
+    -- WATCH: this seat's spins played on your machine as they land (display only)
+    r.watch = skinButton(r, "", 22, 18, function() L:ToggleWatch(r.acct) end, { 0.2, 0.32, 0.45 })
+    r.watch:SetPoint("RIGHT", ns.TABLE_MAIL and -236 or -180, 0)
+    r.watch.icon = r.watch:CreateTexture(nil, "ARTWORK")
+    r.watch.icon:SetSize(14, 14)
+    r.watch.icon:SetPoint("CENTER", 0, 0)
+    r.watch.icon:SetTexture(FX.Icon(WATCH_ICON))
+    r.watch.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    tooltip(r.watch, "Watch this seat", "Plays this player's spins on your machine as they land, with their bet and balance."
+      .. " Your client already works out every spin at your house, so nothing extra is sent. You only watch: you can't spin, bet or move gold for them,"
+      .. " and hosting carries on as normal. Click again (or STOP) to stop.")
     self.acctRows[i] = r
   end
   self.noAccts = text(p, FRIZ, 10, "OUTLINE")
@@ -1315,6 +1327,7 @@ function L:RefreshHouse()
       r.trade:SetEnabled(a.balance > 0)
       r.mail:SetEnabled(a.balance > 0 and ns.MailOpen())
       r.kick:SetEnabled(a.seated)
+      r.watch:SetLit(ns.HouseWatching == a.name)
     end
   end
   self.noAccts:SetText(#list == 0 and "|cffaaaaaaNobody has played at your house yet. Open it and tell your friends your name.|r" or "")
@@ -1455,6 +1468,7 @@ function L:ReplaySpin(rec)
   if s and s.pending then ns.Print("Wait for your spin to finish first.") return end
   local _, res = ns.VerifySpin(rec)
   if not res then ns.Print("That spin can't be replayed on this build.") return end
+  if ns.HouseWatching then self:StopWatch() end
   ns.Fire("TOGGLE_UI", true)
   -- the machine shows the bet and balance of the record, not the table you're at now
   UI.auto = 0
@@ -1520,8 +1534,10 @@ function L:BuildSpinCheck()
 end
 
 -- Dock beside the machine: on its right if the screen has room, else its left.
-function L:DockSpinCheck()
-  local f, m = self.spinCheck, UI.frame
+-- f: the panel to dock (the spin check, or the watch panel)
+function L:DockSpinCheck(f)
+  local m = UI.frame
+  f = f or self.spinCheck
   if not (f and m) then return end
   f:ClearAllPoints()
   local scale = (m.GetScale and m:GetScale()) or 1
@@ -1585,6 +1601,190 @@ function L:CloseSpinCheck(toHistory)
     self:RefreshHistory()
   end
 end
+
+---------------------------------------------------------------------------
+-- Watching a seat (My house > the spyglass on a seat): that player's spins play on
+-- your machine as they land. Your client already works out every spin at your
+-- house from the committed seeds (House.lua resolve), so nothing new goes over the
+-- wire. Display only: the machine shows a copy, like a spin-checker replay; nothing
+-- here can spin, bet, or touch a balance or ledger. ns.HouseWatching names the seat
+-- (session only, never saved).
+---------------------------------------------------------------------------
+
+ns.HouseWatching = nil
+
+local function houseAcct(name)
+  local hs = ns.db and ns.db.house
+  return hs and hs.accounts and hs.accounts[name]
+end
+
+-- Is the machine free for a watched spin? Your own play always comes first.
+function L.WatchMachineFree()
+  if not UI or UI.playing or UI.awaiting then return false end
+  if (UI.auto or 0) > 0 then return false end
+  local s = ns.db and ns.db.session
+  if s and s.pending then return false end
+  if UI.replay and not UI.replay.watch then return false end -- a spin-checker replay is on
+  return true
+end
+
+function L:BuildWatch()
+  if self.watchFrame then return self.watchFrame end
+  local f = CreateFrame("Frame", "BilgewaterWatchFrame", UIParent)
+  f:SetSize(SC_W, 600)
+  f:SetFrameStrata("HIGH")
+  f:EnableMouse(true)
+  f:SetClampedToScreen(true)
+  tinsert(UISpecialFrames, "BilgewaterWatchFrame")
+  f.bg = box(f, "BACKGROUND", "ui_round", 12)
+  f.bg:SetColor(INK[1], INK[2], INK[3], 0.97)
+  f.ring = box(f, "BORDER", "ui_ring", 12)
+  f.ring:SetColor(0.4, 0.65, 0.9, 0.45)
+  f.title = text(f, MORPH, 16, "")
+  f.title:SetPoint("TOPLEFT", 14, -12)
+  f.title:SetWidth(SC_W - 28)
+  f.title:SetJustifyH("LEFT")
+  f.note = text(f, FRIZ, 10, "")
+  f.note:SetPoint("TOPLEFT", f.title, "BOTTOMLEFT", 0, -6)
+  f.note:SetWidth(SC_W - 28)
+  f.note:SetJustifyH("LEFT")
+  f.note:SetText("|cff9a9a9aTheir spins play on your machine as they land. You only watch: nothing here can spin, bet or move gold for them.|r")
+  f.facts = text(f, FRIZ, 10, "")
+  f.facts:SetPoint("TOPLEFT", f.note, "BOTTOMLEFT", 0, -12)
+  f.facts:SetWidth(SC_W - 28)
+  f.facts:SetJustifyH("LEFT")
+  f.facts:SetSpacing(4)
+  f.last = text(f, FRIZ, 10, "")
+  f.last:SetPoint("TOPLEFT", f.facts, "BOTTOMLEFT", 0, -14)
+  f.last:SetWidth(SC_W - 28)
+  f.last:SetJustifyH("LEFT")
+  f.last:SetSpacing(3)
+  f.house = skinButton(f, "MY HOUSE", 100, 22, function() L:Show("house", true) end, { 0.2, 0.45, 0.2 })
+  f.house:SetPoint("BOTTOMLEFT", 12, 12)
+  f.stop = skinButton(f, "STOP WATCHING", 120, 22, function() L:StopWatch() end, { 0.5, 0.12, 0.1 })
+  f.stop:SetPoint("BOTTOMRIGHT", -12, 12)
+  -- closed with Escape: stop watching
+  f:SetScript("OnHide", function() if not L.watchClosing then L:StopWatch(true) end end)
+  f:Hide()
+  self.watchFrame = f
+  return f
+end
+
+-- Dock beside the machine, the same way the spin check does.
+function L:DockWatch() if self.watchFrame then self:DockSpinCheck(self.watchFrame) end end
+
+function L:RefreshWatch()
+  local f, name = self.watchFrame, ns.HouseWatching
+  if not (f and name) then return end
+  local a = houseAcct(name)
+  f.title:SetText("|cff80c0ffWatching|r |cffffffff" .. ns.ShortName(name) .. "|r")
+  if not a then
+    f.facts:SetText("|cffaaaaaaNo account here any more.|r")
+  else
+    local net = (a.wagered or 0) - (a.won or 0)
+    local status = a.dispute and "|cffff4040frozen (books disagree)|r" or a.seated and (a.pending and "|cffe0b75aspinning|r" or "|cff40ff40seated|r") or "|cff888888away|r"
+    f.facts:SetText(("|cffe0b75aSeat|r  %s\n|cffe0b75aTheir balance|r  %s\n|cffe0b75aSpins|r  %d      |cffe0b75aHouse net|r  %s"):format(
+      status, ns.Money(a.balance or 0), a.spins or 0, (net >= 0 and "|cff40ff40+" or "|cffff4040-") .. ns.Money(math.abs(net), true) .. "|r"))
+  end
+  local r = self.watchLast
+  if not r then
+    f.last:SetText("|cffaaaaaaWaiting for their next spin...|r")
+  else
+    local meta = ns.GAMES[r.game]
+    local lines = { ("|cffe0b75aLast spin|r  #%d, %s"):format(r.n or 0, meta and meta.name or tostring(r.game)),
+      ("Staked %s, paid %s%s|r (%sx)"):format(ns.Money(r.cost or 0, true), ns.PayColor and ns.PayColor(r.win or 0, r.cost or 0) or "", ns.Money(r.win or 0, true), ns.FmtX(r.totalX)) }
+    if (self.watchSkipped or 0) > 0 then
+      lines[#lines + 1] = ("|cff9a9a9a%d spin%s shown here only: your machine was busy|r"):format(self.watchSkipped, self.watchSkipped == 1 and "" or "s")
+    end
+    f.last:SetText(table.concat(lines, "\n"))
+  end
+end
+
+-- Play one watched spin on the machine (a copy of what the house worked out).
+function L:PlayWatched(rec)
+  if not (rec and rec.res) or ns.HouseWatching ~= rec.seat then return end
+  if not L.WatchMachineFree() then return false end
+  -- you closed the machine: that ends watching (it never pops back open by itself)
+  if UI.frame and not UI.frame:IsShown() then self:StopWatch() return true end
+  UI.replay = rec
+  UI.replayDone = nil
+  UI.playCost = rec.cost
+  UI:Play(rec.res, rec.bet, rec.win, rec.n)
+  UI:ShowReplayLEDs()
+  self:DockWatch()
+  return true
+end
+
+function L:Watch(name)
+  if not name or not houseAcct(name) then return end
+  if ns.HouseWatching == name then return end
+  if UI and (UI.playing or UI.awaiting) then ns.Print("Wait for the machine to stop first.") return end
+  if UI and UI.replay and not UI.replay.watch then self:CloseSpinCheck(false) end
+  if ns.HouseWatching then self:StopWatch(true) end
+  ns.HouseWatching = name
+  self.watchLast, self.watchQueue, self.watchSkipped = nil, nil, 0
+  ns.Fire("TOGGLE_UI", true)
+  -- the window covers the machine, so it steps aside (MY HOUSE brings it back)
+  if self.frame then self.frame:Hide() end
+  local f = self:BuildWatch()
+  self:DockWatch()
+  f:Show()
+  self:RefreshWatch()
+  if self.frame and self.current == "house" then self:RefreshHouse() end
+  ns.Print("Watching %s's seat. Their spins play on your machine as they land.", ns.ShortName(name))
+end
+
+function L:StopWatch(quiet)
+  local name = ns.HouseWatching
+  if not name then return end
+  ns.HouseWatching = nil
+  self.watchLast, self.watchQueue, self.watchSkipped = nil, nil, 0
+  if UI and UI.replay and UI.replay.watch then
+    if UI.playing then UI.replayDone = true else UI:EndReplayView() end
+  end
+  local f = self.watchFrame
+  if f and f:IsShown() then
+    self.watchClosing = true
+    f:Hide()
+    self.watchClosing = nil
+  end
+  if self.frame and self.current == "house" then self:RefreshHouse() end
+  if not quiet then ns.Print("Stopped watching %s.", ns.ShortName(name)) end
+end
+
+function L:ToggleWatch(name)
+  if name and ns.HouseWatching == name then self:StopWatch() else self:Watch(name) end
+end
+
+-- A watched seat's spin, as the house settled it.
+ns.On("HOUSE_SPIN", function(name, res, cost, win, rec)
+  if not (rec and ns.HouseWatching == name) then return end
+  L.watchLast = rec
+  if not L:PlayWatched(rec) then
+    -- your machine is busy (your own spin, or their last one still playing): the newest waits
+    if L.watchQueue then L.watchSkipped = (L.watchSkipped or 0) + 1 end
+    L.watchQueue = rec
+  end
+  L:RefreshWatch()
+end)
+
+-- The machine stopped: play the newest watched spin that waited.
+ns.On("PLAY_FINISHED", function()
+  if not (ns.HouseWatching and L.watchQueue) then return end
+  C_Timer.After(0.6, function()
+    local q = L.watchQueue
+    if q and ns.HouseWatching == q.seat and L.WatchMachineFree() then
+      L.watchQueue = nil
+      L:PlayWatched(q)
+    end
+  end)
+end)
+
+ns.On("HOUSE_CHANGED", function()
+  if not ns.HouseWatching then return end
+  if not houseAcct(ns.HouseWatching) then L:StopWatch() return end
+  L:RefreshWatch()
+end)
 
 function L:RefreshHistory()
   local spinsMode = self.histSpins

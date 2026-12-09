@@ -439,7 +439,14 @@ local function resolve(H, name, a, secret)
   a.toldMax, a.toldRisk = limits(H, a)
   send(H, name, "SYNC", n, a.balance, a.toldMax, a.lh or "", a.lc or "", "", a.toldRisk)
   signHead(H, name, a)
-  if not H.practice then ns.Fire("HOUSE_SPIN", name, res, p.cost, win) end
+  -- WATCH on My house (Lobby.lua): this client already worked the spin out, so the
+  -- host can see it played. A copy, made after the books are written and never read
+  -- back: watching can't change a balance, a ledger entry or what was sent.
+  local watch = not H.practice and ns.HouseWatching == name and {
+    watch = true, seat = name, n = n, game = G.ID, bet = bet, cost = p.cost, buy = p.buy or nil, opt = p.opt,
+    totalX = res.totalX, win = win, from = a.balance - win + p.cost, to = a.balance, res = ns.DeepCopy(res),
+  } or nil
+  if not H.practice then ns.Fire("HOUSE_SPIN", name, res, p.cost, win, watch) end
   updateLimits(H, a)
   changed(H)
 end
