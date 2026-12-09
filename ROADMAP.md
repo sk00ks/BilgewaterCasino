@@ -1069,3 +1069,16 @@ The owner asked that a cash-out request always says whether the host got it.
   receipt)" or "host offline, not received yet (N net members online; relayed when possible)".
 - No protocol or fingerprint change. Older clients ignore `rcpt:` records (the net only passes
   on kinds it knows). New saved field: `account.netRcpt` (optional). Suite: `test_cashreceipt.lua`.
+
+## 2026-12-09: house seat fixes (harness only, no protocol change)
+
+- **No seat without the host:** a SPIN from an account that isn't seated sits it down only if
+  it has gold on the books (or auto-seat is on), the same rule as a seat request (INV). Before,
+  an account with nothing in it could take a seat back by spinning, without the host's yes.
+- **An old build's mail note opens no account:** with table mail off, `MAIL|<amount>` is only
+  a note to the host. It no longer creates an empty account, which let anyone whisper
+  MAIL then SPIN to take a seat (and count as a table partner at the message gate). Junk
+  amounts are ignored.
+- **CLEAR SETTLED keeps money records:** an account in dispute, or with a forfeited spin a late
+  reveal can still win, is no longer cleared.
+- Suite: `test_houseseats.lua`.

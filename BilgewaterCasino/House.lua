@@ -485,6 +485,9 @@ function HH.SPIN(H, name, n, bet, hashE, game, buy, opt)
   end
   if not a.seated then
     if not isOpen(H) then return reject("the house is closed") end
+    -- the same rule as INV: only an account with gold here (or auto-seat) sits down
+    -- without the host saying yes (audit, 2026-12-09)
+    if not (a.balance > 0 or H.autoSeat or H.practice) then return reject("you have no seat here") end
     if ns.HouseSeated(H) >= (H.seats or 4) then return reject("the table is full") end
     ns.HouseSeat(name, H)
   end
@@ -662,17 +665,20 @@ end
 ns.On("LOGIN", function() C_Timer.After(8, ns.HouseCatchUp) end)
 
 function HH.MAIL(H, name, amount)
-  local a = account(H, name, true)
-  amount = tonumber(amount) or 0
+  amount = floor(tonumber(amount) or 0)
+  if amount <= 0 then return end
   if not ns.TABLE_MAIL then
+    -- only a note: it opens no account (one would let a stranger sit down by SPIN, and it
+    -- would count them as a table partner at the message gate) (audit, 2026-12-09)
     -- an older version mailed anyway: it's flagged in the mailbox, never booked
     ns.Log("%s says they mailed you %s (an older version). Table mail is off: not booked.", name, ns.Money(amount, true))
     if not H.practice then
-      ns.Print("|cffff8040%s mailed you %s for the table with an older version.|r Table gold only moves by trade now, so it won't be booked. Return the mail to them, or keep it and book it: |cffffd100/bilgewater house received %s %d|r",
-        ns.ShortName(name), ns.Money(amount), ns.ShortName(name), amount)
+      ns.Print("|cffff8040%s mailed you %s for the table with an older version.|r Table gold only moves by trade now, so it won't be booked. Return the mail to them, or keep it and book it: |cffffd100/bilgewater house received %s %s|r",
+        ns.ShortName(name), ns.Money(amount), ns.ShortName(name), ("%.0f"):format(amount))
     end
     return
   end
+  local a = account(H, name, true)
   a.mailExpected = (a.mailExpected or 0) + amount
   feed(H, "%s mailed you a %s deposit", ns.ShortName(name), ns.Money(amount))
   if not H.practice then ns.Print("%s mailed you a %s deposit. Collect it at a mailbox.", ns.ShortName(name), ns.Money(amount)) end
@@ -1019,7 +1025,9 @@ end
 function ns.HouseTidy()
   local H = db()
   for name, a in pairs(H.accounts) do
-    if not a.seated and a.balance <= 0 and not a.pending and not (a.settle and a.settle.state ~= "complete") then
+    -- a dispute, or a forfeited spin a late reveal can still win, is a money record: kept (audit, 2026-12-09)
+    if not a.seated and a.balance <= 0 and not a.pending and not (a.settle and a.settle.state ~= "complete")
+        and not a.dispute and not next(a.unrevealed or {}) then
       -- keep the last proof of where the account stood, to answer a debt claim later (Board.lua)
       if a.lc and a.lh then
         H.proofs = H.proofs or {}
