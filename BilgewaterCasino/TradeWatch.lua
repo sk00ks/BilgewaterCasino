@@ -55,6 +55,13 @@ TW.db = db
 
 local function now() return ns.Board and ns.Board.Now and ns.Board.Now() or time() end
 local function clean(s) return (tostring(s or ""):gsub("[|~\n]", " ")) end
+-- a flag's time as text: date() gives nil (or errors) for a negative, fractional or far-off
+-- time, and the time in a flag comes from the other side (or from Bilgewater Net)
+local function stamp(t)
+  t = tonumber(t)
+  if not t or t < 0 or t > 2147483647 then return "?" end
+  return date("%m-%d %H:%M", math.floor(t)) or "?"
+end
 
 local heard = {}   -- name -> GetTime() we last got any addon message from them
 local pinged = {}  -- name -> GetTime() they last answered or sent a ping (their addon has the watch)
@@ -119,7 +126,7 @@ function TW.Describe(f)
   local agreed = (tonumber(f.agreed) or 0) > 0 and (" Agreed %s of %s."):format(f.kind == "pay" and "payout" or "deposit", ns.Money(tonumber(f.agreed), true)) or ""
   return ("%s addon went silent %s%s%s.%s%s%s |cffaaaaaa(%s's report, %s)|r"):format(who, PHASE[f.phase] or f.phase or "?",
     f.off == "self" and "" or (", " .. (OFF[f.off] or "")), f.off == "self" and "" or (" (no answer for %ss)"):format(f.silent or "?"),
-    agreed, gold, done, ns.ShortName(f.rep), date("%m-%d %H:%M", tonumber(f.t) or 0))
+    agreed, gold, done, ns.ShortName(f.rep), stamp(f.t))
 end
 
 local function netBody(f, n)
@@ -316,6 +323,14 @@ end)
 -- Messages
 ---------------------------------------------------------------------------
 
+-- A table partner (Core.lua's gate list: our host, our house's players, our dispute and trade
+-- partners), or someone a flag of ours names: who may send us a flag about a trade with them.
+function TW.Related(name)
+  if ns.Gate and ns.Gate.TierOf and ns.Gate.TierOf(name) == "table" then return true end
+  for _, x in ipairs(db().mine) do if x.who == name or x.with == name then return true end end
+  return false
+end
+
 function TW.OnMessage(prefix, text, channel, sender)
   if prefix ~= TW.PREFIX and prefix ~= ns.PREFIX and prefix ~= (ns.Dispute and ns.Dispute.PREFIX) then return end
   if type(text) ~= "string" or #text > ns.MAX_WIRE then return end
@@ -344,6 +359,9 @@ function TW.OnMessage(prefix, text, channel, sender)
     if cmd == "P" then send(sender, "A", w and (w.done and "done" or w.closed and "closed" or "open") or "idle") end
     TW.Deliver(sender)
   elseif cmd == "F" then
+    -- only someone we trade with can report on a trade with us: a stranger's "flags" would
+    -- push real ones out of the kept list. Not answered, so a real reporter sends it again.
+    if not TW.Related(sender) then return end
     local r = { rep = sender, who = ns.Me(), with = sender }
     for i, k in ipairs(WIRE) do r[k] = f[i + 1] end
     r.sig = f[#WIRE + 2]
@@ -359,7 +377,8 @@ function TW.OnMessage(prefix, text, channel, sender)
     ns.Fire("TRADE_FLAG", r)
     ns.Fire("SESSION_CHANGED") ns.Fire("HOUSE_CHANGED")
   elseif cmd == "K" then
-    for _, x in ipairs(db().mine) do if x.id == f[2] then x.toSend = nil x.delivered = now() end end
+    -- only the person a flag is about confirms it (its id is on Bilgewater Net for anyone to see)
+    for _, x in ipairs(db().mine) do if x.id == f[2] and x.who == sender then x.toSend = nil x.delivered = now() end end
   end
 end
 
