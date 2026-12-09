@@ -462,14 +462,11 @@ local function applyClaim(r)
       return
     end
   end
-  -- signed under a key the host has since said leaked (/bilgewater rotate-key revoke), and new
-  -- to us: kept and still owed (revoking can't erase a debt) but not confirmed, since
-  -- whoever holds the leaked key could have signed it
-  local rv = F.RevokedAt(host, key)
-  local revokedKey = rv and now() >= rv or nil
+  -- (signed under a key the host has since replaced, even one it reported leaked: it still
+  -- counts. The host denies it explicitly if it never signed it: B.Deny, #44.)
   local claim = { player = player, host = host, lc = lc, lh = lh, bal = bal, sig = sig, hostPk = key,
     asked = asked, mailed = mailed and mailed > 0 and mailed or nil, seen = now(), exp = r.exp, oldKey = oldKey, otherKey = otherKey,
-    revokedKey = revokedKey, direct = r.direct }
+    direct = r.direct }
   if req then
     -- what was asked for (never more than the signed balance), and whether the host's
     -- own key signed a receipt for exactly that request
@@ -541,7 +538,7 @@ local function applyRebuttal(r)
   local key = direct and known or playerPk
   local text = statement(host, player, lc, lh, bal)
   local ok = F.VerifyHex(key, text, sig)
-  if not ok and key ~= playerPk and F.OldKeyCounts(player, playerPk, now()) and F.VerifyHex(playerPk, text, sig) then
+  if not ok and key ~= playerPk and F.WasKey(player, playerPk) and F.VerifyHex(playerPk, text, sig) then
     key, ok = playerPk, true -- the player rotated their key after countersigning: their old key still counts
   end
   if not ok then
@@ -665,6 +662,7 @@ if ns.Net then
     if kind:sub(1, 5) == "owed:" then return applyClaim end
     if kind:sub(1, 5) == "paid:" then return applyRebuttal end
     if kind:sub(1, 5) == "rcpt:" then return applyReceipt end
+    if kind:sub(1, 5) == "deny:" then return B.ApplyDenial end
   end })
 end
 
@@ -683,7 +681,18 @@ function B.Answer(c)
   if ps and ps.lc > c.lc then
     local _, _, _, lc, lh, bal = strsplit("|", ps.text)
     if tonumber(bal) and tonumber(bal) < c.bal then
-      local body = table.concat({ lc, lh, bal, ps.sig, F.PinnedKey(player) or "" }, "~")
+      -- name the key that actually signed it: after the player rotates, their pinned key
+      -- is the new one, and the answer must still check out under the old (#44)
+      local pk = ps.pk
+      if not pk then
+        local cur = F.PinnedKey(player)
+        if cur and F.VerifyHex(cur, ps.text, ps.sig) then pk = cur end
+        local p = ns.db.pins and ns.db.pins[player]
+        for _, ch in ipairs(not pk and p and p.changes or {}) do
+          if F.VerifyHex(ch.old, ps.text, ps.sig) then pk = ch.old break end
+        end
+      end
+      local body = table.concat({ lc, lh, bal, ps.sig, pk or F.PinnedKey(player) or "" }, "~")
       ns.Net.Publish("paid:" .. player, body, B.CLAIM_TTL)
       ns.Log("Debt board: answered %s's claim with their own countersigned balance of %s (entry %s).", player, ns.Money(tonumber(bal), true), lc)
       return
@@ -703,20 +712,188 @@ function B.Answer(c)
 end
 
 ---------------------------------------------------------------------------
+-- Denials (owner, 2026-12-09, #44): a key change disputes, it never erases.
+-- Every signature under any key a character has had keeps counting. If an old key
+-- was stolen, its owner denies the SPECIFIC records they didn't sign, with their
+-- current key, and those show as "disputed": the other side's signed record and
+-- the denial, side by side. Nothing flips back to unpaid and nothing is erased.
+--
+--   DENIAL   kind "deny:<other>", published by the character denying.
+--            body: entries~reason, entries = "R.lc.lh" joined by ",", where R is
+--            P (we're the player: we deny countersigning <other>'s answer at entry lc)
+--            or H (we're the host: we deny signing <other>'s claim at entry lc).
+--
+-- A denial counts only when (1) it came under the denier's own first-hand key
+-- (r.direct), and (2) the record it names was signed under an OLDER key of theirs.
+-- Nobody can deny what they signed with the key they hold now.
+---------------------------------------------------------------------------
+B.DENY_MAX = 8 -- entries per counterparty
+
+local function ddb()
+  local d = bdb()
+  d.denials = d.denials or {}
+  return d.denials
+end
+local function myDenials()
+  ns.db.myDenials = ns.db.myDenials or {}
+  return ns.db.myDenials
+end
+local function cleanReason(s)
+  s = tostring(s or ""):gsub("[|~,%c]", " "):gsub("%s+", " "):gsub("^%s+", ""):gsub("%s+$", "")
+  return s:sub(1, 80)
+end
+
+-- Did the right party deny this exact entry? id = "player/host"; role P: the player
+-- denies the host's answer; role H: the host denies the player's claim.
+function B.Denied(id, role, lc, lh)
+  local d = ddb()[id]
+  local set = d and d[role]
+  return set ~= nil and lc ~= nil and set[lc] == lh and lh ~= nil
+end
+
+-- "Sassy says an old key of theirs was stolen and denies signing this", or nil.
+function B.DenialNote(c)
+  local id = c.player .. "/" .. c.host
+  local d = ddb()[id]
+  if not d then return nil end
+  local rb = bdb().rebuttals[id]
+  local who, why
+  if rb and B.Denied(id, "P", rb.lc, rb.lh) then who, why = c.player, d.whyP
+  elseif B.Denied(id, "H", c.lc, c.lh) then who, why = c.host, d.whyH end
+  if not who then return nil end
+  return ("%s denies signing this under an old key%s"):format(ns.ShortName(who), why and why ~= "" and (": " .. why) or "")
+end
+
+local function denyBody(rec)
+  local list = {}
+  for _, e in ipairs(rec.entries) do list[#list + 1] = e.role .. "." .. num(e.lc) .. "." .. e.lh end
+  return table.concat(list, ",") .. "~" .. (rec.reason or "")
+end
+
+function B.PublishDenials(other)
+  local rec = myDenials()[other]
+  if not rec or not ns.Net or #rec.entries == 0 then return end
+  rec.pubAt = now()
+  return ns.Net.Publish("deny:" .. other, denyBody(rec), B.CLAIM_TTL)
+end
+
+local function applyDenial(r)
+  local other, origin = r.kind:sub(6), r.origin
+  if not F.ValidName(other) or other == origin or not r.direct then return end -- only under their own key
+  local entries, reason = strsplit("~", r.body)
+  if type(entries) ~= "string" then return end
+  local sets = { P = {}, H = {} }
+  local n = 0
+  for e in entries:gmatch("[^,]+") do
+    local role, lc, lh = e:match("^([PH])%.(%d+)%.(%x+)$")
+    lc = tonumber(lc)
+    if role and lc and #lh == 64 and n < B.DENY_MAX then
+      sets[role][lc] = lh:lower()
+      n = n + 1
+    end
+  end
+  -- P: origin is the player (id player/host = origin/other); H: origin is the host
+  local idP, idH = origin .. "/" .. other, other .. "/" .. origin
+  local d = ddb()
+  if next(sets.P) then d[idP] = d[idP] or {} d[idP].P, d[idP].whyP, d[idP].seen = sets.P, cleanReason(reason), now() end
+  if next(sets.H) then d[idH] = d[idH] or {} d[idH].H, d[idH].whyH, d[idH].seen = sets.H, cleanReason(reason), now() end
+  ns.Log("Debt board: %s denies signing %d record%s with %s under an old key.", origin, n, n == 1 and "" or "s", other)
+  ns.Fire("BOARD_CHANGED", other)
+end
+B.ApplyDenial = applyDenial
+
+-- Keys this character signed with before (its own record of them).
+local function myOldKeys()
+  local k = ns.db.keys and ns.db.keys[ns.Me()]
+  local set = {}
+  for _, x in ipairs(k and k.retired or {}) do if x.pk then set[x.pk] = true end end
+  return set
+end
+
+-- Records about us on the board that were signed under one of our old keys: the
+-- only ones we may deny.
+function B.DenyCandidates()
+  local me, old, list = ns.Me(), myOldKeys(), {}
+  local _, cur = F.MyKey()
+  for id, rb in pairs(bdb().rebuttals) do
+    local player, host = id:match("^(.-)/(.+)$")
+    if player == me and rb.pk and rb.pk ~= cur and old[rb.pk] then
+      list[#list + 1] = { other = host, role = "P", lc = rb.lc, lh = rb.lh, bal = rb.bal,
+        what = ("%s's answer that they paid you down to %s"):format(ns.ShortName(host), ns.Money(rb.bal)) }
+    end
+  end
+  for id, c in pairs(bdb().claims) do
+    if c.host == me and c.hostPk and c.hostPk ~= cur and old[c.hostPk] then
+      list[#list + 1] = { other = c.player, role = "H", lc = c.lc, lh = c.lh, bal = c.bal,
+        what = ("%s's claim that you owe them %s"):format(ns.ShortName(c.player), ns.Money(c.bal)) }
+    end
+  end
+  table.sort(list, function(x, y) if x.other ~= y.other then return x.other < y.other end return x.lc < y.lc end)
+  return list
+end
+
+-- /bilgewater deny                      list what we may deny
+-- /bilgewater deny <name> <entry> [why] deny one record
+function B.Deny(rest)
+  if not F.CanSign() then return ns.Print("Signing isn't loaded (a full client restart loads it).") end
+  local list = B.DenyCandidates()
+  local name, lc, why = (rest or ""):match("^(.-)%s+(%d+)%s*(.-)$")
+  if not name or name == "" then
+    if #list == 0 then
+      return ns.Print("Nothing on the debt board about you is signed with an old key of yours, so there's nothing to deny. (You can only deny records signed under a key you've since replaced: /bilgewater rotate-key revoke.)")
+    end
+    ns.Print("Records about you signed with an old key of yours. Deny only one you did NOT sign: it then shows as disputed, your word against theirs.")
+    for _, e in ipairs(list) do ns.Print("  entry %d with %s: %s  ->  /bilgewater deny %s %d", e.lc, ns.ShortName(e.other), e.what, ns.ShortName(e.other), e.lc) end
+    return
+  end
+  local who = ns.FullName(name)
+  lc = tonumber(lc)
+  local pick
+  for _, e in ipairs(list) do if e.lc == lc and (e.other == who or ns.ShortName(e.other):lower() == name:lower()) then pick = e end end
+  if not pick then
+    return ns.Print("No record with %s at entry %s is signed with an old key of yours. Type /bilgewater deny to see the ones you can deny.", name, tostring(lc))
+  end
+  local rec = myDenials()[pick.other] or { entries = {} }
+  myDenials()[pick.other] = rec
+  for _, e in ipairs(rec.entries) do if e.role == pick.role and e.lc == pick.lc then return ns.Print("You already denied that one.") end end
+  if #rec.entries >= B.DENY_MAX then table.remove(rec.entries, 1) end
+  table.insert(rec.entries, { role = pick.role, lc = pick.lc, lh = pick.lh, t = now() })
+  if why and why ~= "" then rec.reason = cleanReason(why) end
+  B.PublishDenials(pick.other)
+  ns.Log("Debt board: you denied %s (entry %d with %s).", pick.what, pick.lc, pick.other)
+  ns.Print("Denied: %s. It now shows as |cffffd100disputed|r on the debt board, with your denial next to it. %s can answer with their own evidence.",
+    pick.what, ns.ShortName(pick.other))
+  ns.Fire("BOARD_CHANGED", pick.other)
+end
+
+-- Renewed daily, like claims, so the net keeps carrying them.
+function B.CheckMyDenials()
+  local t = now()
+  for other, rec in pairs(myDenials()) do
+    if #rec.entries > 0 and (not rec.pubAt or t - rec.pubAt > 86400) then B.PublishDenials(other) end
+  end
+end
+
+---------------------------------------------------------------------------
 -- Reading the board
 ---------------------------------------------------------------------------
 
 -- One claim's standing: what's still owed after any answer from the host.
 --   settled / answered / part paid / invalid / unconfirmed / disputed / pending / unpaid
 function B.Status(claim)
-  local rb = bdb().rebuttals[claim.player .. "/" .. claim.host]
+  local id = claim.player .. "/" .. claim.host
+  local rb = bdb().rebuttals[id]
   if claim.bal <= 0 then return "settled", 0 end
   -- a claim from a client with the balance/cash-out split owes only what was requested
   local owed = claim.req and math.min(claim.req, claim.bal) or claim.bal
   if rb and owed > 0 and rb.lc > claim.lc and rb.bal < claim.bal then
-    -- the answer counts only under the player's own key
+    -- the answer counts only under the player's own key, or one they had before (a key
+    -- change never cancels what an old key signed, #44)...
     local pk, direct = F.PinnedKey(claim.player)
-    if direct and (rb.pk == pk or F.OldKeyCounts(claim.player, rb.pk, rb.seen)) then
+    if direct and (rb.pk == pk or F.WasKey(claim.player, rb.pk)) then
+      -- ...unless the player, with their current key, denies signing that entry under an
+      -- old one: then it's their word against the host's
+      if rb.pk ~= pk and B.Denied(id, "P", rb.lc, rb.lh) then return "disputed", owed end
       if rb.bal <= 0 then return "answered", 0 end
       return "part paid", math.min(owed, rb.bal)
     end
@@ -726,11 +903,12 @@ function B.Status(claim)
   if direct and known ~= claim.hostPk then
     -- signed with a key the host used before: the debt stands (a reset can't erase it)
     if not F.WasKey(claim.host, claim.hostPk) then return "other key", 0 end
+    -- the host denies signing it (says that old key was stolen): disputed, still shown
+    if B.Denied(id, "H", claim.lc, claim.lh) then return "disputed", owed end
   end
-  if claim.revokedKey then return "unconfirmed", owed end
   if not direct then return "unconfirmed", owed end
   if claim.req and claim.req <= 0 then return "settled", 0 end -- nothing requested: nothing owed
-  local dp = bdb().disputes[claim.player .. "/" .. claim.host]
+  local dp = bdb().disputes[id]
   if dp and dp.lc > claim.lc and dp.bal < claim.bal and dp.pk == known then return "disputed", owed end
   if claim.mailed then return "mailed", owed end
   if now() - (claim.first or 0) < B.GRACE then return "pending", owed end
@@ -741,9 +919,9 @@ end
 function B.Describe(c, st)
   st = st or B.Status(c)
   local t = now()
-  if c.revokedKey and st ~= "settled" and st ~= "answered" then
-    local d = B.Describe({ host = c.host, asked = c.asked, mailed = c.mailed }, st)
-    return d .. " (signed with a key the host reported leaked)"
+  local who = c.player and B.DenialNote(c)
+  if who and st ~= "settled" and st ~= "answered" then
+    return B.Describe({ host = c.host, asked = c.asked, mailed = c.mailed }, st) .. " (" .. who .. ")"
   end
   if c.hostPk and F.WasKey(c.host, c.hostPk) and st ~= "settled" and st ~= "answered" then
     local d = B.Describe({ host = c.host, asked = c.asked, mailed = c.mailed }, st)
@@ -866,6 +1044,7 @@ end
 local function tick()
   B.Tidy()
   B.CheckMyClaims()
+  B.CheckMyDenials()
   C_Timer.After(3600, tick)
 end
 ns.On("LOGIN", function() C_Timer.After(15, tick) end)
@@ -874,6 +1053,7 @@ local slash = SlashCmdList.BILGEWATERCASINO
 SlashCmdList.BILGEWATERCASINO = function(input)
   local cmd = (input or ""):match("^%s*(%S*)"):lower()
   if cmd == "debts" or cmd == "board" then return B.Print() end
+  if cmd == "deny" then return B.Deny((input or ""):match("^%s*%S+%s*(.-)%s*$")) end
   if cmd == "paid" then return B.AcceptPaid((input or ""):match("^%s*%S+%s+(.-)%s*$")) end
   if cmd == "cashout" then
     -- /bilgewater cashout [host] [amount in copper]: ask, seated or not, host online or not

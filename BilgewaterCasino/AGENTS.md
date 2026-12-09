@@ -47,9 +47,13 @@ root `LICENSE` so the licence ships in the friends' zip; the two must stay ident
   seed only through `F.SeedFor` / `F.MyKey` / `F.NextKey`; never copy one into `ns`, a log, a
   message or any other saved field. New keys come from `F.NewKeySeed` (the stirred pool), not
   `F.NewSecret`.
-- **Key changes never erase money records.** A rotation (`Keys.lua`) only moves the pin: the old
-  key goes into `pins[name].changes` so `F.WasKey` / `F.OldKeyCounts` keep debts and old
-  signatures valid; a revoked key's new signatures are shown, still owed, but unconfirmed. Two
+- **Key changes never erase money records, and never change what an old signature proves**
+  (owner, 2026-12-09, #44). A rotation (`Keys.lua`) only moves the pin: the old key goes into
+  `pins[name].changes` (never trimmed) so `F.WasKey` keeps every signature it made valid,
+  revoke included. There is no "revoked at" time. Someone whose old key was stolen denies the
+  specific records they didn't sign (`/bilgewater deny`, `B.Deny` in Board.lua, kind
+  `deny:<other>`): a denial counts only under their own first-hand key and only for a record
+  signed by an older key of theirs, and it shows the record as disputed, never unpaid. Two
   handovers from one old key freeze money with that character until they show their key
   themselves. Don't add a path where a key change clears a debt, a dispute or a cash-out.
 - **Every inbound addon message goes through `ns.Admit`** (Core.lua) before it is parsed. A new

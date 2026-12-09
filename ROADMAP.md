@@ -1214,3 +1214,19 @@ machine, new effects).
   `ns.HouseWatching` is session-only, not saved.
 - Not for Gadgetzan Deathroll (player vs player, not banked by the house) or practice tables.
 - No protocol, fingerprint or SavedVariables change. `tools/test_watch.lua` covers it.
+
+## 2026-12-09: a key revoke disputes records, never erases them (#44, harness only)
+
+- Every key a character has had keeps verifying what it signed, for good, revoke included.
+  `F.RevokedAt`, `F.OldKeyCounts` and the claim field `revokedKey` are gone, the list of old
+  keys (`pins[name].changes`) is never trimmed, and a revoke carries no "revoked at" time that
+  could be backdated to wipe countersigned payments off the debt board.
+- **Denials.** `/bilgewater deny` lists debt-board records signed under one of your old keys;
+  `/bilgewater deny <n> [reason]` publishes a signed `deny:<other>` Net record. A denial counts
+  only when it checks out under your first-hand key and names an older-key record. A denied
+  record shows as "disputed" with your reason, never as unpaid or erased.
+- Fix: the host's debt-board answer now carries the key that actually signed the player's
+  countersignature (saved with it), so newcomers still see "answered" after the player changes
+  key. Before, it named the player's current key and failed after any honest key change.
+- No protocol bump (ns.PROTOCOL stays 8): older builds ignore the new `deny:` kind.
+  `tools/test_denials.lua` covers it.

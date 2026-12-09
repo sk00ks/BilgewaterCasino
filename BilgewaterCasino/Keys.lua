@@ -23,8 +23,10 @@
 --   * Nothing is erased. Old ledger entries and signatures stay valid under the old
 --     key (F.WasKey); debts stay with the character; disputes, cash-outs and
 --     settlements carry on as they were. Rotating touches only the key.
---   * revoke: the old key is reported leaked. Signatures under it that a peer first
---     sees after the handover confirm nothing new (still shown, still owed).
+--   * revoke (owner, 2026-12-09, #44): the old key is reported leaked. That changes
+--     nothing by itself: every signature under the old key keeps counting. The owner
+--     denies the specific records they didn't sign (/bilgewater deny, Board.lua) and
+--     those show as disputed, both sides' word. Peers only show "replaced a leaked key".
 --   * Two different handovers signed by the same old key (the owner and a thief
 --     racing) mark the character "signing key contested" everywhere: money with
 --     them is frozen (the dispute freeze) until the character shows their real key
@@ -116,7 +118,7 @@ function K.Handover()
   ns.Print("|cff40ff40Your new signing key is live.|r Your old key signed the handover; it's going to %d player%s you have a seat, gold or debts with, and across Bilgewater Net. Your balances, debts, disputes and cash-outs are unchanged.",
     n, n == 1 and "" or "s")
   if mode == "revoke" then
-    ns.Print("Your old key is reported as leaked: anything signed with it from now on won't count as yours.")
+    ns.Print("Your old key is reported as leaked. What it signed still counts, so check the debt board: type |cffffd100/bilgewater deny|r to list records under your old keys and deny any you didn't sign.")
   end
   ns.Fire("KEYS_CHANGED", ns.Me())
   return h
@@ -230,16 +232,14 @@ local function switch(p, old, new, t, mode, direct)
   p.changes = p.changes or {}
   local linked = false
   for _, c in ipairs(p.changes) do if c.old == old then linked = true end end
+  -- never trimmed: an old key that fell off this list would stop verifying what it
+  -- signed, so many quick revokes could push a countersigned payment out of reach (#44)
   if not linked then table.insert(p.changes, { old = old, new = new, t = time(), rot = mode }) end
-  while #p.changes > 20 do table.remove(p.changes, 1) end
   p.pk = new
   if direct then p.relayed = nil end
   p.unlinked = nil -- the old key signed for the new one
   p.lastRot, p.rotatedAt, p.lastMode = t, time(), mode
-  if mode == "revoke" then
-    p.revoked = p.revoked or {}
-    p.revoked[old] = p.revoked[old] or t
-  end
+  p.revoked = nil -- (an older build kept revoke times here; they no longer mean anything)
 end
 
 -- A handover reached us (direct: the character whispered it themselves).
