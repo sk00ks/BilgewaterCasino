@@ -1160,11 +1160,20 @@ machine, new effects).
   backdrop) as warnings. None are open now.
 - Cosmetic only: no protocol or fingerprint change. None of the new IDs is seen on Forever yet.
 
-## 2026-12-09: trade flag counts can't be faked (harness only)
+## 2026-12-09: trade flags need proof, name their reporters, and can be answered (harness only)
 
 - The "(N trade flags)" tag added up the running totals Bilgewater Net records claimed, and one
-  Net member could claim up to 100,000 about anyone. The tag now reads "(flagged by N)": N is
-  how many players flagged them mid-trade, us included, each counted once. A record from the
-  subject about themselves doesn't count. `/bilgewater flags <name>` says the same.
+  Net member could claim up to 100,000 about anyone. Each reporter now counts once.
+- **Proof of a trade.** TRI (offer) and TRA (acceptance) now carry the sender's signature over
+  "BILGEWATER-TRADE|signer|to|cmd|kind|amount|time". A flag carries the flagged player's last
+  one to the reporter, and on the Net it counts only if that checks out under the flagged
+  player's key, names the reporter, and is within a day of the flag. So nobody can flag a player
+  they never traded with, or reuse someone else's proof. Unproven flags are kept and listed by
+  `/bilgewater flags <name>` as "not counted". Older clients send no signature (their flags
+  show unproven) and ignore the extra fields, so ns.PROTOCOL stays 8.
+- **Reporters named.** The tag reads "(flagged by you, Grizzle +2)": only proven reporters.
+- **Answers.** `/bilgewater flags answer <name> <text>` posts a signed "flagre:<reporter>"
+  Net record (100 characters) shown beside that reporter's flag everywhere it's listed. Older
+  clients don't pass it on.
 - Net copies of other players' flags are kept forever, as before (owner's call, 2026-12-09).
-- No protocol or fingerprint change, no saved-field change.
+- No protocol or fingerprint change. New saved field tradeFlags.answers (defaulted in db()).

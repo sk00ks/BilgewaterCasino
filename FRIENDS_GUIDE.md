@@ -75,7 +75,10 @@ Your max bet is whatever the house's gold can cover for that game's top win.
   stays disputed on both sides. Nobody can change your balance on their word alone.
 - **Trade warnings:** if the other player's addon goes silent or offline in the middle of a
   table trade, your addon writes a signed note of what it saw. It doesn't book or freeze
-  anything; it's evidence for the books window and shows as a count beside their name.
+  anything; it's evidence for the books window and shows beside their name as "flagged by"
+  and who. Only reports that carry the flagged player's own signature on a trade offer to the
+  reporter count, so nobody can flag a player they never traded with. If you're flagged,
+  answer it: `/bilgewater flags answer <their name> <your answer>` (shown beside the flag).
   `/bilgewater flags [name]` lists them.
 
 ## 4. Want to run a house?

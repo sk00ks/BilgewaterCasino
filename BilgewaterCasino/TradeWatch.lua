@@ -49,6 +49,7 @@ local function db()
   d.about = d.about or {} -- flags others raised about this character (list)
   d.net = d.net or {}     -- subject -> origin -> parsed net record
   d.n = d.n or {}         -- subject -> how many flags this character raised about them
+  d.answers = d.answers or {} -- subject -> reporter -> their signed answer to that reporter's flag (kept)
   return d
 end
 TW.db = db
@@ -78,6 +79,58 @@ local function send(to, ...)
   local target = ns.WhisperTarget and ns.WhisperTarget(to) or to
   if type(target) == "string" and ns.whisperedAt then ns.whisperedAt[target:lower()] = GetTime() end
   C_ChatInfo.SendAddonMessage(TW.PREFIX, msg, "WHISPER", target)
+end
+
+---------------------------------------------------------------------------
+-- Proof of a trade: TRI (offer) and TRA (acceptance) carry the sender's signature over
+-- "BILGEWATER-TRADE|signer|to|cmd|kind|amount|time". A flag about someone carries the last
+-- one they signed to the reporter, so a stranger can't flag a player they never traded with
+-- (2026-12-09). Older clients send none: their flags show as "no proof" and aren't counted.
+---------------------------------------------------------------------------
+
+TW.PROOF_AGE = 3600   -- a proof older than this (when the flag is raised) isn't attached
+TW.PROOF_SPAN = 86400 -- on the Net: the proof must be within a day of the flag
+local proofs, nProofs = {}, 0 -- name -> the last signed TRI/TRA they sent us (memory only)
+
+function TW.ProofText(signer, to, cmd, kind, amount, t)
+  return table.concat({ "BILGEWATER-TRADE", tostring(signer), tostring(to), tostring(cmd), tostring(kind),
+    ("%.0f"):format(tonumber(amount) or 0), ("%.0f"):format(tonumber(t) or 0) }, "|")
+end
+
+-- The time and signature to append to a TRI/TRA we send (nothing on a practice table).
+function ns.TradeSig(to, cmd, kind, amount)
+  if not to or to == ns.Me() or to == ns.PRACTICE_HOST or ns.practiceHouse or not F.CanSign() then return end
+  local t = now()
+  local ok, sig = pcall(F.SignHex, TW.ProofText(ns.Me(), to, cmd, kind, amount, t))
+  if not ok or type(sig) ~= "string" then return end
+  return ("%.0f"):format(t), sig
+end
+
+-- A TRI/TRA arrived with a signature: keep it for a flag we may raise about the sender.
+function ns.TradeProof(sender, cmd, kind, amount, t, sig)
+  t, amount = tonumber(t), tonumber(amount)
+  if not t or not amount or type(sig) ~= "string" or #sig ~= 128 or sig:find("[^0-9a-f]") then return end
+  if (cmd ~= "TRI" and cmd ~= "TRA") or type(kind) ~= "string" or #kind > 5 then return end
+  if not proofs[sender] then
+    if nProofs >= 100 then proofs, nProofs = {}, 0 end -- memory only, kept small
+    nProofs = nProofs + 1
+  end
+  proofs[sender] = { cmd = cmd, kind = kind, amount = amount, t = t, sig = sig, got = now() }
+end
+TW.proofs = proofs
+
+-- Does flag f carry a valid proof, signed by its subject to its reporter? Checked once per
+-- key (a signature check costs ~20 ms); an unknown key is checked again once it's known.
+function TW.Proven(f)
+  if not f or not f.psig or f.psig == "" then return false end
+  local pk = F.PinnedKey and F.PinnedKey(f.who)
+  if not pk then return false end
+  if f.provenPk == pk then return f.proven end
+  local pt, t = tonumber(f.pt), tonumber(f.t)
+  local ok = pt and t and math.abs(t - pt) <= TW.PROOF_SPAN
+    and F.VerifyHex(pk, TW.ProofText(f.who, f.rep, f.pcmd, f.pkind, f.pamt, pt), f.psig) or false
+  f.provenPk, f.proven = pk, ok
+  return ok
 end
 
 local function ping(to, state)
@@ -126,11 +179,38 @@ function TW.Describe(f)
   local agreed = (tonumber(f.agreed) or 0) > 0 and (" Agreed %s of %s."):format(f.kind == "pay" and "payout" or "deposit", ns.Money(tonumber(f.agreed), true)) or ""
   return ("%s addon went silent %s%s%s.%s%s%s |cffaaaaaa(%s's report, %s)|r"):format(who, PHASE[f.phase] or f.phase or "?",
     f.off == "self" and "" or (", " .. (OFF[f.off] or "")), f.off == "self" and "" or (" (no answer for %ss)"):format(f.silent or "?"),
-    agreed, gold, done, ns.ShortName(f.rep), stamp(f.t))
+    agreed, gold, done, ns.ShortName(f.rep), stamp(f.t)) .. TW.AnswerText(f)
+end
+
+-- The flagged player's own answer to this reporter's flag, as text to append.
+function TW.AnswerText(f)
+  local a = f and f.who and f.rep and (db().answers[f.who] or {})[f.rep]
+  if not a or (a.id ~= "" and f.id and a.id ~= f.id) then return "" end
+  return ("  |cff80c0ff%s: \"%s\"|r"):format(f.who == ns.Me() and "You answered" or (ns.ShortName(f.who) .. " answers"), a.text)
+end
+
+-- Answer the newest flag reporter raised about us: a signed Bilgewater Net record shown next
+-- to that flag wherever it's listed. It replaces our earlier answer to that reporter.
+function TW.Answer(reporter, text)
+  text = clean(text):gsub("~", " "):gsub("^%s+", ""):gsub("%s+$", "")
+  if text == "" then return false, "say something" end
+  text = text:sub(1, TW.ANSWER_MAX)
+  local d, me, id, newest = db(), ns.Me(), nil, -1
+  local p = d.net[me] and d.net[me][reporter]
+  for _, f in ipairs(d.about) do
+    if f.rep == reporter and (tonumber(f.t) or 0) > newest then id, newest = f.id, tonumber(f.t) or 0 end
+  end
+  if p and (tonumber(p.t) or 0) > newest then id = p.id end
+  if not id then return false, "no flag from them about you" end
+  if not (ns.Net and ns.Net.Publish) then return false, "Bilgewater Net isn't running" end
+  local r = ns.Net.Publish("flagre:" .. reporter, tostring(id):gsub("[^%x]", ""):sub(1, 16) .. "~" .. text, TW.TTL)
+  if not r then return false, "couldn't sign it" end
+  return true, r
 end
 
 local function netBody(f, n)
-  return table.concat({ n, f.id, f.t, f.phase, f.role, f.kind, f.agreed, f.gave, f.got, f.done, f.delta, f.off, f.silent, clean(f.with) }, "~")
+  return table.concat({ n, f.id, f.t, f.phase, f.role, f.kind, f.agreed, f.gave, f.got, f.done, f.delta, f.off, f.silent, clean(f.with),
+    clean(f.pcmd), clean(f.pkind), clean(f.pamt), clean(f.pt), clean(f.psig) }, "~")
 end
 
 local function publish(f)
@@ -222,6 +302,10 @@ local function flag(w)
     gave = w.gave or 0, got = w.got or 0, done = w.done and 1 or 0, delta = (GetMoney and GetMoney() or 0) - (w.money0 or 0),
     phase = phase, off = offState(w), silent = silent, last = (lastCmd[w.partner] or ""):sub(1, 8),
   }
+  local p = proofs[w.partner]
+  if p and now() - p.got <= TW.PROOF_AGE then
+    f.pcmd, f.pkind, f.pamt, f.pt, f.psig = p.cmd, p.kind, p.amount, p.t, p.sig
+  end
   w.flag = raise(f)
 end
 
@@ -443,7 +527,25 @@ local function parseNet(r)
   local n = tonumber(f[1])
   if not n or n < 1 or n > 100000 or n ~= math.floor(n) or #f < 14 then return nil end
   return { n = n, id = f[2], t = tonumber(f[3]), phase = f[4], role = f[5], kind = f[6], agreed = f[7], gave = f[8], got = f[9],
-    done = f[10], delta = f[11], off = f[12], silent = f[13], with = f[14], rep = r.origin, seq = r.seq }
+    done = f[10], delta = f[11], off = f[12], silent = f[13], with = f[14], rep = r.origin, seq = r.seq,
+    pcmd = f[15], pkind = f[16], pamt = f[17], pt = f[18], psig = f[19] }
+end
+
+-- "flagre:<reporter>" from the subject: their answer to that reporter's flag, "<flag id>~<text>".
+TW.ANSWER_MAX = 100
+local function parseAnswer(r)
+  local id, text = r.body:match("^(%x*)~(.*)$")
+  if not id or #id > 16 or not text or text == "" or #text > TW.ANSWER_MAX then return nil end
+  return { id = id, text = text, t = r.seq }
+end
+local function applyAnswer(r)
+  local rep = r.kind:sub(8)
+  local a = parseAnswer(r)
+  if not a or rep == "" or rep == r.origin then return end
+  local d = db()
+  d.answers[r.origin] = d.answers[r.origin] or {}
+  d.answers[r.origin][rep] = a
+  ns.Fire("BOARD_CHANGED")
 end
 
 local function apply(r)
@@ -462,35 +564,46 @@ if ns.Net then
     local mt = getmetatable(t) or {}
     local old = mt.__index
     setmetatable(t, { __index = function(tab, kind)
-      if type(kind) == "string" and kind:sub(1, 5) == "flag:" then return mine end
+      if type(kind) == "string" and kind:sub(1, 5) == "flag:" then return mine[1] end
+      if type(kind) == "string" and kind:sub(1, 7) == "flagre:" then return mine[2] end
       if type(old) == "function" then return old(tab, kind) end
       if type(old) == "table" then return old[kind] end
     end })
   end
-  chain(ns.Net.kinds, apply)
+  chain(ns.Net.kinds, { apply, applyAnswer })
   -- a flag record must parse, and a reporter can't flag themselves on the net from someone else's name
-  chain(ns.Net.gate, function(r) return parseNet(r) ~= nil end)
+  chain(ns.Net.gate, { function(r) return parseNet(r) ~= nil end, function(r) return parseAnswer(r) ~= nil end })
 end
 
--- How many players have flagged name mid-trade (us included). Each reporter counts once:
--- a Net record's own running total (p.n) is only that reporter's claim, and one Net member
--- could put any number there (audit, 2026-12-09), so it never adds to the count.
-function TW.Count(name)
-  if not name then return 0 end
-  local d, n = db(), 0
-  local me = ns.Me()
-  for origin in pairs(d.net[name] or {}) do
-    if origin ~= me and origin ~= name then n = n + 1 end
+-- Who has flagged name mid-trade: us (if we did), then every Net reporter whose flag carries
+-- name's own signature on a trade offer or acceptance to them (TW.Proven). Each reporter
+-- counts once: a Net record's running total (p.n) is only its reporter's claim, and one Net
+-- member could put any number there. Flags with no proof are kept and listed by
+-- /bilgewater flags, but don't count (2026-12-09).
+function TW.Reporters(name)
+  local out = {}
+  if not name then return out end
+  local d, me = db(), ns.Me()
+  if (d.n[name] or 0) > 0 then out[#out + 1] = me end
+  local others = {}
+  for origin, p in pairs(d.net[name] or {}) do
+    if origin ~= me and origin ~= name and TW.Proven(p) then others[#others + 1] = origin end
   end
-  if (d.n[name] or 0) > 0 then n = n + 1 end
-  return n
+  table.sort(others)
+  for _, o in ipairs(others) do out[#out + 1] = o end
+  return out
 end
 
--- " (2 trade flags)" for a name, or "".
+function TW.Count(name) return #TW.Reporters(name) end
+
+-- " (flagged by you, Grizzle +2)" for a name, or "".
 function TW.Tag(name)
-  local n = TW.Count(name)
-  if n <= 0 then return "" end
-  return (" |cffff8040(flagged by %d)|r"):format(n)
+  local list = TW.Reporters(name)
+  if #list == 0 then return "" end
+  local shown = {}
+  for i = 1, math.min(2, #list) do shown[i] = list[i] == ns.Me() and "you" or ns.ShortName(list[i]) end
+  local more = #list > 2 and (" +%d"):format(#list - 2) or ""
+  return (" |cffff8040(flagged by %s%s)|r"):format(table.concat(shown, ", "), more)
 end
 
 -- Every flag this client knows of between two characters (for the dispute window), newest first.
@@ -522,15 +635,44 @@ end
 
 -- /bilgewater flags [name]
 function TW.Slash(rest)
+  local ans = rest and rest:match("^answer%s+(.+)$")
+  if ans then
+    -- "answer <reporter> <text>": names can hold a space, so match the reporters we know
+    local d, best, bestLen = db(), nil, 0
+    local cands = {}
+    for _, f in ipairs(d.about) do cands[f.rep] = true end
+    for origin in pairs(d.net[ns.Me()] or {}) do cands[origin] = true end
+    for c in pairs(cands) do
+      for _, form in ipairs({ c, ns.ShortName(c) }) do
+        local pre = ans:sub(1, #form):lower()
+        if pre == form:lower() and #form > bestLen and (ans:sub(#form + 1, #form + 1) == " " or #ans == #form) then best, bestLen = c, #form end
+      end
+    end
+    if not best then return ns.Print("Usage: /bilgewater flags answer <name of who flagged you> <your answer>. Nobody by that name has flagged you.") end
+    local ok, why = TW.Answer(best, ans:sub(bestLen + 2))
+    if ok then return ns.Print("Your answer to %s's trade flag is posted on Bilgewater Net.", ns.ShortName(best)) end
+    return ns.Print("Answer not posted: %s.", why)
+  end
   local name = rest and rest ~= "" and ns.FullName(rest) or nil
   local list = {}
   local d = db()
   for _, f in ipairs(d.mine) do if not name or ns.SameName(f.who, name) or ns.SameName(f.with, name) then list[#list + 1] = f end end
   for _, f in ipairs(d.about) do if not name or ns.SameName(f.rep, name) then list[#list + 1] = f end end
-  if #list == 0 then
-    ns.Print("No trade warnings%s.%s", name and (" with " .. ns.ShortName(name)) or "",
-      name and TW.Count(name) > 0 and (" %d player%s flagged them on Bilgewater Net."):format(TW.Count(name), TW.Count(name) == 1 and "" or "s") or "")
-    return
+  local net = {}
+  if name then
+    for origin, p in pairs(d.net[name] or {}) do if origin ~= ns.Me() and origin ~= name then net[#net + 1] = p end end
+    table.sort(net, function(x, y) return (tonumber(x.t) or 0) > (tonumber(y.t) or 0) end)
+  end
+  if #list == 0 and #net == 0 then
+    return ns.Print("No trade warnings%s.", name and (" with " .. ns.ShortName(name)) or "")
   end
   for i = math.max(1, #list - 9), #list do ns.Print("%s", TW.Describe(list[i])) end
+  for i = 1, math.min(10, #net) do
+    local p = net[i]
+    ns.Print("%s %s", TW.Describe(p), TW.Proven(p) and "|cff40ff40[signed trade]|r"
+      or "|cffaaaaaa[no proof of a trade with them: not counted]|r")
+  end
+  local about = false
+  for _, f in ipairs(list) do if f.who == ns.Me() then about = true end end
+  if about then ns.Print("Answer a flag about you: |cffffd100/bilgewater flags answer <their name> <your answer>|r") end
 end

@@ -104,6 +104,9 @@ function ns.Send(target, ...)
   ns.SendRaw(msg, "WHISPER", target)
 end
 local send = ns.Send
+-- TRI/TRA carry the sender's signature (TradeWatch.lua fills this in; older clients ignore it)
+ns.TradeSig = ns.TradeSig or function() end
+ns.TradeProof = ns.TradeProof or function() end
 
 -- What a spin costs: the bet, or the feature price when it's bought.
 -- levels: the per-bet state both sides keep (a price can depend on it, like
@@ -955,7 +958,7 @@ function ns.RequestDeposit(copper)
   if s.dispute then return ns.Print("|cffff4040Your books and %s's disagree:|r deposits are frozen until you both agree on a correction.", ns.ShortName(s.partner)) end
   -- offer it: the house's client accepts (TRA) and only then does the trade count at either table
   s.pendingDeposit = { amount = copper, t = GetTime() }
-  send(s.partner, "TRI", "dep", copper)
+  send(s.partner, "TRI", "dep", copper, ns.TradeSig(s.partner, "TRI", "dep", copper))
   -- the gold goes in only once the house's addon accepts (TradeAccepted)
   if not (ns.trade and ns.trade.partner == s.partner) then ns.OpenTrade(s.partner) end
   ns.WatchAnswer(s.partner, "player")
@@ -1106,6 +1109,8 @@ local function onAddonMessage(prefix, text, channel, sender)
   if cmd == "TRI" or cmd == "TRA" then
     if channel ~= "WHISPER" or sender == ns.Me() then return end
     if cmd == "TRI" then ns.TradeOffer(sender, args[2], args[3]) else ns.TradeAccepted(sender, args[2], args[3]) end
+    -- their signature on it: what a trade flag about them shows as proof of the trade
+    ns.TradeProof(sender, cmd, args[2], args[3], args[4], args[5])
     return
   end
   do
@@ -1234,7 +1239,7 @@ function ns.TradeOffer(sender, kind, amount)
     ns.db.myClaims[sender] = c
     c.payOK = { amount = amount, t = ns.Board.Now() }
   end
-  send(sender, "TRA", kind, amount)
+  send(sender, "TRA", kind, amount, ns.TradeSig(sender, "TRA", kind, amount))
   if ns.trade and ns.trade.partner == sender then ns.Fire("TRADE_SHOW", (kind == "dep" or kind == "mdep") and "house" or "player", sender) end
   if kind == "mpay" then ns.Log("%s offered to mail you %s; accepted.", sender, ns.Money(amount, true)) end
 end
