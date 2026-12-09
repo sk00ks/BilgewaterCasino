@@ -68,4 +68,33 @@ check(not L.statRows[1]:IsShown() and L.statEmpty:IsShown(), "RESET empties the 
 check(#ns.db.spins > 0, "and keeps the spin records")
 local bottom = 14 + 2 * 24 + #L.nav * 28
 check(bottom <= 600 - 60 - 10, "all " .. #L.nav .. " menu entries still fit (" .. bottom .. " px)")
+-- the equity curve: running net per spin, green above even, red below; replaces the table
+do
+  local saved = ns.db.spins
+  ns.db.spins = {
+    { practice = true, cost = 100, win = 0 }, { practice = true, cost = 100, win = 500 },
+    { cost = 999, win = 0 }, { practice = true, cost = 100, win = 0 },
+  }
+  local pts = L.EquityPoints(true)
+  check(#pts == 3 and pts[1] == -100 and pts[2] == 300 and pts[3] == 200, "practice curve: -100, +300, +200 (real spins left out)")
+  check(#L.EquityPoints(false) == 1 and L.EquityPoints(false)[1] == -999, "the real-gold curve is its own")
+  L.statSide = "practice"
+  L.statCurve = true
+  L:RefreshStats()
+  check(L.curve:IsShown() and not L.statRows[1]:IsShown(), "CURVE shows the chart in place of the per-game table")
+  local cols, hi, lo = L.DrawCurve(L.curve, pts)
+  check(cols == 3 and hi == 300 and lo == -100, "one column per spin, from the worst to the best")
+  local col = {}
+  for i = 1, 3 do local t = L.curve.cols[i] t.SetVertexColor = function(self, r, g) self.c = { r, g } end end
+  L.DrawCurve(L.curve, pts)
+  check(L.curve.cols[1].c[1] > L.curve.cols[1].c[2] and L.curve.cols[2].c[2] > L.curve.cols[2].c[1], "below even red, above green")
+  local many = {}
+  for i = 1, 500 do many[i] = i % 7 - 3 end
+  check(L.DrawCurve(L.curve, many) == 120, "500 spins fit in 120 columns")
+  check(L.DrawCurve(L.curve, {}) == 0 and L.curve.caption:GetText():find("No spins"), "no spins: says so")
+  L.statCurve = false
+  L:RefreshStats()
+  check(not L.curve:IsShown(), "CURVE again: back to the table")
+  ns.db.spins = saved
+end
 print("STATS TESTS PASSED")

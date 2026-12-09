@@ -64,11 +64,11 @@ G.Symbols = {
   [L3] = sym("Clay Scarab", "INV_Scarab_Clay", "INV_Scarab_Stone"),
   [L4] = sym("Stone Scarab", "INV_Scarab_Stone", "INV_Scarab_Clay"),
   [L5] = sym("Silver Scarab", "INV_Scarab_Silver", "INV_Scarab_Crystal"),
-  [RED] = sym("Red Soul Orb", "INV_Misc_Gem_Ruby_02", "Spell_Shadow_SoulGem", "INV_Misc_Orb_05"),
-  [BLUE] = sym("Blue Soul Orb", "INV_Misc_Gem_Sapphire_02", "INV_Misc_Orb_01", "INV_Misc_Orb_03"),
+  [RED] = sym("Red Soul Orb", "INV_Misc_Gem_BloodGem_01", "INV_Misc_Gem_Ruby_02", "Spell_Shadow_SoulGem", "INV_Misc_Orb_05"),
+  [BLUE] = sym("Blue Soul Orb", "INV_Misc_Orb_01", "INV_Misc_Gem_Sapphire_02", "INV_Misc_Orb_03"),
   [SCAT] = sym("Qiraji Idol", "INV_QirajIdol_Sun", "INV_Misc_Idol_03", "INV_Misc_QirajiCrystal_05", "INV_Misc_Idol_05"),
   [SKULL] = sym("Anubisath Skull", "INV_Misc_Bone_TaurenSkull_01", "INV_Misc_Bone_OrcSkull_01"),
-  [GREEN] = sym("Green Soul Orb", "INV_Misc_Gem_Emerald_02", "INV_Misc_QirajiCrystal_04", "INV_Misc_Orb_04"),
+  [GREEN] = sym("Green Soul Orb", "INV_Misc_QirajiCrystal_04", "INV_Misc_Gem_Emerald_02", "INV_Misc_Orb_04"),
 }
 G.JudgeSyms = {
   skull = sym("Qiraji Skull", "INV_Misc_Bone_Skull_01", "INV_Misc_Bone_HumanSkull_01"),

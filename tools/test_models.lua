@@ -277,4 +277,110 @@ UIp:SetGame("kettles")
 check(not h:IsShown(), "models off: no host either")
 ns.db.noModels = nil
 
+-- 13. your own character's voice: your race's cheer/laugh on the banner, once, off with voice lines off
+do
+  local played = {}
+  local realPlay = c.env.PlaySoundFile
+  c.env.PlaySoundFile = function(id, ch) played[#played + 1] = id return true, 1 end
+  c.env.UnitRace = function() return "Orc", "Orc" end
+  c.env.UnitSex = function() return 3 end
+  local function has(list, id) for _, v in ipairs(list) do if v == id then return true end end return false end
+  local cheer = M.RACE_VOICE.Orc[3].cheer
+  check(M.SelfVoiceIDs("cheer") == cheer, "an orc woman gets the orc female cheer")
+  UIp:ShowBigWin("BIG WIN", { 1, 0.8, 0.3 })
+  local n = 0
+  for _, id in ipairs(played) do if has(cheer, id) then n = n + 1 end end
+  check(n == 1, "BIG WIN: your race's cheer plays once as your character cheers")
+  run(5)
+  n = 0
+  for _, id in ipairs(played) do if has(cheer, id) then n = n + 1 end end
+  check(n == 1, "and not again while the emote loops")
+  UIp:HideBigWin() run(1)
+  played = {}
+  M.Tier(UIp, "LEGENDARY WIN") -- banner closed: nothing
+  check(#played == 0, "no voice from a closed banner")
+  UIp:ShowBigWin("LEGENDARY WIN", { 1, 0.8, 0.3 })
+  run(4.5) -- dance, then laugh
+  check(has(played, M.RACE_VOICE.Orc[3].laugh[1]), "LEGENDARY WIN: your race's laugh plays when your character laughs")
+  UIp:HideBigWin() run(1)
+  played = {}
+  ns.db.noVoice = true
+  UIp:ShowBigWin("BIG WIN", { 1, 0.8, 0.3 })
+  local any = false
+  for _, id in ipairs(played) do if has(cheer, id) then any = true end end
+  check(not any, "voice lines off: no race cheer")
+  UIp:HideBigWin() run(1)
+  ns.db.noVoice = nil
+  c.env.UnitRace = function() return "Goblin", "Goblin" end
+  check(M.SelfVoiceIDs("cheer") == nil and M.SelfVoice("cheer") == false, "a race with no sounds listed plays nothing")
+  for race, t in pairs(M.RACE_VOICE) do
+    for _, sex in ipairs({ 2, 3 }) do
+      check(t[sex] and #t[sex].cheer > 0 and #t[sex].laugh > 0, race .. " " .. sex .. " has a cheer and a laugh")
+    end
+  end
+  c.env.PlaySoundFile = realPlay
+end
+
+-- 14. the additive star sparkle: every third sparkle is the client's star4, drawn ADD
+do
+  local FX = ns.FX
+  check(FX.STAR == "Interface\\Cooldown\\star4", "the star sparkle is the client's own star4")
+  local p = FX.Emit({ path = FX.STAR, x = 1, y = 1 })
+  check(p == nil or p.t ~= nil, "a particle with a client texture path is emitted")
+  FX.Sparkles(100, 100, 9, 40, 1, 1, 1)
+  FX.Stars(100, 100, 3, 40)
+  run(1.2)
+end
+
+-- 15. stock alert sounds: ready check, raid warning, level up; once per 3 s; off with Sound off
+do
+  local FX = ns.FX
+  local before = T.sounds.kit8960 or 0
+  check(FX.Alert("ready") and (T.sounds.kit8960 or 0) == before + 1, "a deposit offer plays the ready-check sound")
+  check(not FX.Alert("ready"), "not twice within 3 seconds")
+  run(3.5)
+  ns.db.mute = true
+  check(not FX.Alert("ready"), "Sound off: no alert")
+  ns.db.mute = nil
+  check(FX.Alert("warning") and (T.sounds.kit8959 or 0) >= 1, "a frozen table plays the raid warning")
+  check(FX.Alert("levelup") and (T.sounds.kit888 or 0) >= 1, "a top win plays the level-up sound")
+  check(not FX.Alert("nope"), "an unknown alert plays nothing")
+end
+
+-- 16. Deathroll seats: the seated player as a model, death pose held on a 1, the winner cheers
+do
+  local m = M.NewSeatActor(UIp.frame, 34, 40)
+  local seen = {}
+  for _, k in ipairs({ "SetUnit", "SetAnimation", "SetSequenceTime" }) do
+    m[k] = function(_, a, b) seen[#seen + 1] = { k = k, a = a, b = b } end
+  end
+  local function got(k, a) for _, e in ipairs(seen) do if e.k == k and (a == nil or e.a == a) then return e end end end
+  check(M.UnitFor(ns.Me()) == "player", "your own seat is the 'player' unit")
+  check(M.SeatShow(m, ns.Me()) and m:IsShown() and got("SetUnit", "player"), "your seat shows your character")
+  M.SeatEmote(m, "die")
+  check(got("SetAnimation", 1), "a rolled 1: the death animation")
+  m.scripts.OnUpdate(m, 0.5)
+  check(not got("SetSequenceTime"), "it plays out first")
+  m.scripts.OnUpdate(m, 1.2)
+  local e = got("SetSequenceTime")
+  check(e and e.a == 1 and e.b == M.DEATH_HOLD * 1000, "then holds the last frame (SetSequenceTime)")
+  seen = {}
+  M.SeatEmote(m, "die")
+  check(not got("SetAnimation"), "already down: it doesn't fall again on a refresh")
+  M.SeatEmote(m, "cheer")
+  check(got("SetAnimation", M.ANIM.CHEER) and not m.dead, "the winner's seat cheers")
+  -- a seat for someone this client can't see: no model
+  check(not M.SeatShow(m, "Nobody Seen") and not m:IsShown(), "a player out of sight: the plaque only")
+  -- no SetSequenceTime on this client: the looping dead pose instead
+  M.SeatShow(m, ns.Me())
+  m.SetSequenceTime = false
+  seen = {}
+  M.SeatEmote(m, "die")
+  m.scripts.OnUpdate(m, 2)
+  check(got("SetAnimation", 6), "without SetSequenceTime: the 'dead' loop")
+  ns.db.noModels = true
+  check(not M.SeatShow(m, ns.Me()), "models off: no seat models")
+  ns.db.noModels = nil
+end
+
 print("WIN MODEL TESTS PASSED")

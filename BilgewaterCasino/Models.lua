@@ -181,6 +181,54 @@ local function visible(f)
 end
 
 ---------------------------------------------------------------------------
+-- Your own character's voice: when your character cheers or laughs on the banner,
+-- your race's real /cheer or /laugh sound plays (once per banner, more on a tier
+-- climb). Off with Sound or Voice lines off. FileDataIDs from the community
+-- listfile, unverified in Forever until /bilgewater models shows them; a missing
+-- file plays nothing. Keys: englishRace from UnitRace, then 2 male / 3 female.
+---------------------------------------------------------------------------
+M.RACE_VOICE = {
+  Human    = { [2] = { cheer = { 540694, 540707 }, laugh = { 540739 } }, [3] = { cheer = { 540628, 540610 }, laugh = { 540540 } } },
+  Orc      = { [2] = { cheer = { 541435, 541404 }, laugh = { 541230 } }, [3] = { cheer = { 541328, 541320 }, laugh = { 541153 } } },
+  Dwarf    = { [2] = { cheer = { 540024, 540070, 540076 }, laugh = { 539883 } }, [3] = { cheer = { 540014, 539977 }, laugh = { 539798 } } },
+  NightElf = { [2] = { cheer = { 541138, 541126 }, laugh = { 540945 } }, [3] = { cheer = { 541043, 541055 }, laugh = { 540877 } } },
+  Scourge  = { [2] = { cheer = { 542783, 542781 }, laugh = { 542595 } }, [3] = { cheer = { 542697, 542691 }, laugh = { 542518 } } },
+  Tauren   = { [2] = { cheer = { 543078, 543025 }, laugh = { 542898 } }, [3] = { cheer = { 542976, 542985 }, laugh = { 542806 } } },
+  Gnome    = { [2] = { cheer = { 540493, 540463 }, laugh = { 540267 } }, [3] = { cheer = { 540434, 540445 }, laugh = { 540268 } } },
+  Troll    = { [2] = { cheer = { 543331, 543330, 543326 }, laugh = { 543094 } }, [3] = { cheer = { 543253, 543277 }, laugh = { 543091 } } },
+}
+M.RACE_VOICE.Undead = M.RACE_VOICE.Scourge
+
+-- The sound list for your character and an emote ("cheer" / "laugh"), or nil.
+function M.SelfVoiceIDs(kind)
+  if not UnitRace then return nil end
+  local _, race = UnitRace("player")
+  local sex = UnitSex and UnitSex("player")
+  local r = race and M.RACE_VOICE[race]
+  local s = r and (r[sex] or r[2])
+  return s and s[kind]
+end
+
+-- Plays your race's cheer or laugh; true if something played.
+function M.SelfVoice(kind)
+  if ns.db and (ns.db.mute or ns.db.noVoice) then return false end
+  local ids = M.SelfVoiceIDs(kind)
+  if not ids then return false end
+  local start = math.random(#ids)
+  for k = 0, #ids - 1 do
+    if PlaySoundFile(ids[(start + k - 1) % #ids + 1], "Dialog") then return true end
+  end
+  return false
+end
+
+-- Called whenever the player actor starts an emote: voices the first cheer or laugh.
+local function selfVoiceFor(m, anim)
+  if not m.selfVoice or m.voiced then return end
+  local kind = (anim == A.CHEER and "cheer") or (anim == A.LAUGH and "laugh")
+  if kind then m.voiced = true M.SelfVoice(kind) end
+end
+
+---------------------------------------------------------------------------
 -- A character slot: your own character or a creature, playing a list of anims
 ---------------------------------------------------------------------------
 local function newActor(parent, w, h)
@@ -206,6 +254,7 @@ local function newActor(parent, w, h)
     if not visible(self) then return M.StopActor(self) end
     self.step = (self.step or 1) % #self.anims + 1
     try(self, "SetAnimation", self.anims[self.step])
+    selfVoiceFor(self, self.anims[self.step])
     self.timer = FX.Wait(2.1, function() self:Tick() end)
   end
   return m
@@ -216,6 +265,7 @@ local function play(m, who, anims, facing)
   if not M.Enabled() or not who then return M.StopActor(m) end
   FX.Cancel(m.timer)
   m.anims, m.step, m.facing = anims or { A.CHEER }, 1, facing or 0
+  m.selfVoice, m.voiced = who == "player", nil
   m:Show() -- shown before the model is set (1.15/Forever)
   local ok
   if who == "player" then
@@ -229,6 +279,7 @@ local function play(m, who, anims, facing)
   end
   if not ok then m:Hide() return false end
   m:pose()
+  selfVoiceFor(m, m.anims[1])
   m.timer = FX.Wait(2.1, function() m:Tick() end)
   -- the client may not have it: nothing loaded after a moment means try the next one,
   -- then hide (the overlay underneath is complete without it)
@@ -259,10 +310,84 @@ end
 -- Re-aim the current loop at a new list of anims (a tier climbed).
 local function retarget(m, anims)
   if not m:IsShown() then return end
-  m.anims, m.step = anims, 1
+  m.anims, m.step, m.voiced = anims, 1, nil
   try(m, "SetAnimation", anims[1])
+  selfVoiceFor(m, anims[1])
 end
 
+
+---------------------------------------------------------------------------
+-- Seats at the Deathroll pit: each seated player as their own model when this
+-- client can see them (you, your target, party or raid), else just the plaque.
+-- A rolled 1 plays the death animation and holds the last frame (SetSequenceTime);
+-- the winner cheers.
+---------------------------------------------------------------------------
+-- The unit token for a player name this client can see, or nil.
+function M.UnitFor(name)
+  if not name or not UnitName then return nil end
+  local short = ns.ShortName and ns.ShortName(name) or name
+  local function is(u)
+    local n = (not UnitExists or UnitExists(u)) and UnitName(u)
+    return n and (n == name or (ns.ShortName and ns.ShortName(n) or n) == short)
+  end
+  local me = UnitName("player")
+  if me and (me == name or (ns.ShortName and ns.ShortName(me) or me) == short) then return "player" end
+  for _, u in ipairs({ "target", "mouseover", "focus" }) do if is(u) then return u end end
+  for i = 1, 4 do if is("party" .. i) then return "party" .. i end end
+  for i = 1, 40 do if is("raid" .. i) then return "raid" .. i end end
+end
+
+A.DEATH = 1
+M.DEATH_HOLD = 1.5 -- seconds into the death animation that we freeze on (lying down)
+function M.NewSeatActor(parent, w, h)
+  local m = newActor(parent, w, h)
+  m.Tick = function() end -- a seat plays what it's told, once
+  m:SetScript("OnUpdate", function(self, el)
+    if not self.dead then return end
+    self.deadT = (self.deadT or 0) + el
+    -- the fall plays out, then stays on its last frame
+    if self.deadT >= M.DEATH_HOLD then
+      if not try(self, "SetSequenceTime", A.DEATH, M.DEATH_HOLD * 1000) then
+        self.anims = { 6 } -- no SetSequenceTime here: the looping "dead" pose instead
+        try(self, "SetAnimation", 6)
+        self.dead = nil
+      end
+    end
+  end)
+  return m
+end
+
+-- Shows a seat's player (or hides the model). Returns true when a model is up.
+function M.SeatShow(m, name)
+  if not m then return false end
+  if not M.Enabled() or not name then m.who = nil return M.StopActor(m) end
+  if m.who == name and m:IsShown() then return true end
+  local u = M.UnitFor(name)
+  if not u then m.who = nil M.StopActor(m) return false end
+  FX.Cancel(m.timer)
+  m.who, m.dead, m.deadT, m.posed = name, nil, nil, nil
+  m.anims, m.step, m.facing, m.cam = { A.STAND }, 1, 0.35, nil
+  m:Show()
+  if not try(m, "SetUnit", u) then m.who = nil m:Hide() return false end
+  m:pose()
+  return true
+end
+
+-- anim: "die" (rolled a 1: fall and stay down), "cheer" (won), or "stand".
+function M.SeatEmote(m, what)
+  if not m or not m:IsShown() then return end
+  if what == "die" then
+    if m.dead or (m.anims and m.anims[1] == 6) then return end -- already down
+    m.anims, m.step, m.dead, m.deadT = { A.DEATH }, 1, true, 0
+    try(m, "SetAnimation", A.DEATH)
+  else
+    m.dead = nil
+    local anim = what == "cheer" and A.CHEER or A.STAND
+    if m.anims and m.anims[1] == anim and m.step == 1 and m.posed then return end
+    m.anims, m.step, m.posed = { anim }, 1, true
+    try(m, "SetAnimation", anim)
+  end
+end
 ---------------------------------------------------------------------------
 -- A spell effect, replayed while it's up (most effects play once)
 ---------------------------------------------------------------------------

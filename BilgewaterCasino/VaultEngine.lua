@@ -44,7 +44,7 @@ G.Symbols = {
   [BAR3] = sym("Gold Bar", "INV_Ingot_03", "INV_Ingot_05"),
   [BAR2] = sym("Mithril Bar", "INV_Ingot_Mithril", "INV_Ingot_04"),
   [BAR1] = sym("Copper Bar", "INV_Ingot_02", "INV_Ingot_09"),
-  [APPLE] = sym("Tirisfal Apple", "INV_Misc_Food_19", "INV_Misc_Food_42"),
+  [APPLE] = sym("Tirisfal Apple", "INV_Misc_Food_42", "INV_Misc_Food_19"),
   [BLANK] = { name = "Blank", icons = {} },
 }
 G.BAR_LABEL = { [BAR3] = "3 BAR", [BAR2] = "2 BAR", [BAR1] = "1 BAR" }

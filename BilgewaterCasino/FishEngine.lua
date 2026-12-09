@@ -65,7 +65,7 @@ G.Symbols = {
   [L2] = sym("Crawler Claw", "INV_Misc_MonsterClaw_03", "INV_Misc_MonsterClaw_04"),
   [L3] = sym("Kelp", "INV_Misc_Herb_04", "INV_Misc_Herb_10"),
   [L4] = sym("Spiral Shell", "INV_Misc_Shell_04", "INV_Misc_Shell_01"),
-  [L5] = sym("Bait Worm", "INV_Misc_MonsterTail_03", "INV_Misc_MonsterTail_01"),
+  [L5] = sym("Bait Worm", "INV_Misc_MonsterTail_06", "INV_Misc_MonsterTail_03", "INV_Misc_MonsterTail_01"),
   [FIN] = sym("Fin Token", "INV_Misc_Coin_19", "INV_Misc_Coin_16", "INV_Misc_Coin_02"),
   [PEARL] = sym("Rainbow Pearl", "INV_Misc_Gem_Pearl_08", "INV_Misc_Gem_Pearl_03", "INV_Misc_Gem_Pearl_02"),
 }

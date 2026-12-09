@@ -29,7 +29,7 @@ Setup, once per clone: `cd tools && npm install` (downloads fengari; ask the own
 | 6 | No personal data | `git diff origin/main \| grep -nE "@[a-z0-9.-]+\.[a-z]{2,}\|[A-Z]:\\\\Users\\\\\|/home/[a-z]"` + read the diff for real names | nothing personal |
 
 Which tests for check 3: the quick test of each touched game (`test_<game>_quick.lua`); for
-money files (Session, House, Board, Mail, Dispute, TradeWatch, Pit, Net, Community, Verify)
+money files (Session, House, Board, Mail, Dispute, TradeWatch, Pit, Net, Community, Verify, Leaderboard)
 also `test_moneyflow`, `test_cashout`, `test_cashreceipt`, `test_session`, `test_ledger`, `test_dispute`,
 `test_wire` (addon-message input checks); for Fair, Keys, Board or Net also `test_keys`; for Core,
 Session, Dispute, Pit, TradeWatch or Net also `test_gate` (the message gate under heavy traffic);

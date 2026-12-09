@@ -3062,6 +3062,7 @@ end
 function UI:FinishPlay(st, bet, win, s, balanceBefore, balanceAfter, W)
   local winX = win / (self.tierBase or bet)
   if ns.Models and winX < TIERS[#TIERS].x then ns.Models.HostResult(self, win, bet) end
+  if winX >= TIERS[#TIERS].x and FX.Alert then FX.Alert("levelup") end -- a top-tier win
   self.tierBase = nil
   -- what this play really cost (a bought bonus or a paid mode costs more than the bet):
   -- the banner's multiple is of that, so a 100x buy that pays 120x reads 1.2x
@@ -3789,6 +3790,32 @@ end
 -- Trade helper (sits next to the Blizzard trade window)
 ---------------------------------------------------------------------------
 
+-- The helper's status line: colour and word per state.
+UI.TRADE_STATES = {
+  ok = { 0.25, 0.9, 0.3, "AGREED" }, wait = { 1, 0.82, 0.2, "WAITING" }, check = { 0.4, 0.75, 1, "CHECK IT" },
+  stop = { 1, 0.25, 0.2, "STOP" }, none = { 0.6, 0.6, 0.6, "NOT COUNTED" },
+}
+
+-- Beside the trade window on whichever side has room, else under it; never off screen.
+function UI.PlaceTradeHelper(h)
+  h:ClearAllPoints()
+  local w = 228
+  local left = TradeFrame.GetLeft and TradeFrame:GetLeft()
+  local right = TradeFrame.GetRight and TradeFrame:GetRight()
+  local screen = UIParent and UIParent.GetRight and UIParent:GetRight()
+  local fitsRight = not (type(right) == "number" and type(screen) == "number") or right + w <= screen
+  local fitsLeft = type(left) == "number" and left - w >= 0
+  if fitsRight then
+    h:SetPoint("TOPLEFT", TradeFrame, "TOPRIGHT", 4, -20)
+    return "right"
+  elseif fitsLeft then
+    h:SetPoint("TOPRIGHT", TradeFrame, "TOPLEFT", -4, -20)
+    return "left"
+  end
+  h:SetPoint("TOP", TradeFrame, "BOTTOM", 0, -4)
+  return "below"
+end
+
 local helper
 local function showTradeHelper(role, partner)
   if not helper then
@@ -3799,8 +3826,17 @@ local function showTradeHelper(role, partner)
     helper:SetSize(220, 76)
     local bg = tex(helper, "BACKGROUND", "panel")
     bg:SetAllPoints()
+    if helper.SetClampedToScreen then helper:SetClampedToScreen(true) end
+    -- the status line: a coloured strip and one word, readable at a glance
+    helper.strip = helper:CreateTexture(nil, "ARTWORK")
+    helper.strip:SetTexture("Interface\\Buttons\\WHITE8X8")
+    helper.strip:SetPoint("TOPLEFT", 6, -6)
+    helper.strip:SetPoint("TOPRIGHT", -6, -6)
+    helper.strip:SetHeight(3)
+    helper.status = text(helper, FRIZ, 10, "OUTLINE")
+    helper.status:SetPoint("TOP", 0, -12)
     helper.text = text(helper, FRIZ, 11, "OUTLINE")
-    helper.text:SetPoint("TOP", 0, -16)
+    helper.text:SetPoint("TOP", 0, -28)
     helper.text:SetWidth(196)
     -- the gold check: did the agreed amount really go in, and what did they put in
     helper.fill = text(helper, FRIZ, 10, "OUTLINE")
@@ -3810,21 +3846,14 @@ local function showTradeHelper(role, partner)
     helper.refill:SetPoint("BOTTOM", 0, 8)
     helper.refill:Hide()
   end
-  -- beside the trade window, on whichever side has room
-  helper:ClearAllPoints()
-  local right = TradeFrame.GetRight and TradeFrame:GetRight()
-  local screen = UIParent and UIParent.GetRight and UIParent:GetRight()
-  if type(right) == "number" and type(screen) == "number" and right + 228 > screen then
-    helper:SetPoint("TOPRIGHT", TradeFrame, "TOPLEFT", -4, -20)
-  else
-    helper:SetPoint("TOPLEFT", TradeFrame, "TOPRIGHT", 4, -20)
-  end
-  local txt
+  UI.PlaceTradeHelper(helper)
+  local txt, state
   if role == "player" then
     local s = S()
     local pd = s and ns.FreshAgreement(s.pendingDeposit)
     local pay = s and ns.IntentOf(partner, "pay")
     local quiet = pd and not pd.acked and GetTime() - pd.t > ns.ANSWER_SECONDS
+    state = quiet and "stop" or pd and (pd.acked and "ok" or "wait") or pay and "check" or "none"
     txt = quiet and ("|cffff4040The house's addon hasn't answered.|r\nDon't put gold in: it won't\nbe counted. They need the\naddon on, same version.")
       or pd and ("Depositing " .. ns.Money(pd.amount) .. "\n" .. (pd.acked and "|cff40ff40the house accepted|r" or "|cffffd040waiting for the house to accept|r"))
       or pay and ("Cash-out of " .. ns.Money(pay.amount) .. "\nfrom the house. Check it,\nthen press Trade.")
@@ -3835,6 +3864,7 @@ local function showTradeHelper(role, partner)
     local dep = ns.IntentOf(partner, "dep")
     pp = ns.FreshAgreement(pp)
     local quiet = pp and pp.name == partner and not pp.acked and GetTime() - pp.t > ns.ANSWER_SECONDS
+    state = quiet and "stop" or (pp and pp.name == partner) and (pp.acked and "ok" or "wait") or dep and "check" or "none"
     txt = quiet and ("|cffff4040" .. ns.ShortName(partner) .. "'s addon hasn't answered.|r\nDon't put gold in: it won't\nbe counted. They need the\naddon on, same version.")
       or (pp and pp.name == partner) and ("Paying out " .. ns.Money(pp.amount) .. " to " .. ns.ShortName(partner) .. "\n"
         .. (pp.acked and "|cff40ff40they accepted|r" or "|cffffd040waiting for them to accept|r"))
@@ -3856,6 +3886,7 @@ local function showTradeHelper(role, partner)
         lines[#lines + 1] = "|cffff4040Enter " .. ns.Money(t.fillWant) .. " in your gold box yourself.|r"
           .. ((t.fillHave or 0) > 0 and ("\n|cffff4040It shows " .. ns.Money(t.fillHave) .. " now.|r") or "")
         refill = true
+        state = "stop"
       end
     end
     -- what they put in, against what was agreed for them to give
@@ -3870,6 +3901,7 @@ local function showTradeHelper(role, partner)
     local got = t.targetMoney or 0
     if want and got > 0 and got ~= want then
       lines[#lines + 1] = "|cffff4040They put in " .. ns.Money(got) .. ", not " .. ns.Money(want) .. ". Don't press Trade.|r"
+      state = "stop"
     end
   end
   local fillText = table.concat(lines, "\n")
@@ -3877,7 +3909,11 @@ local function showTradeHelper(role, partner)
   ns.TradeFillText = fillText
   helper.refill:SetShown(refill)
   local nl = select(2, txt:gsub("\n", "")) + 1 + (fillText ~= "" and select(2, fillText:gsub("\n", "")) + 1 or 0)
-  helper:SetHeight(max(76, 30 + nl * 14 + (refill and 28 or 0)))
+  local st = UI.TRADE_STATES[state] or UI.TRADE_STATES.none
+  helper.strip:SetVertexColor(st[1], st[2], st[3], 0.9)
+  helper.status:SetText(("|cff%02x%02x%02x%s|r"):format(floor(st[1] * 255), floor(st[2] * 255), floor(st[3] * 255), st[4]))
+  helper.state = state
+  helper:SetHeight(max(88, 42 + nl * 14 + (refill and 28 or 0)))
   helper.role, helper.partner = role, partner
   helper:Show()
 end

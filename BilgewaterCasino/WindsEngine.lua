@@ -46,7 +46,7 @@ local function sym(name, ...)
   return { name = name, icon = icons[1], icons = icons }
 end
 G.Symbols = {
-  [CROWN] = sym("Crown of the Windlord", "INV_Crown_01", "INV_Crown_02", "INV_Helmet_25"),
+  [CROWN] = sym("Crown of the Windlord", "INV_Crown_14", "INV_Crown_01", "INV_Crown_02", "INV_Helmet_25"),
   [GLASS] = sym("Bronze Hourglass", "INV_Misc_PocketWatch_02", "INV_Misc_PocketWatch_01"),
   [RING] = sym("Storm Signet", "INV_Jewelry_Ring_15", "INV_Jewelry_Ring_03", "INV_Jewelry_Ring_01"),
   [CHALICE] = sym("Skywall Chalice", "Trade_Archaeology_GemmedDrinkingCup", "INV_Misc_GoblinCup01", "INV_Drink_19"),
