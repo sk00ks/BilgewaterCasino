@@ -58,7 +58,7 @@ for (const [id, name] of games) {
   // the polish standard (docs: "The standard every game meets")
   r.burst = /burst = "\w+"/.test(sk) ? "ok" : "none";
   if (name && MACHINE_TABLE.has(id)) r.loseCue = /\n    lose = \{/.test(vb) ? "ok" : "none";
-  const gm = models.match(new RegExp(`\n  ${id} = \{ fx = "(\\w+)", mascot = npc\\(\\{ ([\\d, ]+) \\}`));
+  const gm = models.match(new RegExp(`\n  ${id} = \{ fx = "(\\w+)",(?: ladder = "\\w+",)? mascot = npc\\(\\{ ([\\d, ]+) \\}`));
   if (gm) {
     fxUse[gm[1]] = (fxUse[gm[1]] || []).concat(id);
     if (gm[2].split(",").length < 2) todo.push(`${id}: NPC has no fallback display ID`);

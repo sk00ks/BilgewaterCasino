@@ -37,7 +37,7 @@ UIp:ShowBigWin("BIG WIN", { 1, 0.8, 0.3 })
 check(win.me:IsShown() and saw("me", "SetUnit", "player"), "your character is on the banner (SetUnit player)")
 check(saw("me", "SetAnimation", M.ANIM.CHEER), "and cheers")
 check(win.boss:IsShown() and saw("boss", "SetDisplayInfo", 8570), "Onyxia (display 8570) stands on the other side")
-check(win.fx:IsShown() and saw("fx", "SetModel", M.EFFECTS.holySmite), "BIG WIN plays its spell effect")
+check(win.fx:IsShown() and saw("fx", "SetModel", M.EFFECTS.fireNova), "BIG WIN on Onyxia plays the first step of the fire ladder")
 run(2.5)
 check(saw("me", "SetAnimation", M.ANIM.CHEER), "the emote loop keeps running")
 
@@ -45,7 +45,7 @@ check(saw("me", "SetAnimation", M.ANIM.CHEER), "the emote loop keeps running")
 calls = {}
 M.Tier(UIp, "EPIC WIN")
 check(saw("me", "SetAnimation", M.ANIM.DANCE), "EPIC WIN: your character dances")
-check(saw("fx", "SetModel", M.EFFECTS.shadowFissure), "EPIC WIN: the effect steps up")
+check(saw("fx", "SetModel", M.EFFECTS.hellfire), "EPIC WIN: the effect steps up (hellfire)")
 
 -- 3. the banner goes: every model goes with it and no timer brings it back
 UIp:HideBigWin()
@@ -61,7 +61,7 @@ UIp:ShowOverlay("FREE SPINS", "10 SPINS", { 1, 0.4, 0.85 })
 check(bonus.me:IsShown() and saw("bme", "SetAnimation", M.ANIM.SHOUT), "bonus trigger: your character shouts")
 check(saw("bboss", "SetAnimation", M.GAME.faire.mascot.feature[1]) and M.GAME.faire.mascot.feature[1] == M.ANIM.BOW, "Silas bows at the trigger (his own feature move)")
 check(bonus.boss:IsShown() and saw("bboss", "SetDisplayInfo", 14855), "Silas Darkmoon (14855) stands beside the Faire bonus")
-check(saw("bfx", "SetModel", M.EFFECTS.arcaneBurst), "Darkmoon Faire's bonus effect")
+check(saw("bfx", "SetModel", M.EFFECTS.fireworks), "Darkmoon Faire's bonus effect (fireworks)")
 UIp:HideOverlay()
 run(1)
 UIp:ShowOverlay("FREE SPINS WIN", "", { 1, 0.4, 0.85 })
@@ -153,13 +153,44 @@ check(UIp.bigWin:IsShown(), "preview opens the banner")
 run(30)
 check(not UIp.bigWin:IsShown() and not UIp.overlay:IsShown(), "preview ends closed")
 
+-- 9b. an effect this client lacks: its fallback, then the shared tier effect
+ns.db.noHost = true
+UIp:SetGame("faire")
+calls = {}
+local lacks = { [M.EFFECTS.fireworksRed] = true, [M.EFFECTS.arcaneBurst] = true }
+win.fx.GetModelFileID = function() return win.fx.cur end
+win.fx.SetModel = function(_, v) calls[#calls + 1] = { tag = "fx", k = "SetModel", v = v } win.fx.cur = (not lacks[v]) and v or 0 end
+UIp:ShowBigWin("BIG WIN", { 1, 0.8, 0.3 })
+run(2)
+check(saw("fx", "SetModel", M.EFFECTS.fireworksRed) and saw("fx", "SetModel", M.EFFECTS.arcaneBurst) and saw("fx", "SetModel", M.EFFECTS.holySmite),
+  "no red fireworks, no arcane burst: the shared BIG WIN effect instead")
+check(win.fx:IsShown(), "and it stays up")
+UIp:HideBigWin()
+run(1)
+win.fx.GetModelFileID = nil
+-- every ladder names effects that exist, every machine's bonus effect is its own
+for name, l in pairs(M.LADDERS) do
+  check(#l == 5, name .. " ladder has 5 tiers")
+  for _, e in ipairs(l) do check(M.EFFECTS[e] ~= nil, name .. ": " .. e .. " exists") end
+end
+local seenFx = {}
+for id, g in pairs(M.GAME) do
+  check(seenFx[g.fx] == nil, id .. ": bonus effect " .. g.fx .. " not shared (with " .. tostring(seenFx[g.fx]) .. ")")
+  seenFx[g.fx] = id
+  check(M.LADDERS[g.ladder] ~= nil, id .. ": has a big-win ladder")
+end
+for name in pairs(M.EFFECTS) do
+  local f = M.FX_FALLBACK[name]
+  check(f == nil or M.EFFECTS[f] ~= nil, name .. ": fallback exists")
+end
+
 -- 10. /bilgewater models: every ID tried once in a hidden frame; the report names what's missing
 local probeIds = {}
 c.fire("PLAYER_LOGIN")
 local report
 M.SelfCheck(function(r) report = r end)
 check(M.probe ~= nil and M.checking, "self-check started")
-local missingDisplay = { [11121] = true, [7163] = true } -- pretend: no Ragnaros, no Kebok
+local missingDisplay = { [11121] = true, [7163] = true, [7164] = true } -- pretend: no Ragnaros, no Kebok or Krazek
 M.probe.SetDisplayInfo = function(_, v) probeIds[#probeIds + 1] = v M.probe.cur = missingDisplay[v] and 0 or v end
 M.probe.SetModel = function(_, v) probeIds[#probeIds + 1] = v M.probe.cur = (v == M.EFFECTS.bomb) and 0 or v end
 M.probe.GetModelFileID = function() return M.probe.cur end

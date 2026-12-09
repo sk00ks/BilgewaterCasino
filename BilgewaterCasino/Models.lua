@@ -27,14 +27,65 @@ local FXM = {
   frostNova = 166210, waterBurst = 166368, frostBurst = 166371, fireBurst = 166119,
   inferno = 166675, breath = 166189, shadowBurst = 166799, shadowFissure = 166791,
   spiritWolves = 165619, roar = 166065, bloodRage = 165665, thunder = 167120, bomb = 165813,
+  -- added 2026-12-09 from the community listfile (all classic-era spells/*.m2 FileDataIDs);
+  -- none seen on Forever yet: /bilgewater models lists the ones this client lacks, and a
+  -- missing one falls back to FX_FALLBACK[name] (an older effect from the list above)
+  fireworks = 166169, fireworksRed = 166167, fireworksBlue = 166165, fireworksGold = 166170,
+  snowfall = 165792, blizzard = 165716, frostNovaBig = 166145, scarabs = 166241, sandVortex = 166759,
+  plagueCloud = 166642, thorns = 167113, earthShock = 165987, dustNova = 165977, cyclone = 165862,
+  waterNova = 167172, wave = 167191, waterCyclone = 165873, rocketBlast = 166739, explosion = 165744,
+  cannonDust = 165777, gunSmoke = 165935, heroism = 166307, bloodyExplosion = 165737,
+  levelUp = 166934, repLevelUp = 166698, holyNova = 166350, felNova = 166077, felHellfire = 166089,
+  felRain = 166095, fireNova = 166147, rainOfFire = 166677, hellfire = 166303, shadowNova = 166803,
+  shadowFlame = 166819, lightningNova = 166493,
 }
 M.EFFECTS = FXM
+-- An effect this client lacks is replaced by its fallback (one of the original 17).
+M.FX_FALLBACK = {
+  fireworks = "arcaneBurst", fireworksRed = "arcaneBurst", fireworksBlue = "arcaneBurst", fireworksGold = "arcaneBurst",
+  snowfall = "frostNova", blizzard = "frostBurst", frostNovaBig = "frostNova", scarabs = "shadowFissure",
+  sandVortex = "shadowFissure", plagueCloud = "shadowFissure", thorns = "bloodRage", earthShock = "thunder",
+  dustNova = "thunder", cyclone = "lightning", waterNova = "waterBurst", wave = "waterBurst",
+  waterCyclone = "waterBurst", rocketBlast = "bomb", explosion = "bomb", cannonDust = "bomb", gunSmoke = "bomb",
+  heroism = "bloodRage", bloodyExplosion = "bloodRage", levelUp = "holySmite", repLevelUp = "holySmite",
+  holyNova = "holySmite", felNova = "fireBurst", felHellfire = "fireBurst", felRain = "inferno",
+  fireNova = "fireBurst", rainOfFire = "breath", hellfire = "inferno", shadowNova = "shadowBurst",
+  shadowFlame = "shadowBurst", lightningNova = "lightning",
+}
 
 -- The banner's effect climbs with the tier, like its colour (uncommon -> legendary).
 M.TIER_FX = {
   ["BIG WIN"] = "holySmite", ["HUGE WIN"] = "lightning", ["MEGA WIN"] = "avengingWrath",
   ["EPIC WIN"] = "shadowFissure", ["LEGENDARY WIN"] = "inferno",
 }
+-- Each machine's own big-win ladder (BIG, HUGE, MEGA, EPIC, LEGENDARY), by theme.
+-- A missing effect falls back (FX_FALLBACK), then to the shared ladder above.
+local LADDERS = {
+  fire = { "fireNova", "breath", "rainOfFire", "hellfire", "inferno" },
+  frost = { "frostNova", "waterBurst", "frostBurst", "blizzard", "frostNovaBig" },
+  water = { "waterBurst", "waterNova", "wave", "waterCyclone", "frostNovaBig" },
+  shadow = { "shadowBurst", "roar", "shadowFlame", "shadowNova", "shadowFissure" },
+  fel = { "felNova", "shadowBurst", "felHellfire", "felRain", "shadowFissure" },
+  nature = { "thorns", "earthShock", "thunder", "dustNova", "cyclone" },
+  storm = { "lightning", "earthShock", "thunder", "lightningNova", "cyclone" },
+  sand = { "earthShock", "dustNova", "scarabs", "sandVortex", "shadowFissure" },
+  party = { "fireworksRed", "fireworksBlue", "fireworksGold", "fireworks", "repLevelUp" },
+  gold = { "holySmite", "levelUp", "holyNova", "avengingWrath", "repLevelUp" },
+  blood = { "bloodRage", "bloodyExplosion", "thunder", "heroism", "dustNova" },
+  boom = { "bomb", "explosion", "rocketBlast", "fireNova", "inferno" },
+}
+M.LADDERS = LADDERS
+local TIER_ORDER = { "BIG WIN", "HUGE WIN", "MEGA WIN", "EPIC WIN", "LEGENDARY WIN" }
+M.TIER_ORDER = TIER_ORDER
+-- the effect for a tier on a machine, and the shared one as its last fallback
+function M.TierFx(game, tier)
+  local base = M.TIER_FX[tier] or "holySmite"
+  local g = M.GAME and M.GAME[game]
+  local l = g and LADDERS[g.ladder or ""]
+  if l then for i, t in ipairs(TIER_ORDER) do if t == tier then return l[i] or base, base end end end
+  return base, base
+end
+
 -- What your character does at each tier (played in turn, looping).
 M.TIER_ANIMS = {
   ["BIG WIN"] = { A.CHEER },
@@ -77,34 +128,34 @@ local function npc(ids, scale, z, style, own)
   return n
 end
 M.GAME = {
-  kettles = { fx = "bomb", mascot = npc({ 7163 }, nil, nil, TALK, { win = { A.LAUGH, A.CHEER, A.EXCLAIM } }) }, -- Kebok (Booty Bay goblin)
-  wolves = { fx = "spiritWolves", mascot = npc({ 11894, 14575 }, 0.95, -0.05, BOSS) }, -- Drek'Thar; Timber Wolf
-  worgen = { fx = "roar", mascot = npc({ 11179, 801 }, 0.95, -0.05, BEAST) }, -- Wolf Master Nandos (worgen); Bleak Worg
-  faire = { fx = "arcaneBurst", mascot = npc({ 14855 }, nil, nil, TALK, { feature = { A.BOW, A.EXCLAIM, A.POINT } }) }, -- Silas Darkmoon
-  bass = { fx = "waterBurst", mascot = npc({ 13099 }, nil, nil, TALK, { feature = { A.POINT, A.EXCLAIM }, win = { A.CHEER, A.LAUGH } }) }, -- Nat Pagle
-  heist = { fx = "shadowBurst", mascot = npc({ 6572, 5907 }, nil, nil, TALK, { feature = { A.POINT, A.TALK }, win = { A.LAUGH, A.CHEER } }) }, -- Lord Jorach Ravenholdt; Ravenholdt Assassin
-  crew = { fx = "shadowFissure", mascot = npc({ 15945, 16174 }, 0.92, -0.04, BOSS) }, -- Kel'Thuzad; Patchwerk
-  anubis = { fx = "shadowFissure", mascot = npc({ 15347 }, 1.25, -0.1, BEAST) }, -- Anubisath Guardian
-  boars = { fx = "bloodRage", mascot = npc({ 4642 }, 0.95, -0.05, BOSS) }, -- Charlga Razorflank (quilboar)
-  murlocs = { fx = "frostNova", mascot = npc({ 5243, 617 }, 0.86, -0.02, BEAST) }, -- Old Murk-Eye; Murloc
-  winds = { fx = "lightning", mascot = npc({ 14992, 1068 }, 1.15, -0.06, BOSS) }, -- Prince Thunderaan; Avalanchion
-  treats = { fx = "arcaneBurst", mascot = npc({ 14700 }, 1.1, -0.06, BEAST) }, -- Wickerman Guardian
-  wanted = { fx = "bomb", mascot = npc({ 2029 }, nil, nil, TALK, { feature = { A.POINT, A.EXCLAIM }, win = { A.LAUGH, A.FLEX } }) }, -- Edwin VanCleef
-  booty = { fx = "waterBurst", mascot = npc({ 7102, 7164 }, nil, nil, TALK, { feature = { A.POINT, A.EXCLAIM }, win = { A.FLEX, A.LAUGH, A.CHEER } }) }, -- Booty Bay Bruiser; Krazek
-  onyxia = { fx = "breath", mascot = npc({ 8570, 8769 }, 0.88, -0.08, BEAST, { feature = { A.SPELL, A.ROAR }, win = { A.ROAR, A.BATTLEROAR } }) }, -- Onyxia; Lady Katrana Prestor
-  kodo = { fx = "thunder", mascot = npc({ 4307, 14349 }, 0.95, -0.05, BOSS, { feature = { A.BATTLEROAR, A.ROAR }, win = { A.CHEER, A.BATTLEROAR } }) }, -- Cairne Bloodhoof; Great Kodo
-  azshara = { fx = "frostBurst", mascot = npc({ 4979, 4982 }, 0.95, -0.05, BOSS) }, -- Lady Sarevess (naga); Lady Vespira
-  vault = { fx = "avengingWrath", mascot = npc({ 3597 }, nil, nil, TALK, { win = { A.CHEER, A.FLEX, A.LAUGH } }) }, -- King Magni Bronzebeard
-  roulette = { fx = "holySmite", mascot = npc({ 7052 }, nil, nil, TALK, { win = { A.LAUGH, A.APPLAUD }, lose = { A.LAUGH, A.POINT } }) }, -- Gazlowe
-  keno = { fx = "arcaneBurst", mascot = npc({ 7006 }, nil, nil, TALK, { feature = { A.EXCLAIM, A.POINT }, win = { A.CHEER, A.APPLAUD } }) }, -- High Tinker Mekkatorque
-  dice = { fx = "bloodRage", mascot = npc({ 8652 }, nil, nil, TALK, { win = { A.CHEER, A.LAUGH }, lose = { A.LAUGH, A.CHEER } }) }, -- Plugger Spazzring
-  blackjack = { fx = "holySmite", mascot = npc({ 7167 }, nil, nil, TALK, { feature = { A.POINT, A.TALK }, win = { A.APPLAUD, A.LAUGH }, lose = { A.LAUGH, A.TALK } }) }, -- Baron Revilgaz
-  firelands = { fx = "inferno", mascot = npc({ 11121, 12129 }, 1.3, -0.1, BOSS) }, -- Ragnaros; Baron Geddon
-  plinko = { fx = "holySmite", mascot = npc({ 14877 }) }, -- Rinling
-  lunar = { fx = "arcaneBurst", mascot = npc({ 15625, 15643 }, nil, nil, TALK, { feature = { A.BOW, A.WAVE }, win = { A.CHEER, A.BOW }, total = { A.BOW, A.APPLAUD } }) }, -- Elder Bronzebeard; Elder Stormbrow
-  smokywood = { fx = "frostNova", mascot = npc({ 13369 }, nil, nil, TALK, { feature = { A.WAVE, A.LAUGH }, win = { A.LAUGH, A.CHEER, A.WAVE }, hello = { A.WAVE, A.LAUGH }, lose = { A.TALK } }) }, -- Greatfather Winter
-  arena = { fx = "thunder", mascot = npc({ 14561, 15289 }, nil, nil, TALK, { feature = { A.FLEX, A.BATTLEROAR }, win = { A.FLEX, A.CHEER, A.ROAR }, hello = { A.FLEX, A.TALK } }) }, -- Short John Mithril; Razzashi Raptor
-  pit = { fx = "bomb", mascot = npc({ 8652, 7163 }, nil, nil, TALK, { win = { A.LAUGH, A.CHEER } }) }, -- Gadgetzan Deathroll: Plugger Spazzring; Kebok (reused)
+  kettles = { fx = "bomb", ladder = "boom", mascot = npc({ 7163, 7164 }, nil, nil, TALK, { win = { A.LAUGH, A.CHEER, A.EXCLAIM } }) }, -- Kebok; Krazek
+  wolves = { fx = "spiritWolves", ladder = "frost", mascot = npc({ 11894, 14575 }, 0.95, -0.05, BOSS) }, -- Drek'Thar; Timber Wolf
+  worgen = { fx = "roar", ladder = "shadow", mascot = npc({ 11179, 801 }, 0.95, -0.05, BEAST) }, -- Wolf Master Nandos (worgen); Bleak Worg
+  faire = { fx = "fireworks", ladder = "party", mascot = npc({ 14855, 14854 }, nil, nil, TALK, { feature = { A.BOW, A.EXCLAIM, A.POINT } }) }, -- Silas Darkmoon; Gelvas Grimegate
+  bass = { fx = "waterNova", ladder = "water", mascot = npc({ 13099, 1848 }, nil, nil, TALK, { feature = { A.POINT, A.EXCLAIM }, win = { A.CHEER, A.LAUGH } }) }, -- Nat Pagle; Warg Deepwater (fishing trainer)
+  heist = { fx = "shadowBurst", ladder = "shadow", mascot = npc({ 6572, 5907 }, nil, nil, TALK, { feature = { A.POINT, A.TALK }, win = { A.LAUGH, A.CHEER } }) }, -- Lord Jorach Ravenholdt; Ravenholdt Assassin
+  crew = { fx = "plagueCloud", ladder = "shadow", mascot = npc({ 15945, 16174 }, 0.92, -0.04, BOSS) }, -- Kel'Thuzad; Patchwerk
+  anubis = { fx = "scarabs", ladder = "sand", mascot = npc({ 15347, 15351 }, 1.25, -0.1, BEAST) }, -- Anubisath Guardian; Anubisath Defender
+  boars = { fx = "thorns", ladder = "nature", mascot = npc({ 4642, 4647 }, 0.95, -0.05, BOSS) }, -- Charlga Razorflank (quilboar); Razorfen Geomancer
+  murlocs = { fx = "wave", ladder = "water", mascot = npc({ 5243, 617 }, 0.86, -0.02, BEAST) }, -- Old Murk-Eye; Murloc
+  winds = { fx = "lightning", ladder = "storm", mascot = npc({ 14992, 1068 }, 1.15, -0.06, BOSS) }, -- Prince Thunderaan; Avalanchion
+  treats = { fx = "felNova", ladder = "fel", mascot = npc({ 14700, 379 }, 1.1, -0.06, BEAST) }, -- Wickerman Guardian; Harvest Reaper
+  wanted = { fx = "gunSmoke", ladder = "boom", mascot = npc({ 2029, 2316 }, nil, nil, TALK, { feature = { A.POINT, A.EXCLAIM }, win = { A.LAUGH, A.FLEX } }) }, -- Edwin VanCleef; Defias Overseer
+  booty = { fx = "cannonDust", ladder = "boom", mascot = npc({ 7102, 7164 }, nil, nil, TALK, { feature = { A.POINT, A.EXCLAIM }, win = { A.FLEX, A.LAUGH, A.CHEER } }) }, -- Booty Bay Bruiser; Krazek
+  onyxia = { fx = "breath", ladder = "fire", mascot = npc({ 8570, 8769 }, 0.88, -0.08, BEAST, { feature = { A.SPELL, A.ROAR }, win = { A.ROAR, A.BATTLEROAR } }) }, -- Onyxia; Lady Katrana Prestor
+  kodo = { fx = "dustNova", ladder = "nature", mascot = npc({ 4307, 14349 }, 0.95, -0.05, BOSS, { feature = { A.BATTLEROAR, A.ROAR }, win = { A.CHEER, A.BATTLEROAR } }) }, -- Cairne Bloodhoof; Great Kodo
+  azshara = { fx = "frostBurst", ladder = "water", mascot = npc({ 4979, 4982 }, 0.95, -0.05, BOSS) }, -- Lady Sarevess (naga); Lady Vespira
+  vault = { fx = "avengingWrath", ladder = "gold", mascot = npc({ 3597, 1598 }, nil, nil, TALK, { win = { A.CHEER, A.FLEX, A.LAUGH } }) }, -- King Magni Bronzebeard; Ironforge Mountaineer
+  roulette = { fx = "rocketBlast", ladder = "boom", mascot = npc({ 7052, 7199 }, nil, nil, TALK, { win = { A.LAUGH, A.APPLAUD }, lose = { A.LAUGH, A.POINT } }) }, -- Gazlowe; Pozzik
+  keno = { fx = "repLevelUp", ladder = "gold", mascot = npc({ 7006, 3117 }, nil, nil, TALK, { feature = { A.EXCLAIM, A.POINT }, win = { A.CHEER, A.APPLAUD } }) }, -- High Tinker Mekkatorque; Springspindle Fizzlegear
+  dice = { fx = "bloodRage", ladder = "blood", mascot = npc({ 8652, 8658 }, nil, nil, TALK, { win = { A.CHEER, A.LAUGH }, lose = { A.LAUGH, A.CHEER } }) }, -- Plugger Spazzring; Hurley Blackbreath
+  blackjack = { fx = "holySmite", ladder = "gold", mascot = npc({ 7167, 7168 }, nil, nil, TALK, { feature = { A.POINT, A.TALK }, win = { A.APPLAUD, A.LAUGH }, lose = { A.LAUGH, A.TALK } }) }, -- Baron Revilgaz; Crank Fizzlebub
+  firelands = { fx = "inferno", ladder = "fire", mascot = npc({ 11121, 12129 }, 1.3, -0.1, BOSS) }, -- Ragnaros; Baron Geddon
+  plinko = { fx = "fireworksBlue", ladder = "party", mascot = npc({ 14877, 14914 }) }, -- Rinling; Darkmoon Faire Carnie
+  lunar = { fx = "fireworksGold", ladder = "party", mascot = npc({ 15625, 15643 }, nil, nil, TALK, { feature = { A.BOW, A.WAVE }, win = { A.CHEER, A.BOW }, total = { A.BOW, A.APPLAUD } }) }, -- Elder Bronzebeard; Elder Stormbrow
+  smokywood = { fx = "snowfall", ladder = "frost", mascot = npc({ 13369, 13370 }, nil, nil, TALK, { feature = { A.WAVE, A.LAUGH }, win = { A.LAUGH, A.CHEER, A.WAVE }, hello = { A.WAVE, A.LAUGH }, lose = { A.TALK } }) }, -- Greatfather Winter; Great-father Winter
+  arena = { fx = "heroism", ladder = "blood", mascot = npc({ 14561, 15289 }, nil, nil, TALK, { feature = { A.FLEX, A.BATTLEROAR }, win = { A.FLEX, A.CHEER, A.ROAR }, hello = { A.FLEX, A.TALK } }) }, -- Short John Mithril; Razzashi Raptor
+  pit = { fx = "sandVortex", ladder = "sand", mascot = npc({ 7185, 8652, 7163 }, nil, nil, TALK, { win = { A.LAUGH, A.CHEER } }) }, -- Marin Noggenfogger (Gadgetzan); Plugger Spazzring; Kebok
 }
 
 function M.Enabled() return not (ns.db and ns.db.noModels) end
@@ -240,14 +291,24 @@ local function burst(e)
   e.timer = FX.Wait(1.6, function() burst(e) end)
 end
 
-local function effect(e, name, scale)
+-- last: the effect to fall back to after FX_FALLBACK[name] (the shared tier effect)
+local function effect(e, name, scale, last)
   FX.Cancel(e.timer)
   local file = name and FXM[name]
   if not M.Enabled() or not file then e.file = nil e:Hide() return false end
   e.file, e.name, e.scale = file, name, scale or 1.25
   e:Show() -- shown before SetModel (1.15/Forever)
   burst(e)
-  FX.Wait(0.6, function() if e:IsShown() and loaded(e) == false then M.StopEffect(e) end end)
+  local token = {}
+  e.token = token
+  FX.Wait(0.6, function()
+    if e.token ~= token or not e:IsShown() or loaded(e) ~= false then return end
+    -- this client lacks it: the fallback, then the shared one, then nothing
+    local nextName = M.FX_FALLBACK[name]
+    if nextName == nil or nextName == name then nextName = last end
+    if nextName and nextName ~= name then return effect(e, nextName, scale, last ~= nextName and last or nil) end
+    M.StopEffect(e)
+  end)
   return true
 end
 
@@ -301,7 +362,8 @@ function M.BigWin(UI, tier)
   local boss = bossFor(UI.game)
   if M.HostDo(UI, "win") then M.StopActor(k.boss)
   elseif boss then play(k.boss, boss, boss.win, -0.55) else M.StopActor(k.boss) end
-  effect(k.fx, M.TIER_FX[tier] or "holySmite")
+  local fx, base = M.TierFx(UI.game, tier)
+  effect(k.fx, fx, nil, base)
 end
 
 -- The count passed another tier: bigger reaction, bigger effect.
@@ -309,7 +371,10 @@ function M.Tier(UI, tier)
   local k = UI.models and UI.models.win
   if not k or not M.Enabled() then return end
   retarget(k.me, M.TIER_ANIMS[tier] or M.TIER_ANIMS["BIG WIN"])
-  if k.fx:IsShown() then effect(k.fx, M.TIER_FX[tier]) end
+  if k.fx:IsShown() then
+    local fx, base = M.TierFx(UI.game, tier)
+    effect(k.fx, fx, nil, base)
+  end
 end
 
 -- A bonus overlay: a trigger (point and shout) or a feature's total (applaud).
@@ -323,7 +388,7 @@ function M.Overlay(UI, title)
   if M.HostDo(UI, total and "total" or "feature") then M.StopActor(k.boss)
   elseif boss then play(k.boss, boss, total and boss.total or boss.feature, -0.55) else M.StopActor(k.boss) end
   local g = M.GAME[UI.game]
-  effect(k.fx, g and g.fx or "holySmite", 1.4)
+  effect(k.fx, g and g.fx or "holySmite", 1.4, "holySmite")
 end
 
 function M.HideWin(UI) stopKit(UI.models and UI.models.win) end
@@ -357,7 +422,8 @@ function M.Preview(UI)
     steps[#steps + 1] = function()
       UI:ShowBigWin(t, { 1, 0.8, 0.3 })
       UI.bigWin.amount:SetText("PREVIEW")
-      UI.bigWin.mult:SetText(("effect %s (%d)"):format(M.TIER_FX[t], FXM[M.TIER_FX[t]]))
+      local fx = M.TierFx(UI.game, t)
+      UI.bigWin.mult:SetText(("effect %s (%d)"):format(fx, FXM[fx]))
     end
   end
   local game = UI.game
