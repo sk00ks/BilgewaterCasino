@@ -472,15 +472,17 @@ if ns.Net then
   chain(ns.Net.gate, function(r) return parseNet(r) ~= nil end)
 end
 
--- How many mid-trade flags have been raised about name (by anyone we've heard from).
+-- How many players have flagged name mid-trade (us included). Each reporter counts once:
+-- a Net record's own running total (p.n) is only that reporter's claim, and one Net member
+-- could put any number there (audit, 2026-12-09), so it never adds to the count.
 function TW.Count(name)
   if not name then return 0 end
   local d, n = db(), 0
   local me = ns.Me()
-  for origin, p in pairs(d.net[name] or {}) do
-    if origin ~= me then n = n + p.n end
+  for origin in pairs(d.net[name] or {}) do
+    if origin ~= me and origin ~= name then n = n + 1 end
   end
-  n = n + (d.n[name] or 0)
+  if (d.n[name] or 0) > 0 then n = n + 1 end
   return n
 end
 
@@ -488,7 +490,7 @@ end
 function TW.Tag(name)
   local n = TW.Count(name)
   if n <= 0 then return "" end
-  return (" |cffff8040(%d trade flag%s)|r"):format(n, n == 1 and "" or "s")
+  return (" |cffff8040(flagged by %d)|r"):format(n)
 end
 
 -- Every flag this client knows of between two characters (for the dispute window), newest first.
@@ -527,7 +529,7 @@ function TW.Slash(rest)
   for _, f in ipairs(d.about) do if not name or ns.SameName(f.rep, name) then list[#list + 1] = f end end
   if #list == 0 then
     ns.Print("No trade warnings%s.%s", name and (" with " .. ns.ShortName(name)) or "",
-      name and TW.Count(name) > 0 and (" Bilgewater Net members report %d about them."):format(TW.Count(name)) or "")
+      name and TW.Count(name) > 0 and (" %d player%s flagged them on Bilgewater Net."):format(TW.Count(name), TW.Count(name) == 1 and "" or "s") or "")
     return
   end
   for i = math.max(1, #list - 9), #list do ns.Print("%s", TW.Describe(list[i])) end

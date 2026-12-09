@@ -1159,3 +1159,12 @@ machine, new effects).
   items (single display ID, thin voice groups, few theme cues, shared bonus effect, no fallback
   backdrop) as warnings. None are open now.
 - Cosmetic only: no protocol or fingerprint change. None of the new IDs is seen on Forever yet.
+
+## 2026-12-09: trade flag counts can't be faked (harness only)
+
+- The "(N trade flags)" tag added up the running totals Bilgewater Net records claimed, and one
+  Net member could claim up to 100,000 about anyone. The tag now reads "(flagged by N)": N is
+  how many players flagged them mid-trade, us included, each counted once. A record from the
+  subject about themselves doesn't count. `/bilgewater flags <name>` says the same.
+- Net copies of other players' flags are kept forever, as before (owner's call, 2026-12-09).
+- No protocol or fingerprint change, no saved-field change.

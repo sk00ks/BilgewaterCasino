@@ -51,7 +51,7 @@ check(f.kind == "pay" and f.agreed == 3 * GOLD, "evidence: an agreed 3g payout")
 check(f.off == "online", "the player's character stayed online (whispers didn't bounce): addon silent")
 check(f.sig and f.sig ~= "" and host.ns.Fair.VerifyHex(select(2, host.ns.Fair.MyKey()), host.ns.TradeWatch.FlagText(f), f.sig), "the report is signed")
 check(said(host, "Trade warning"), "the host is told")
-check(host.ns.TradeWatch.Count(player.name) == 1 and host.ns.TradeWatch.Tag(player.name):find("1 trade flag"), "a count of 1 next to the player's name")
+check(host.ns.TradeWatch.Count(player.name) == 1 and host.ns.TradeWatch.Tag(player.name):find("flagged by 1"), "flagged by 1 next to the player's name")
 check(#flags(host) == 1, "one flag, not one a second")
 local held = false
 for _, r in pairs(host.ns.db.net and host.ns.db.net.records or {}) do if r.kind == "flag:" .. player.name then held = true end end
@@ -88,7 +88,18 @@ run(30)
 f = last(host)
 check(#flags(host) == 2 and f.who == player.name, "a second flag")
 check(f.done == 0 and f.off == "offline", "no gold moved, and the player went offline")
-check(host.ns.TradeWatch.Count(player.name) == 2, "the count is 2")
+check(host.ns.TradeWatch.Count(player.name) == 1, "two flags from one reporter still count once")
+-- a Net record's own total is only its reporter's claim: it can't inflate the count (2026-12-09)
+do
+  local TWh = host.ns.TradeWatch
+  local body = table.concat({ 100000, "fake1", host.ns.Board.Now(), "open", "player", "dep", 0, 0, 0, 0, 0, "self", 0, "Somebody" }, "~")
+  host.ns.Net.kinds["flag:" .. player.name]({ kind = "flag:" .. player.name, body = body, origin = "Liar-Realm", seq = 1 })
+  check(TWh.Count(player.name) == 2, "a reporter claiming 100000 flags adds one reporter, not 100000")
+  host.ns.Net.kinds["flag:" .. player.name]({ kind = "flag:" .. player.name, body = body, origin = player.name, seq = 1 })
+  check(TWh.Count(player.name) == 2, "the subject's own record doesn't count against them")
+  host.ns.db.tradeFlags.net[player.name]["Liar-Realm"] = nil
+  host.ns.db.tradeFlags.net[player.name][player.name] = nil
+end
 player.offline, player.addonOff = false, false
 player.ns.db.tradeFlags = nil
 for k in pairs(player.ns.TradeWatch.watches) do player.ns.TradeWatch.watches[k] = nil end
