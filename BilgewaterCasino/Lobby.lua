@@ -1674,11 +1674,20 @@ function L:BuildStats(p)
   self.statLine:SetJustifyH("LEFT")
   self.statLine:SetSpacing(3)
   -- per game
+  self.statHeads = {}
   for c, label in ipairs({ "GAME", "SPINS", "STAKED", "PAID BACK", "NET", "RETURN", "WON" }) do
     local hd = text(p, BOLD, 9, "")
     hd:SetPoint("TOPLEFT", 20 + STAT_COLS[c], -146)
     hd:SetText("|cff7d7666" .. label .. "|r")
+    self.statHeads[c] = hd
   end
+  -- the equity curve: your running net over the spins kept on this PC (CURVE)
+  self.statCurveBtn = skinButton(p, "CURVE", 70, 22, function() L.statCurve = not L.statCurve FX.Sound("click") L:RefreshStats() end)
+  self.statCurveBtn:SetPoint("TOPRIGHT", -322, -14)
+  tooltip(self.statCurveBtn, "Equity curve", "Your running net, spin by spin, over the last spins kept on this PC (up to " .. ns.SPIN_RECORDS .. "). Green above even, red below.")
+  self.curve = L.BuildCurve(p, PW - 32, STAT_ROWS * 22 - 4)
+  self.curve:SetPoint("TOPLEFT", 16, -150)
+  self.curve:Hide()
   self.statRows = {}
   for i = 1, STAT_ROWS do
     local r = CreateFrame("Frame", nil, p)
@@ -1741,6 +1750,84 @@ function L:BuildStats(p)
   ns.On("SPIN_RESULT", function() if L.current == "stats" and L.frame:IsShown() then L:RefreshStats() end end)
 end
 
+-- The equity curve: running net after each spin of one side (real or practice), from
+-- the spin records (the last ns.SPIN_RECORDS). Display only. Returns the points.
+function L.EquityPoints(practice)
+  local pts, net = {}, 0
+  for _, r in ipairs(ns.db.spins or {}) do
+    if (r.practice and true or false) == (practice and true or false) then
+      net = net + (r.win or 0) - (r.cost or 0)
+      pts[#pts + 1] = net
+    end
+  end
+  return pts
+end
+
+local CURVE_COLS = 120
+function L.BuildCurve(p, w, h)
+  local c = CreateFrame("Frame", nil, p)
+  c:SetSize(w, h)
+  c.w, c.h = w, h - 30
+  c.bg = box(c, "BACKGROUND", "ui_round", 9)
+  c.bg:SetColor(1, 1, 1, 0.04)
+  c.zero = c:CreateTexture(nil, "ARTWORK")
+  c.zero:SetTexture("Interface\\Buttons\\WHITE8X8")
+  c.zero:SetVertexColor(1, 1, 1, 0.35)
+  c.zero:SetHeight(1)
+  c.cols = {}
+  c.top = text(c, FRIZ, 9, "")
+  c.top:SetPoint("TOPLEFT", 8, -6)
+  c.bottom = text(c, FRIZ, 9, "")
+  c.bottom:SetPoint("BOTTOMLEFT", 8, 6)
+  c.caption = text(c, FRIZ, 10, "")
+  c.caption:SetPoint("BOTTOMRIGHT", -8, 6)
+  return c
+end
+
+-- Draws pts as an area chart: one column per bucket from the even line to the net.
+-- Returns what it drew (for tests): columns, top, bottom.
+function L.DrawCurve(c, pts)
+  local n = #pts
+  for _, t in ipairs(c.cols) do t:Hide() end
+  if n == 0 then
+    c.zero:Hide()
+    c.top:SetText("") c.bottom:SetText("")
+    c.caption:SetText("|cffaaaaaaNo spins kept yet on this side.|r")
+    return 0
+  end
+  local cols = min(CURVE_COLS, n)
+  local lo, hi = 0, 0
+  for _, v in ipairs(pts) do lo, hi = min(lo, v), max(hi, v) end
+  if hi == lo then hi = lo + 1 end
+  local plotW, plotH, base = c.w - 16, c.h - 20, 22
+  local function y(v) return base + plotH * (v - lo) / (hi - lo) end
+  local zy = y(0)
+  c.zero:ClearAllPoints()
+  c.zero:SetPoint("BOTTOMLEFT", c, "BOTTOMLEFT", 8, zy)
+  c.zero:SetWidth(plotW)
+  c.zero:Show()
+  local cw = plotW / cols
+  for i = 1, cols do
+    local v = pts[max(1, floor(i * n / cols))]
+    local t = c.cols[i]
+    if not t then
+      t = c:CreateTexture(nil, "ARTWORK")
+      t:SetTexture("Interface\\Buttons\\WHITE8X8")
+      c.cols[i] = t
+    end
+    local vy = y(v)
+    t:ClearAllPoints()
+    t:SetPoint("BOTTOMLEFT", c, "BOTTOMLEFT", 8 + (i - 1) * cw, min(zy, vy))
+    t:SetSize(max(1, cw - (cw > 3 and 1 or 0)), max(1, math.abs(vy - zy)))
+    if v >= 0 then t:SetVertexColor(0.25, 0.9, 0.3, 0.85) else t:SetVertexColor(1, 0.3, 0.25, 0.85) end
+    t:Show()
+  end
+  c.top:SetText("|cff7d7666best|r " .. signed(hi))
+  c.bottom:SetText("|cff7d7666worst|r " .. signed(lo))
+  c.caption:SetText(("|cff9a927e%d spins, now|r %s"):format(n, signed(pts[n])))
+  return cols, hi, lo
+end
+
 function L:RefreshStats()
   if not self.statTiles then return end
   local st = ns.Stats()
@@ -1788,7 +1875,16 @@ function L:RefreshStats()
       r:Hide()
     end
   end
-  self.statEmpty:SetShown(#list == 0)
+  -- the curve replaces the per-game table while it's on
+  local curve = self.statCurve and true or false
+  self.statCurveBtn:SetLit(curve)
+  self.curve:SetShown(curve)
+  for _, hd in ipairs(self.statHeads) do hd:SetShown(not curve) end
+  if curve then
+    for _, r in ipairs(self.statRows) do r:Hide() end
+    L.DrawCurve(self.curve, L.EquityPoints(key == "practice"))
+  end
+  self.statEmpty:SetShown(#list == 0 and not curve)
   self.statEmpty:SetText(key == "practice" and "|cffaaaaaaNo practice spins counted yet. The practice table is on My table.|r"
     or "|cffaaaaaaNo real-gold spins counted yet. Sit at a house to play for real.|r")
   self.statPageText:SetText(#list > STAT_ROWS and ("Page %d / %d  |cffaaaaaa(%d games)|r"):format(self.statPage, pages, #list) or "")
