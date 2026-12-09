@@ -1076,4 +1076,7 @@ The owner asked that a cash-out request always says whether the host got it.
   on this account, both factions, to Bilgewater Net. FRIENDS_GUIDE says the same.
 - `tools/export_site.js` (and so `upload_site.js`) prints a note that the exported debt board
   lists character names, and that publishing the website makes that list public.
-- The /say beacon (SAY HELLO) is unchanged: whether to drop or reword it is the owner's call.
+- **The /say beacon is gone** (owner's call): the SAY HELLO button, `/bilgewater beacon` and the
+  listener that whispered back to anyone saying the "[Bilgewater Net]" tag. It advertised a
+  gambling addon in public chat and let anyone list nearby users. Communities, guild, group,
+  friends and past tables still find players. The guide PDF needs a reprint.

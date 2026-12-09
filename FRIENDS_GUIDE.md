@@ -137,8 +137,7 @@ chat, and your communities. You only see players, houses and communities on your
   to 480 characters (sent as up to 3 lines). Net chat also shows in your chat window:
   `/bilgewater netchat off` (or the checkbox on the page) turns that off.
 - **Finding each other:** join a community whose name starts with **Bilgewater**. The addon also
-  finds addon users in your guild, group and friends list, and anyone you've played with. In a
-  city, **Say hello** finds players standing near you.
+  finds addon users in your guild, group and friends list, and anyone you've played with.
 - **First time?** A **Welcome to Bilgewater Net** popup offers a community to join. Join it:
   that's how other addon players find you. The **Communities** list shows every Bilgewater
   community on the net with its **join code**. **JOIN** puts Blizzard's own invite link in your
