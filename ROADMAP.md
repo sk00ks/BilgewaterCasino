@@ -1103,3 +1103,17 @@ An audit of the BWDISPUTE and BWTRADEW handlers (`tools/test_dispute_input.lua`)
 - **CLEAR SETTLED keeps money records:** an account in dispute, or with a forfeited spin a late
   reveal can still win, is no longer cleared.
 - Suite: `test_houseseats.lua`.
+
+## 2026-12-09: correction popups only from our own hosts (#29, harness only)
+
+- A balance correction (ADJ) now shows its popup only from our seat's host, a host that holds
+  our gold, or a host whose signed statement we keep on the debt board (one we cashed out from
+  in full can still offer a positive correction). Anyone else's is logged, at most once a minute
+  per sender, and saves nothing. Before, any character could whisper one and get a popup that
+  read like free gold (accepting it booked nothing).
+- Found on the way: the "does this player hold our gold" check treated a zero balance as yes
+  (0 is true in Lua), so every character counted as our host. It now compares the amount. That
+  check also guards a negative correction from a host that holds nothing (now refused, as
+  intended) and which trades open the table's trade panel (a private trade with someone we have
+  no table with no longer does).
+- No protocol or fingerprint change, no new saved fields. New suite `tools/test_adjstranger.lua`.
