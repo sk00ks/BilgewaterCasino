@@ -1129,6 +1129,15 @@ An audit of the BWDISPUTE and BWTRADEW handlers (`tools/test_dispute_input.lua`)
   gambling addon in public chat and let anyone list nearby users. Communities, guild, group,
   friends and past tables still find players. The guide PDF needs a reprint.
 
+## 2026-12-09: luacheck for leaked globals (#6, tooling only)
+
+- `.luacheckrc` at the root: `luacheck BilgewaterCasino` from the repo root is preflight check 2c.
+  It allows only the globals the addon may set and reports any other global write. WoW API
+  reads (113) and unused-variable style warnings are ignored as the 2026-12-09 baseline (about
+  270 of them, none a bug found so far). `Libs/` is excluded (generated).
+- Cloud sessions install it with `apt-get install lua-check` (1.1.2). The owner's PC needs it
+  once too (LuaRocks, or the Windows binary from the luacheck releases), or check 2c is cloud-only.
+
 ## 2026-12-09: one polish standard for every game (harness only)
 
 The owner asked that every game be held to the same standard for models, emotes, voices,

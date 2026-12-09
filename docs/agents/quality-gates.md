@@ -6,7 +6,9 @@ otherwise.
 
 What this repo has: a Fengari harness (`tools/run.js`), `tools/check_syntax.lua`, the
 `tools/test_*.lua` suites, `tools/audit_polish.js` and `tools/check_toc.js`. What it does
-**not** have: luacheck, `.pkgmeta`, a CHANGELOG file, CI. Don't install anything new without
+**not** have: `.pkgmeta`, a CHANGELOG file, CI. luacheck (`.luacheckrc` at the root) is installed
+in cloud sessions with `apt-get install lua-check` (owner's OK, 2026-12-09, #6); on the owner's
+PC it needs installing once (LuaRocks `luarocks install luacheck`, or the Windows binary). Don't install anything new without
 asking the owner (proposals are tracked as issues).
 
 ## Automatic checks (agents run these)
@@ -20,6 +22,7 @@ Setup, once per clone: `cd tools && npm install` (downloads fengari; ask the own
 | 1 | .toc valid | `node check_toc.js` | `TOC PASSED`: every listed file exists, every `.lua` is listed, Interface/Version/SavedVariables lines well formed, every file takes the addon namespace |
 | 2 | Lua syntax | `node run.js check_syntax.lua \| grep -v "^ok "` | prints nothing. It reads its file list from the `.toc` (#2), so every listed file is checked |
 | 2b | Lua 5.1 limits | `node check_limits.js` | `LIMITS PASSED`: no function over Lua 5.1's 60 upvalues (Fengari allows 255, so the harness can't see it; the game refuses to load the file) |
+| 2c | No leaked globals | `cd .. && luacheck BilgewaterCasino` | `0 warnings / 0 errors`. `.luacheckrc` allows only the globals in BilgewaterCasino/AGENTS.md; reads of the WoW API and unused-variable style warnings are ignored (baseline) |
 | 3 | Tests | `node run.js test_<name>.lua > out.txt 2>&1; grep -E "LUA ERROR\|PASSED" out.txt` | a `PASSED` line, no `LUA ERROR` (`test_fair.lua`: no `LUA ERROR`) |
 | 4 | Polish audit | `node audit_polish.js` | no failures for touched games (any game, UI, skin, voice, media or Models change) |
 | 5 | No stray debug output | `grep -nE "(^\|[^.:A-Za-z_])print\(" ../BilgewaterCasino/*.lua ../BilgewaterCasino/Libs/*.lua` | prints nothing; chat goes through `ns.Print` |
@@ -37,7 +40,7 @@ only when asked or for engine-wide changes, in the foreground.
 
 | # | Check | PASS means |
 |---|---|---|
-| 7 | No new leaked globals | every new top-level name is `local` or on `ns`; new named frames start with `Bilgewater`. (Not automated yet, see #6: luacheck would do it, but needs an install. The harness doesn't catch globals.) |
+| 7 | No new leaked globals | check 2c passes (or N/A with the reason if luacheck isn't installed here); new named frames start with `Bilgewater` (luacheck can't see frame names); a new allowed global goes in `.luacheckrc` and BilgewaterCasino/AGENTS.md together |
 | 8 | SavedVariables migration | any new or changed field in `BilgewaterCasinoDB` is defaulted in `ns.InitDB`/`charRec`, old shapes are converted, no money record can be dropped. N/A if untouched |
 | 9 | .toc version / protocol | `## Version` bumped for a release build; `## Interface` still `16001, 16000, 11508`; if `ns.PROTOCOL` or the fingerprint changed, the PR says the whole table needs the new build |
 | 10 | Change history | user-facing change has a dated `ROADMAP.md` section (the changelog) |
