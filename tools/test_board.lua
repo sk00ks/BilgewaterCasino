@@ -47,7 +47,7 @@ run(10)
 local wc0 = w.db().board.claims[ME .. "/" .. HOST]
 check(wc0 and w.ns.Board.Status(wc0) == "unpaid", "the cash-out is on Wit's board at once, unpaid")
 check(w.ns.Board.Describe(wc0):find("^unpaid %d+ min$") ~= nil, "it says how long: " .. w.ns.Board.Describe(wc0))
-c.asked = os.time() - 4 * 86400 -- (as if asked four days ago)
+c.asked = T.time() - 4 * 86400 -- (as if asked four days ago)
 a.ns.Board.CheckMyClaims()
 check(c.pubAt and true, "republished")
 c.pubAt = 0
@@ -130,7 +130,7 @@ do
   run(5)
   mo.offline = false
   check(mc.bal > 0, "Mo's client never heard about the payment")
-  mc.asked, mc.pubAt = os.time() - 4 * 86400, 0 -- (a day on, the daily renewal goes out)
+  mc.asked, mc.pubAt = T.time() - 4 * 86400, 0 -- (a day on, the daily renewal goes out)
   mo.ns.Board.CheckMyClaims()
   run(20)
   -- records spread to a few random peers at a time: renew until Wit has it (the daily renewal does this in game)
@@ -141,7 +141,7 @@ do
     run(40)
   end
   local wcl = w.db().board.claims[mo.name .. "/" .. HOST]
-  wcl.first = os.time() - 2 * 86400
+  wcl.first = T.time() - 2 * 86400
   check(wcl and w.ns.Board.Status(wcl) == "disputed", "Wit shows Mo's claim as disputed (" .. tostring(wcl and w.ns.Board.Status(wcl)) .. ")")
   local fh = w.ns.Board.ForHost(HOST)
   check(fh.disputed == 1 and fh.owed == 0, "counted as disputed, not as unpaid")
@@ -165,7 +165,7 @@ do
   late2.fire("PLAYER_LOGIN")
   run(10)
   meet(T.list)
-  before.asked = os.time() - 9 * 86400
+  before.asked = T.time() - 9 * 86400
   a.ns.Board.PublishClaim(HOST, before)
   run(20)
   local lc2 = late2.db().board and late2.db().board.claims[ME .. "/" .. HOST]

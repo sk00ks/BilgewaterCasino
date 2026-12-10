@@ -83,7 +83,7 @@ function T.newClient(name, money)
   -- time() follows the harness clock (T.now), so suites don't depend on how fast the runner is:
   -- two events a T.run(2) apart are 2 s apart, as in game. time(tbl) still converts a date.
   env.date = os.date
-  env.time = function(t) if t ~= nil then return os.time(t) end return T.epoch + math.floor(T.now) end
+  env.time = function(t) if t ~= nil then return os.time(t) end return T.time() end
   env.GetTime = function() return T.now end
   env.debugprofilestop = function() return T.now * 1000 end
   env.strsplit = function(sep, s)
@@ -420,6 +420,9 @@ function T.completeTrade()
 end
 function T.tradeOpen() return trade ~= nil end
 function T.closeTrade() trade = nil end
+
+-- What the addon's time() returns right now (the harness clock). Suites use it instead of os.time().
+function T.time() return T.epoch + math.floor(T.now) end
 
 function T.check(cond, msg) assert(cond, msg) print("  ok  " .. msg) end
 

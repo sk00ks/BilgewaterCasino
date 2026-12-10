@@ -52,7 +52,7 @@ pump()
 local st = a.db().hostStats[HOST]
 check(st.deposited == 80 * GOLD and st.payouts == 1 and st.paid == 80 * GOLD, "the host record counts the deposit and the payout")
 check((a.ns.DepositWarning(150 * GOLD) or ""):find("only met recently"), "paid out once but met today: still the new-host level")
-st.first = os.time() - 4 * 86400
+st.first = T.time() - 4 * 86400
 check(a.ns.DepositWarning(150 * GOLD) == nil, "a host who has paid out, known 4 days: 150g is fine")
 check((a.ns.DepositWarning(600 * GOLD) or ""):find("You'd have"), "600g passes the 500g level")
 a.db().protect.warnAt = 0

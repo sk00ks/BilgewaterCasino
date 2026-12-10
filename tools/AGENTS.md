@@ -36,7 +36,8 @@ simulators, media generators, the polish audit, website export and packaging.
 - Fengari integers are 32-bit and wrap; WoW's Lua (and `run51.lua`) uses doubles. `GetPoint` is
   a stub on both.
 - The harness's `time()` follows its clock (`T.epoch + T.now`), not the wall clock, so results
-  don't depend on how fast the runner is. `GetTime()` is `T.now`.
+  don't depend on how fast the runner is. `GetTime()` is `T.now`. Suites use `T.time()` (what the
+  addon's `time()` returns now), never `os.time()`, for timestamps they make up.
 - Suites and `harness.lua` must run on both Lua 5.1 and 5.3: use `unpack`/`table.unpack`
   through a local fallback, `loadfile(path, mode, env)` (run51.lua maps it to `setfenv`).
 - `run.js` makes `string.format` as strict as Lua 5.1 for `%s`/`%q` (a nil, boolean or table is
