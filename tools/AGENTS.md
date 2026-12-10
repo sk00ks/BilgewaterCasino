@@ -7,8 +7,10 @@ simulators, media generators, the polish audit, website export and packaging.
 
 ## Ownership
 
-- `run.js` + `harness.lua`: run addon Lua under Fengari (Lua 5.3 in JS) with a WoW-style `bit`
-  and stubbed client API.
+- `harness.lua`: the multi-client WoW mock the suites load. Two runners:
+  - `run51.lua`: real Lua 5.1 + LuaBitOp, the game's Lua (doubles, 5.1 syntax and stdlib). Default.
+  - `run.js`: Fengari (Lua 5.3 in JS, 32-bit integers). Kept as a second opinion.
+- `run_suites.js`: runs the suites in parallel on either runner and checks every output (CI uses it).
 - `test_*.lua` / `test_*.js`: tests. `sim_*.lua`, `Sim.lua`-based sims: RTP tuning.
 - `make_media.js`, `make_ui_media.js`, `make_table_media.js`: generate `BilgewaterCasino/Media`.
 - `audit_polish.js`: the minimum-standard check for every game.
@@ -21,17 +23,28 @@ simulators, media generators, the polish audit, website export and packaging.
 
 ## Local Contracts
 
-- Run from this folder: `node run.js <script.lua>`. Needs `npm install` here first (fengari is
-  the only dependency); installing is a download, so ask the owner first.
-- `run.js` exits 0 even on a Lua error. Always grep the output for `LUA ERROR` and the suite's
-  `PASSED` line. `test_fair.lua` prints no PASSED line (it asserts).
-- Fengari integers are 32-bit and wrap; WoW's Lua uses doubles. `GetPoint` is a stub.
+- Run from this folder. Lua 5.1: `lua5.1 run51.lua <script.lua>` (cloud: `apt-get install lua5.1
+  lua-bitop`, owner's OK 2026-12-10). Fengari: `node run.js <script.lua>` after `npm install` here.
+  Installing is a download, so ask the owner first on a new machine.
+- Whole suite: `node run_suites.js` (Lua 5.1, all CPUs; about 5 min on 4 cores, against 45+ min
+  on Fengari). `--runner fengari`, `-j N`, `--shard I/N`, or name suites: `node run_suites.js
+  test_keys test_gate`. It fails on a `LUA ERROR` or a missing `PASSED` line and writes failed
+  outputs to `suite-logs/` (git-ignored).
+- Running one script by hand: grep the output for `LUA ERROR` and the suite's `PASSED` line.
+  `test_fair.lua` prints no PASSED line (it asserts).
+- Fengari integers are 32-bit and wrap; WoW's Lua (and `run51.lua`) uses doubles. `GetPoint` is
+  a stub on both.
+- The harness's `time()` follows its clock (`T.epoch + T.now`), not the wall clock, so results
+  don't depend on how fast the runner is. `GetTime()` is `T.now`.
+- Suites and `harness.lua` must run on both Lua 5.1 and 5.3: use `unpack`/`table.unpack`
+  through a local fallback, `loadfile(path, mode, env)` (run51.lua maps it to `setfenv`).
 - `run.js` makes `string.format` as strict as Lua 5.1 for `%s`/`%q` (a nil, boolean or table is
   an error in game, #27). Fengari has no `io` library: tools read text files with
-  `HARNESS_READ(path)` (run.js), which addon code must never use. Fengari still parses 5.3
-  syntax, so `check_syntax.lua` can't catch `goto`, `//` or bit operators.
-- The full suite takes 45+ minutes in the cloud. Run it in the foreground with a long timeout,
-  only when asked or for engine-wide changes; otherwise run the suites for what changed.
+  `HARNESS_READ(path)` (run.js and run51.lua), which addon code must never use. Under Fengari
+  `check_syntax.lua` parses 5.3 syntax and can't catch `goto`, `//` or bit operators; run it with
+  `lua5.1 run51.lua check_syntax.lua` to use the real 5.1 parser.
+- Run the full suite with `node run_suites.js` in the foreground (about 5 minutes on Lua 5.1).
+  CI runs it on every pull request too.
 - `*.txt` files here are old simulator outputs. Don't add new scratch output to the repo, and
   never one with a local path in it.
 

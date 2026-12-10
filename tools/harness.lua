@@ -1,8 +1,9 @@
 -- Multi-client WoW mock for the integration tests. dofile("harness.lua") returns T.
+local tunpack = table.unpack or unpack -- Lua 5.3 (Fengari) / 5.1 (run51.lua)
 local ROOT = "../BilgewaterCasino/"
 local FILES = { "Libs/sha256.lua", "Libs/ed25519.lua", "Core.lua", "Fair.lua", "Engine.lua", "WolfEngine.lua", "WorgenEngine.lua", "FaireEngine.lua", "BassEngine.lua", "HeistEngine.lua", "CrewEngine.lua", "AnubisEngine.lua", "BoarEngine.lua", "FishEngine.lua", "WindsEngine.lua", "TreatsEngine.lua", "WantedEngine.lua", "BootyEngine.lua", "OnyxiaEngine.lua", "KodoEngine.lua", "AzsharaEngine.lua", "VaultEngine.lua", "RouletteEngine.lua", "KenoEngine.lua", "DiceEngine.lua", "BlackjackEngine.lua", "FirelandsEngine.lua", "SmokywoodEngine.lua", "LunarEngine.lua", "PlinkoEngine.lua", "ArenaEngine.lua", "PitEngine.lua", "FX.lua", "Voices.lua", "Models.lua",
   "Session.lua", "House.lua", "Verify.lua", "Mail.lua", "Net.lua", "Board.lua", "Community.lua", "Keys.lua", "Leaderboard.lua", "Sim.lua", "UI.lua", "WolfUI.lua", "WorgenUI.lua", "FaireUI.lua", "BassUI.lua", "HeistUI.lua", "CrewUI.lua", "AnubisUI.lua", "BoarUI.lua", "FishUI.lua", "WindsUI.lua", "TreatsUI.lua", "WantedUI.lua", "BootyUI.lua", "OnyxiaUI.lua", "KodoUI.lua", "AzsharaUI.lua", "VaultUI.lua", "RouletteUI.lua", "KenoUI.lua", "DiceUI.lua", "BlackjackUI.lua", "FirelandsUI.lua", "SmokywoodUI.lua", "LunarUI.lua", "PlinkoUI.lua", "ArenaUI.lua", "PitUI.lua", "Lobby.lua", "Report.lua", "Dispute.lua", "DisputeUI.lua", "TradeWatch.lua", "Pit.lua" }
-local T = { clients = {}, list = {}, sounds = {}, now = 0, timers = {} }
+local T = { clients = {}, list = {}, sounds = {}, now = 0, timers = {}, epoch = os.time() }
 
 -- Generic mock widget: any method call works and returns another mock.
 local mockMeta = {}
@@ -78,14 +79,17 @@ function T.newClient(name, money)
   env._G = env
   env.bit = bit
   env.print = print
-  env.tinsert, env.unpack = table.insert, table.unpack
-  env.date, env.time = os.date, os.time
+  env.tinsert, env.unpack = table.insert, tunpack
+  -- time() follows the harness clock (T.now), so suites don't depend on how fast the runner is:
+  -- two events a T.run(2) apart are 2 s apart, as in game. time(tbl) still converts a date.
+  env.date = os.date
+  env.time = function(t) if t ~= nil then return os.time(t) end return T.epoch + math.floor(T.now) end
   env.GetTime = function() return T.now end
   env.debugprofilestop = function() return T.now * 1000 end
   env.strsplit = function(sep, s)
     local out = {}
     for piece in (s .. sep):gmatch("(.-)" .. sep:gsub("%p", "%%%0")) do out[#out + 1] = piece end
-    return table.unpack(out)
+    return tunpack(out)
   end
   env.GetNormalizedRealmName = function() return "Realm" end
   env.GetRealmName = function() return "Realm" end
@@ -342,7 +346,7 @@ function ns_full(n) return n:find("-", 1, true) and n or (n .. "-Realm") end
 function T.after(sec, fn) T.timers[#T.timers + 1] = { at = T.now + sec, fn = fn } end
 function T.later(c, event, ...)
   local args = { ... }
-  T.after(0.05, function() c.fire(event, table.unpack(args)) end)
+  T.after(0.05, function() c.fire(event, tunpack(args)) end)
 end
 
 -- Deliver one queued message to c (returns false if none).

@@ -71,8 +71,8 @@ end
 
 print("2b. long messages go out as parts, wrapped, nothing cut off")
 do
-  -- the harness's time() is the wall clock; here it follows the simulated clock, as in game
-  local base = os.time() + 20 - T.now
+  -- time() follows the simulated clock (harness); jump it 20 s ahead, as before
+  local base = T.epoch + 20
   for _, c in ipairs(P) do c.env.time = function() return math.floor(base + T.now) end end
   run(12, true)
   local words = {}
