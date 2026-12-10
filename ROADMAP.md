@@ -1324,3 +1324,16 @@ What's in it, in order (each has its own dated section above):
 - `tools/make_zip.ps1` leaves the AGENTS.md files out of the friends' zip, as the cloud-built
   zips already did.
 - The guide PDF in the zip still needs reprinting with Edge (it is the old 0.17 one).
+
+## 2026-12-10: money above 214,748g in signed texts (#58, harness only)
+
+Checked every place that adds money up or signs an amount. Ledger statements, Deathroll lock
+and result texts, trade proofs, Net records and the leaderboard already format amounts with
+`%.0f`, and sums are plain Lua numbers (doubles in game). The one exception was the cash-out
+receipt text (`F.CashText`), which used `%d`: Lua 5.1 passes `%d` through a C `long`, which is
+32 bits on Windows, so a receipt for more than 214,748g (a balance grown by winnings) would sign
+a wrong number there and a different one on a Mac. It now uses `%.0f` on the whole number; for
+amounts under 2^31 the text is byte-for-byte what it was, so receipts from older builds still
+check out. No protocol or fingerprint change. `tools/test_bigsums.lua` checks the signed texts,
+the wire and the sums with amounts past 2^31 (in the harness's float path: it can't show what
+the game's own `%d` does, which is why the fix removes it).
