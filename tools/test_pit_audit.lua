@@ -78,9 +78,9 @@ local r = host.ns.Pit.HouseState().round
 check(r.state == "locked" and r.lockT, "locked and waiting on a reveal; the wall-clock time is saved with it")
 -- the restart: GetTime() starts again near 0, far below the saved lockAt; the round's timer is gone
 r.lockAt = T.now + 1e6
-r.lockT = os.time() - host.ns.Pit.REVEAL_SECONDS - 5
+r.lockT = T.time() - host.ns.Pit.REVEAL_SECONDS - 5
 check(host.ns.Pit.Overdue(r.lockAt, r.lockT, host.ns.Pit.REVEAL_SECONDS), "overdue by the wall clock")
-check(not host.ns.Pit.Overdue(T.now, os.time(), host.ns.Pit.REVEAL_SECONDS), "a round locked just now isn't")
+check(not host.ns.Pit.Overdue(T.now, T.time(), host.ns.Pit.REVEAL_SECONDS), "a round locked just now isn't")
 check(host.ns.Pit.Overdue(T.now + 1e6, nil, host.ns.Pit.REVEAL_SECONDS), "and an old save with no wall-clock time settles too")
 run(31) pump()
 check(host.ns.Pit.HouseState().round.state == "done", "the house's tidy settled it (before the fix it stayed locked, stakes held)")

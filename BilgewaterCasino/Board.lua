@@ -160,7 +160,11 @@ end
 --   host -> player  CACK|id|amount|sig      sig over F.CashText(host, player, id, amount)
 --   host -> player  CQ                      "tell me your request" (after the host was offline)
 function F.CashText(host, player, id, amount)
-  return ("BWCASH|%s|%s|%d|%d"):format(host, player, tonumber(id) or 0, tonumber(amount) or 0)
+  -- %.0f, not %d: Lua 5.1's %d goes through a C long, 32 bits on Windows, so an amount over
+  -- 214,748g (a balance grown by winnings) would sign a wrong number there and a different
+  -- one on a Mac. For whole numbers under 2^31 the text is the same as %d gave (#58).
+  local function whole(x) x = tonumber(x) or 0 return x < 0 and -math.floor(-x) or math.floor(x) end -- %d cut toward 0
+  return ("BWCASH|%s|%s|%.0f|%.0f"):format(host, player, whole(id), whole(amount))
 end
 
 local function sendReq(host, c)

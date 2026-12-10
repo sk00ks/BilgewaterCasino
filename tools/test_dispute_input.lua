@@ -47,7 +47,7 @@ HD.Book = function(side, other)
   for i, e in ipairs(bk.entries) do list[i] = e end
   local c = bk.lc + 1
   local h = host.ns.Fair.LedgerNext(bk.lh, c, "dep", "0", tostring(5 * GOLD), "0")
-  list[#list + 1] = { c = c, kind = "dep", ref = "0", a = tostring(5 * GOLD), b = "0", h = h, t = os.time() }
+  list[#list + 1] = { c = c, kind = "dep", ref = "0", a = tostring(5 * GOLD), b = "0", h = h, t = T.time() }
   return { entries = list, lc = c, lh = h, bal = bk.bal + 5 * GOLD }
 end
 local claimBefore = player.db().myClaims[host.name].settle.id
@@ -67,7 +67,7 @@ print("3. times off the wire that date() can't show don't break the window")
 PD.Request(host.name, "P")
 local c = hs.lc + 7
 player.fire("CHAT_MSG_ADDON", "BWDISPUTE", "V|H|1|0", "WHISPER", host.name)
-player.fire("CHAT_MSG_ADDON", "BWDISPUTE", "W|H|" .. os.time() .. "|99999999999|in|700|1|1", "WHISPER", host.name)
+player.fire("CHAT_MSG_ADDON", "BWDISPUTE", "W|H|" .. T.time() .. "|99999999999|in|700|1|1", "WHISPER", host.name)
 player.fire("CHAT_MSG_ADDON", "BWDISPUTE", "E|H|" .. c .. "|dep|0|700|0|99999999999|" .. hex("ab", 32), "WHISPER", host.name)
 player.fire("CHAT_MSG_ADDON", "BWDISPUTE", "S|H|" .. c .. "|" .. hex("ab", 32) .. "|700|1||", "WHISPER", host.name)
 local ok, rep = pcall(PD.Report, host.name, "P")
@@ -104,7 +104,7 @@ check(sentE > 0 and sentE <= HD.MAX_ENTRIES, "one book sent, not two (" .. sentE
 print("5. trade watch: a stranger can't plant a flag, and can't confirm one for its subject")
 local TWp, TWh = player.ns.TradeWatch, host.ns.TradeWatch
 local nAbout = #TWp.db().about
-stranger.env.C_ChatInfo.SendAddonMessage("BWTRADEW", "F|beefbeef0001|" .. os.time() .. "|open|house|dep|100|0|0|0|0|online|9|BAL|", "WHISPER", player.name)
+stranger.env.C_ChatInfo.SendAddonMessage("BWTRADEW", "F|beefbeef0001|" .. T.time() .. "|open|house|dep|100|0|0|0|0|online|9|BAL|", "WHISPER", player.name)
 pump()
 check(#TWp.db().about == nAbout, "a stranger's flag is ignored")
 -- the house's flag carries a time date() can't show: kept and shown without an error
@@ -113,7 +113,7 @@ pump()
 check(#TWp.db().about == nAbout + 1, "the house's flag is kept")
 local okd, line = pcall(TWp.Describe, TWp.db().about[#TWp.db().about])
 check(okd and line:find("%(Grizzle's report, %?%)"), "and described: " .. tostring(line))
-local f = { id = "feedfeed0003", who = player.name, with = host.name, rep = host.name, toSend = true, t = os.time() }
+local f = { id = "feedfeed0003", who = player.name, with = host.name, rep = host.name, toSend = true, t = T.time() }
 table.insert(TWh.db().mine, f)
 host.fire("CHAT_MSG_ADDON", "BWTRADEW", "K|feedfeed0003", "WHISPER", stranger.name)
 check(f.toSend == true, "a K from someone else leaves it waiting for its subject")

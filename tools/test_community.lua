@@ -71,8 +71,8 @@ end
 
 print("2b. long messages go out as parts, wrapped, nothing cut off")
 do
-  -- the harness's time() is the wall clock; here it follows the simulated clock, as in game
-  local base = os.time() + 20 - T.now
+  -- time() follows the simulated clock (harness); jump it 20 s ahead, as before
+  local base = T.epoch + 20
   for _, c in ipairs(P) do c.env.time = function() return math.floor(base + T.now) end end
   run(12, true)
   local words = {}
@@ -197,7 +197,7 @@ do
   local alts = other.ns.Community.AltsOf(main.name)
   check(alts[1] == alt.name, "other players learn the alt, signed by the alt's own key")
   check(other.ns.Community.AltsOf(alt.name)[1] == main.name, "both ways")
-  other.db().hostStats[main.name] = { first = os.time() - 86400 * 9, payouts = 4, paid = 0, deposited = 0 }
+  other.db().hostStats[main.name] = { first = T.time() - 86400 * 9, payouts = 4, paid = 0, deposited = 0 }
   local st, via = other.ns.Community.StatsFor(alt.name)
   check(st and st.payouts == 4 and via == main.name, "our history with the main counts for the alt")
   -- a claimed alt whose real key differs is ignored
@@ -219,7 +219,7 @@ do
   for _ in pairs(owner.db().archiveRecs or {}) do n = n + 1 end
   check(n == 1, "a debt record heard is archived")
   owner.db().board = owner.db().board or { claims = {}, rebuttals = {}, disputes = {} }
-  owner.db().board.claims["X-Realm/Y-Realm"] = { player = "X-Realm", host = "Y-Realm", lc = 1, bal = 0, exp = 1, seen = os.time() - 30 * 86400 }
+  owner.db().board.claims["X-Realm/Y-Realm"] = { player = "X-Realm", host = "Y-Realm", lc = 1, bal = 0, exp = 1, seen = T.time() - 30 * 86400 }
   owner.ns.Board.Tidy()
   check(owner.db().board.claims["X-Realm/Y-Realm"], "archive mode keeps expired claims")
   owner.ns.Community.Prune()
@@ -484,8 +484,8 @@ do
   run(5, true)
   check(C(Al).online[Ho.name] and C(Al).online[Ho.name].world == "H/Realm", "presence carries the world")
   -- houses: a Horde house is not listed for an Alliance player
-  Al.ns.hostsFound = { [Ho.name] = { free = 1, maxBet = 100, risk = 100, games = "", cap = 0, seen = 0, net = true, exp = os.time() + 600, world = "H/Realm" },
-    ["Old Host-Realm"] = { free = 1, maxBet = 100, risk = 100, games = "", cap = 0, seen = 0, net = true, exp = os.time() + 600 } }
+  Al.ns.hostsFound = { [Ho.name] = { free = 1, maxBet = 100, risk = 100, games = "", cap = 0, seen = 0, net = true, exp = T.time() + 600, world = "H/Realm" },
+    ["Old Host-Realm"] = { free = 1, maxBet = 100, risk = 100, games = "", cap = 0, seen = 0, net = true, exp = T.time() + 600 } }
   local L = Al.ns.Lobby
   L:Show("table", true)
   L:RefreshTable()
