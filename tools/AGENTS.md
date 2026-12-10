@@ -58,6 +58,10 @@ simulators, media generators, the polish audit, website export and packaging.
   hundreds of spins inside one `T.pump` with the clock stopped). `test_gate.lua` sets
   `T.realGateLimits = true` before making clients and checks the real allowances with the
   clock running; a suite that tests the gate itself must do the same.
+- `test_ui_crawl.lua` (#68) opens every lobby page and game at the practice table and clicks,
+  right-clicks and hovers every frame with a handler, answering any popup. It only proves no Lua
+  error is raised. A new page or game is picked up by itself (`L.pages`, `ns.GAME_ORDER`); a new
+  slash page needs adding to its list. About 70 s on Lua 5.1; very slow on Fengari.
 - `test_keys.lua` simulates a /reload as `PLAYER_LOGOUT` then `ns.Fair.HideKeys()` (what the
   file round trip does to the key vault).
 - `test_denials.lua` covers key revokes on the debt board (#44): old-key signatures keep
