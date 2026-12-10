@@ -1,6 +1,6 @@
 # Quality gates: the addon delivery preflight
 
-Run before every push to an `agent/*` branch. The PR description records each check as **PASS**,
+Run before every push to an `agent/*` branch. CI (`.github/workflows/tests.yml`) repeats checks 1, 2, 2b, 2c, 3 (every suite, on Lua 5.1), 4 and 5 on each pull request and push to `main`; a red CI run counts as a FAIL. Checks 6-11 stay with the agent. The PR description records each check as **PASS**,
 **FAIL** (with output) or **N/A** (with the reason). A FAIL blocks the push unless the owner says
 otherwise.
 

@@ -10,7 +10,8 @@ simulators, media generators, the polish audit, website export and packaging.
 - `harness.lua`: the multi-client WoW mock the suites load. Two runners:
   - `run51.lua`: real Lua 5.1 + LuaBitOp, the game's Lua (doubles, 5.1 syntax and stdlib). Default.
   - `run.js`: Fengari (Lua 5.3 in JS, 32-bit integers). Kept as a second opinion.
-- `run_suites.js`: runs the suites in parallel on either runner and checks every output (CI uses it).
+- `run_suites.js`: runs the suites in parallel on either runner and checks every output.
+  `.github/workflows/tests.yml` (CI) runs the preflight checks, then the suites in 3 shards on Lua 5.1.
 - `test_*.lua` / `test_*.js`: tests. `sim_*.lua`, `Sim.lua`-based sims: RTP tuning.
 - `make_media.js`, `make_ui_media.js`, `make_table_media.js`: generate `BilgewaterCasino/Media`.
 - `audit_polish.js`: the minimum-standard check for every game.
