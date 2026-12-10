@@ -253,7 +253,7 @@ function UI:TogglePitPaytable()
     { "FAIR BY DESIGN", "80c0ff", {
       "Every seated player commits to a secret before the round locks, and the rolls come from all of them together. Nobody can pick a number: not you, not the other players, not the house.",
       "Who opens is drawn from the same secrets. The house only referees: it holds the stakes, takes no side and risks none of its gold. Its rake (0 to 3%, often 0) is shown before you sit and signed into the round.",
-      "Your client plays the round itself and checks the house books exactly your stake and your winnings. A seat that walks away before revealing is out first and its stake stays in the pot.",
+      "Your client plays the round itself and checks the house books exactly your stake and your winnings. If a seat walks away before revealing, the round is cancelled: everyone else gets their stake back plus a share of theirs, and nobody rolls.",
     } },
   }))
   p:Show()
@@ -534,6 +534,30 @@ function UI:PlayPit(v)
       if not row.out then row.hl:SetAlpha(0) end
       if names[k] and pays[k] > 0 and ns.Models then ns.Models.SeatEmote(row.model, "cheer") end
     end
+    if res.cancel then
+      -- a secret never came in: nobody rolled, every seat that revealed got its stake back
+      -- plus a share of the missing stakes (#72)
+      local gone = {}
+      for k = 1, #names do if res.losers[k] then gone[#gone + 1] = k == me and "You" or short(names[k]) end end
+      local line = table.concat(gone, ", ") .. " didn't reveal"
+      FX.Voice("pit", "feature")
+      if me and pays[me] > 0 then
+        self:ShowOverlay("ROUND CANCELLED", colorText(SAND, line), SAND, "+" .. ns.Money(pays[me] - v.stake, true) .. " on top of your stake back")
+        self.winLED.value:SetText(ns.Money(pays[me]))
+        self.status:SetText(colorText(SAND, ("Cancelled: %s. Your stake came back plus %s."):format(line, ns.Money(pays[me] - v.stake, true))))
+      else
+        self:ShowOverlay("ROUND CANCELLED", colorText(SAND, line), me and LOSE or SAND, v.myRail and "Rail bets handed back" or nil)
+        self.status:SetText(me and colorText(LOSE, "Cancelled: your secret never reached the house, so your stake went to the others.")
+          or colorText(SAND, "Cancelled: " .. line .. "."))
+      end
+      W(2.6, function()
+        self:HideOverlay()
+        self.playing = false
+        if v.practice then d.practice.state = "done" end
+        self:Refresh()
+      end)
+      return
+    end
     local won = me and pays[me] > 0
     local tag = v.mode == "last" and "LAST ONE STANDING" or "SUDDEN DEATH"
     local winners = {}
@@ -571,7 +595,7 @@ function UI:PlayPit(v)
     if token ~= UI.playToken then return end
     i = i + 1
     local st = steps[i]
-    if not st or st.type == "win" then return finish() end
+    if not st or st.type == "win" or st.type == "cancel" then return finish() end
     if st.type == "out" then
       local row = d.seatRows[st.seat]
       row.info:SetText(colorText(LOSE, st.why == "noreveal" and "walked away" or "OUT"))

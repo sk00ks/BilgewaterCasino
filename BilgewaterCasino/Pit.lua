@@ -14,20 +14,25 @@
 --   4. The house books each winner's share (ledger entry "pitw"). Each player's client checks
 --      that entry against the payout it worked out itself; a wrong or missing one is flagged
 --      as a dispute (and frozen once the money code's freeze is there: ns.DisputeMark).
--- A seat that never reveals is out before the first roll and its stake stays in the pot, so
--- walking away from a round costs exactly what losing it does. The house relays the secrets
--- only once all are in, so no player sees another's before sending its own.
+-- A seat whose secret never comes in cancels the round (#72): nobody rolls, its stake is shared
+-- among the seats that revealed, who also get their own back. So walking away costs a seat its
+-- stake and can never get anyone a second, different round. The house relays the secrets only
+-- once all are in, so no player sees another's before sending its own.
 --
 -- Wire (own prefix, BWPIT, so older clients never see it). P = a seated player, H = the house.
 --   P->H Q                                   what's on at the pit?
---   P->H OPEN|mode|start|stake|seats|commit   open a round and sit in it
---   P->H JOIN|rid|commit                      sit in the open round
+--   P->H OPEN|mode|start|stake|seats|commit|rules   open a round and sit in it
+--   P->H JOIN|rid|commit|rules                sit in the open round
 --   P->H LEAVE|rid                            stand up (only before it locks)
 --   P->H GO|rid                               the opener starts it (2 or more seated)
 --   P->H REV|rid|secret                       my secret, after the lock checked out
---   P->H BET|rid|seatName|amount              a rail bet on a seat (Last Man only, not seated in the round)
---   H->P T|rid|state|mode|start|stake|rake|seats|opener|names|houseRake   the pit as it stands (state none/open/locked/done);
+--   P->H BET|rid|seatName|amount|rules        a rail bet on a seat (Last Man only, not seated in the round)
+--   H->P T|rid|state|mode|start|stake|rake|seats|opener|names|houseRake|rules   the pit as it stands (state none/open/locked/done);
 --                                            houseRake: the rake the next round opens with
+-- rules: P.RULES, the version of the round rules. 2 (2026-12-10, #72): a missing secret cancels
+-- the round. Older clients send and show none (1: it re-rolled). A house plays only with
+-- players on its rules, and a player only at a house on theirs, so nobody can be paid by
+-- rules their client doesn't check.
 --   H->P NO|reason                            an OPEN/JOIN/GO turned down
 --   H->P LS|rid|i|name|commit                 seat i's commitment (before LOCK)
 --   H->P RB|rid|bets|pool|mySeat|myAmount      the rail so far, and this player's own bet
@@ -44,9 +49,12 @@ local floor = math.floor
 local P = {}
 ns.Pit = P
 P.PREFIX = "BWPIT"
-P.REVEAL_SECONDS = 60   -- after the lock, a secret not in by then is counted as walked away
+P.REVEAL_SECONDS = 60   -- after the lock, a secret not in by then cancels the round
 P.OPEN_SECONDS = 600    -- an open round nobody starts is closed (nothing was booked yet)
 P.PAY_SECONDS = 20      -- a winner's client waits this long for its payout entry before flagging it
+P.RULES = 2             -- round rules version (see the wire notes above)
+local OLD_RULES = "Deathroll rules changed: a missed reveal now cancels the round. Update Bilgewater Casino to play here."
+local OLD_HOUSE = "This house runs the older Deathroll rules (a missed reveal re-rolled the round). Ask the host to update Bilgewater Casino."
 
 ---------------------------------------------------------------------------
 -- The wire
@@ -143,8 +151,8 @@ end
 local function tableMsg(H, to)
   local st = P.HouseState(H)
   local r = st.round
-  if not r then return psend(to, "T", "", "none", "", "", "", st.rake, "", "", "") end
-  psend(to, "T", r.id, r.state, r.mode, r.start, r.stake, r.rake, r.max, r.opener or "", names(r), st.rake)
+  if not r then return psend(to, "T", "", "none", "", "", "", st.rake, "", "", "", st.rake, P.RULES) end
+  psend(to, "T", r.id, r.state, r.mode, r.start, r.stake, r.rake, r.max, r.opener or "", names(r), st.rake, P.RULES)
 end
 
 local function broadcast(H)
@@ -183,9 +191,12 @@ local function canStake(H, a, stake)
   if a.balance < stake then return "your balance here is less than the stake" end
 end
 
-function HP.OPEN(H, name, mode, start, stake, seats, commit)
+local function newRules(v) return (tonumber(v) or 1) >= P.RULES end
+
+function HP.OPEN(H, name, mode, start, stake, seats, commit, rules)
   local a = acct(H, name)
   if not a then return end
+  if not newRules(rules) then return refuse(name, OLD_RULES) end
   local st = P.HouseState(H)
   if st.round and (st.round.state == "open" or st.round.state == "locked") then return refuse(name, "a round is already open") end
   stake, start, seats = tonumber(stake), tonumber(start), tonumber(seats)
@@ -204,9 +215,10 @@ function HP.OPEN(H, name, mode, start, stake, seats, commit)
   if seats == 1 then P.HouseLock(H) end
 end
 
-function HP.JOIN(H, name, rid, commit)
+function HP.JOIN(H, name, rid, commit, rules)
   local a = acct(H, name)
   if not a then return end
+  if not newRules(rules) then return refuse(name, OLD_RULES) end
   local r = P.HouseState(H).round
   if not r or r.id ~= rid or r.state ~= "open" then return refuse(name, "that round isn't open any more") end
   if seatOf(r, name) then return tableMsg(H, name) end
@@ -246,9 +258,10 @@ local function railBroadcast(H, r)
   for _, name in ipairs(audience(H, r)) do railMsg(H, r, name) end
 end
 
-function HP.BET(H, name, rid, seatName, amount)
+function HP.BET(H, name, rid, seatName, amount, rules)
   local a = acct(H, name)
   if not a then return end
+  if not newRules(rules) then return refuse(name, OLD_RULES) end
   local r = P.HouseState(H).round
   if not r or r.id ~= rid or r.state ~= "open" then return refuse(name, "bets are closed: the round isn't open") end
   if not G.RAIL_MODES[r.mode] then return refuse(name, "rail bets are for Last Man Standing rounds") end
@@ -380,7 +393,8 @@ function P.HouseFinish(H)
     line[#line + 1] = ("rail %s %s"):format(b.name, railPays[k] > 0 and ("+" .. money(railPays[k])) or "lost")
   end
   rake = rake + railRake
-  ns.Log("Deathroll round %s settled: %s. Rake %s. Seed %s", r.id, table.concat(line, ", "), money(rake), seed)
+  ns.Log("Deathroll round %s %s: %s. Rake %s. Seed %s", r.id, res.cancel and "cancelled (a secret never came in)" or "settled",
+    table.concat(line, ", "), money(rake), seed)
   st.past[#st.past + 1] = r
   while #st.past > 20 do table.remove(st.past, 1) end
   st.rakeTotal = (st.rakeTotal or 0) + rake
@@ -479,13 +493,81 @@ local function flag(v, why)
   changed()
 end
 
+-- Missed reveals (owner, 2026-12-10, #72): every round this client checked itself that was
+-- cancelled because a secret never came in. Counted per character and per house, from what
+-- this client saw first-hand (its own lock and result checks), never from anyone's report:
+-- a character whose secrets keep going missing, or a house whose rounds keep getting
+-- cancelled, is worth a second look. "Didn't come in" can also mean the house held it back.
+local function missedDb()
+  ns.db.pitMissed = ns.db.pitMissed or {}
+  local m = ns.db.pitMissed
+  m.players, m.houses, m.seen = m.players or {}, m.houses or {}, m.seen or {}
+  return m
+end
+function P.Missed(name)
+  local e = ns.db and ns.db.pitMissed and ns.db.pitMissed.players and ns.db.pitMissed.players[name]
+  return e and e.n or 0
+end
+function P.MissedAt(host)
+  local e = ns.db and ns.db.pitMissed and ns.db.pitMissed.houses and ns.db.pitMissed.houses[host]
+  return e and e.n or 0
+end
+local function countMissed(v, missing)
+  local m = missedDb()
+  local key = v.host .. "|" .. tostring(v.id)
+  if m.seen[key] then return false end -- (the same round again after a /reload)
+  m.seen[key] = time()
+  local keys = {}
+  for k, t in pairs(m.seen) do keys[#keys + 1] = { k, t } end
+  if #keys > 200 then
+    table.sort(keys, function(a, b) return a[2] < b[2] end)
+    for i = 1, #keys - 200 do m.seen[keys[i][1]] = nil end
+  end
+  local h = m.houses[v.host] or { n = 0 }
+  h.n, h.t = h.n + 1, time()
+  m.houses[v.host] = h
+  for _, name in ipairs(missing) do
+    if name ~= ns.Me() then
+      local e = m.players[name] or { n = 0 }
+      e.n, e.t = e.n + 1, time()
+      m.players[name] = e
+    end
+  end
+  return true
+end
+
+-- The table's warnings, once per round: seats whose secrets went missing before, and a house
+-- whose rounds keep getting cancelled.
+local warned = {}
+function P.WarnTable(v)
+  if not v or not v.host then return end
+  local hk = "house|" .. v.host
+  local nh = P.MissedAt(v.host)
+  if nh >= 2 and not warned[hk] then
+    warned[hk] = true
+    ns.Print("|cffffa040Deathroll:|r %d round%s you saw at %s %s cancelled because a player's secret never came in.",
+      nh, nh == 1 and "" or "s", ns.ShortName(v.host), nh == 1 and "was" or "were")
+  end
+  for _, name in ipairs(v.names or {}) do
+    local n = P.Missed(name)
+    local k = v.host .. "|" .. tostring(v.id) .. "|" .. name
+    if n > 0 and name ~= ns.Me() and not warned[k] then
+      warned[k] = true
+      ns.Print("|cffffa040Deathroll:|r %s's secret didn't come in for %d round%s you saw (those rounds were cancelled).",
+        ns.ShortName(name), n, n == 1 and "" or "s")
+    end
+  end
+end
+
 local PH = {} -- handlers: house -> player
 P.PlayerHandlers = PH
 
-function PH.T(host, rid, state, mode, start, stake, rake, max, opener, list, houseRake)
+function PH.T(host, rid, state, mode, start, stake, rake, max, opener, list, houseRake, rules)
   local v = P.view
+  rules = tonumber(rules) or 1
   if state == "none" or rid == "" then
-    P.view = { host = host, state = "none", rake = tonumber(rake) or 0, houseRake = tonumber(rake) or 0 }
+    P.view = { host = host, state = "none", rake = tonumber(rake) or 0, houseRake = tonumber(rake) or 0, rules = rules }
+    P.WarnTable(P.view)
     return changed()
   end
   if not v or v.host ~= host or v.id ~= rid then
@@ -498,6 +580,8 @@ function PH.T(host, rid, state, mode, start, stake, rake, max, opener, list, hou
   v.mine = false
   for i, n in ipairs(v.names) do if n == ns.Me() then v.mine = i end end
   v.houseRake = tonumber(houseRake) or v.rake
+  v.rules = rules
+  P.WarnTable(v)
   changed()
 end
 
@@ -635,6 +719,15 @@ function PH.DONE(host, rid, sig)
       v.resultSig = sig
     end
   end
+  if res.cancel then
+    local missing = {}
+    for i = 1, n do if not list[i] then missing[#missing + 1] = v.lock[i].name end end
+    local new = countMissed(v, missing)
+    local who = {}
+    for k, name in ipairs(missing) do who[k] = name == ns.Me() and "you" or ns.ShortName(name) end
+    if new then ns.Print("|cffffa040Deathroll round at %s cancelled:|r %s didn't reveal (or the house didn't pass it on). Every seat that revealed got its stake back plus a share of the missing stake%s.",
+      ns.ShortName(host), table.concat(who, ", "), #missing == 1 and "" or "s") end
+  end
   local want = v.mySeat and pays[v.mySeat] or v.myRail and railPays[v.myRail] or nil
   -- the result came again after a /reload, and we checked its payout entry before it: done
   if want and v.rec and v.rec.booked and v.rec.pay == want then
@@ -643,7 +736,8 @@ function PH.DONE(host, rid, sig)
   end
   if v.rec and want then
     v.rec.pay, v.rec.rake, v.rec.seed, v.rec.resultSig = want, rake + railRake, seed, v.resultSig
-    v.rec.won = want > 0
+    v.rec.won = want > 0 and not res.cancel
+    v.rec.cancelled = res.cancel or nil
   end
   -- the payout entry: maybe it overtook this message; else wait for it
   if want then
@@ -708,22 +802,32 @@ function P.Ask()
   if host then P.Send(host, "Q") end
 end
 
+local function oldHouse()
+  local v = P.view
+  if v and v.host == myHost() and (v.rules or 1) < P.RULES then
+    ns.Print("Deathroll: %s", OLD_HOUSE)
+    return true
+  end
+end
+
 function P.Open(mode, start, stake, seats)
   local host = myHost()
   if not host then return false, "Sit at a house's table first." end
+  if oldHouse() then return false, OLD_HOUSE end
   local rid = "new"
   -- the round id isn't known yet: the secret is filed under the next id when T arrives
   local secret = F.NewSecret()
   P.pendingOpen = { host = host, secret = secret, t = GetTime() }
-  P.Send(host, "OPEN", mode, start, stake, seats, G.Commit(secret))
+  P.Send(host, "OPEN", mode, start, stake, seats, G.Commit(secret), P.RULES)
   return true
 end
 
 function P.Join()
   local v = P.view
   if not v or v.state ~= "open" then return false, "No round is open." end
+  if oldHouse() then return false, OLD_HOUSE end
   local secret = mySecret(v.host, v.id, true)
-  P.Send(v.host, "JOIN", v.id, G.Commit(secret))
+  P.Send(v.host, "JOIN", v.id, G.Commit(secret), P.RULES)
   return true
 end
 
@@ -737,7 +841,8 @@ function P.Bet(seatName, amount)
   local v = P.view
   if not v or v.state ~= "open" then return false, "No round is open." end
   if v.mine then return false, "You're playing in this round." end
-  P.Send(v.host, "BET", v.id, seatName, amount)
+  if oldHouse() then return false, OLD_HOUSE end
+  P.Send(v.host, "BET", v.id, seatName, amount, P.RULES)
   return true
 end
 
@@ -769,14 +874,14 @@ function P.OnMessage(prefix, text, channel, sender)
   local cmd = a[1]
   if HP[cmd] then
     local H = house()
-    if H and sender ~= ns.Me() then HP[cmd](H, sender, a[2], a[3], a[4], a[5], a[6], a[7]) end
+    if H and sender ~= ns.Me() then HP[cmd](H, sender, a[2], a[3], a[4], a[5], a[6], a[7], a[8]) end
     return
   end
   if PH[cmd] then
     -- only from the house we sit at
     local s = seat()
     if not s or s.practice or s.partner ~= sender then return end
-    PH[cmd](sender, a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9], a[10], a[11])
+    PH[cmd](sender, a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9], a[10], a[11], a[12])
   end
 end
 
@@ -813,6 +918,9 @@ SlashCmdList.BILGEWATERCASINO = function(input)
   end
   if v and v.host then
     ns.Print("At %s's table: %s.", ns.ShortName(v.host), v.state == "none" and "no round open" or (v.state .. ", " .. (v.stake and money(v.stake) or "")))
+    if (v.rules or 1) < P.RULES then ns.Print("  %s", OLD_HOUSE) end
+    local nh = P.MissedAt(v.host)
+    if nh > 0 then ns.Print("  Rounds you saw there cancelled by a missing secret: %d.", nh) end
   end
   if ns.UI and ns.UI.SetGame then ns.UI:SetGame("pit") end
 end
