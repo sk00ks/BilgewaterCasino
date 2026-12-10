@@ -1,0 +1,79 @@
+# Preflight checks and every harness suite on real Lua 5.1, on each pull request and push to
+# main (#62). Harness only: nothing here runs the WoW client. See docs/agents/quality-gates.md.
+# Actions are pinned by commit SHA; the token is read-only; nothing is published.
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  preflight:
+    name: Preflight checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - name: Install Lua 5.1, LuaBitOp and luacheck
+        run: sudo apt-get update -q && sudo apt-get install -y -q lua5.1 lua-bitop lua-check
+      - name: Install fengari (locked, no install scripts)
+        working-directory: tools
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: 1. .toc valid
+        working-directory: tools
+        run: node check_toc.js | tee /tmp/toc.txt && grep -q "TOC PASSED" /tmp/toc.txt
+      - name: 2. Lua syntax (real Lua 5.1 parser)
+        working-directory: tools
+        run: |
+          lua5.1 run51.lua check_syntax.lua > /tmp/syntax.txt 2>&1 || { cat /tmp/syntax.txt; exit 1; }
+          if grep -v "^ok " /tmp/syntax.txt; then exit 1; fi
+      - name: 2b. Lua 5.1 limits
+        working-directory: tools
+        run: node check_limits.js | tee /tmp/limits.txt && grep -q "LIMITS PASSED" /tmp/limits.txt
+      - name: 2c. No leaked globals (luacheck)
+        run: luacheck BilgewaterCasino
+      - name: 4. Polish audit
+        working-directory: tools
+        run: node audit_polish.js
+      - name: 5. No stray debug output
+        run: |
+          if grep -nE "(^|[^.:A-Za-z_])print\(" BilgewaterCasino/*.lua BilgewaterCasino/Libs/*.lua; then
+            echo "print( found: chat goes through ns.Print"; exit 1
+          fi
+
+  suites:
+    name: Suites (shard ${{ matrix.shard }}/3)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - name: Install Lua 5.1 and LuaBitOp
+        run: sudo apt-get update -q && sudo apt-get install -y -q lua5.1 lua-bitop
+      - name: 3. Tests on Lua 5.1
+        working-directory: tools
+        run: node run_suites.js --runner lua51 --shard ${{ matrix.shard }}/3
+      - name: Show failed suite output
+        if: failure()
+        working-directory: tools
+        run: |
+          for f in suite-logs/*.txt; do
+            [ -f "$f" ] || continue
+            echo "::group::$f"; tail -n 80 "$f"; echo "::endgroup::"
+          done

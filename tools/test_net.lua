@@ -55,7 +55,7 @@ check(sent <= 12 * host.ns.Net.FANOUT, "bounded traffic: " .. sent .. " forwards
 print("2. a forged record is rejected")
 do
   local f = P[5]
-  local seq = os.time() + 100
+  local seq = T.time() + 100
   local body = "9~999999~kettles~0"
   local text = table.concat({ "BILGEWATER-NET", HOST, "host", ("%.0f"):format(seq), ("%.0f"):format(seq + 900), body }, "|")
   local sig = f.ns.Fair.SignHex(text) -- signed with P5's key, not the host's
@@ -91,7 +91,7 @@ P[3].offline = false
 print("5. a flood from one player is cut off")
 do
   for i = 1, 100 do
-    P[8].ns.SendRaw(("NR|1|Ghost-Realm|host|%d|%d|x|%s"):format(os.time() + i, os.time() + 900 + i, string.rep("0", 128)), "WHISPER", P[9].name)
+    P[8].ns.SendRaw(("NR|1|Ghost-Realm|host|%d|%d|x|%s"):format(T.time() + i, T.time() + 900 + i, string.rep("0", 128)), "WHISPER", P[9].name)
   end
   run(3)
   -- the message gate (Core.lua) cuts a flooding stranger off first; the net's own allowance backs it up
@@ -141,8 +141,8 @@ do
   -- P4 makes up a debt: "the host signed that I'm owed 1000g", signed with P4's own key
   local st = mal.ns.Fair.Statement(HOST, mal.name, 5, string.rep("a", 64), 1000 * GOLD)
   local keep = mal.db().net.peers
-  mal.db().net.peers = { [N2.name] = { seen = os.time() } } -- send it straight to Newbie
-  mal.ns.Board.PublishClaim(HOST, { lc = 5, lh = string.rep("a", 64), bal = 1000 * GOLD, sig = mal.ns.Fair.SignHex(st), hostPk = malPk, asked = os.time() - 9 * 86400 })
+  mal.db().net.peers = { [N2.name] = { seen = T.time() } } -- send it straight to Newbie
+  mal.ns.Board.PublishClaim(HOST, { lc = 5, lh = string.rep("a", 64), bal = 1000 * GOLD, sig = mal.ns.Fair.SignHex(st), hostPk = malPk, asked = T.time() - 9 * 86400 })
   mal.db().net.peers = keep
   run(5)
   local fc = N2.db().board and N2.db().board.claims[mal.name .. "/" .. HOST]
