@@ -3,7 +3,7 @@
 ## Notes: Goblin casino and gambling addon: provably fair slot machines and table games (22 slots, Roulette, Keno, Dice, Blackjack and Plinko) you play against another player's gold.
 ## Author: Bilgewater Gaming Commission
 ## X-License: All Rights Reserved (see LICENSE.txt)
-## Version: 0.20.0
+## Version: 0.21.0
 ## SavedVariables: BilgewaterCasinoDB
 
 Libs\sha256.lua
