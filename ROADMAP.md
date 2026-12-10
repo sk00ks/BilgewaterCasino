@@ -1284,3 +1284,13 @@ The owner's list from the polish pass and issue #30, with his leaderboard choice
   rotation within a day, passed on" contest is gone. The owner's alarm is unchanged.
 - No protocol bump (ns.PROTOCOL stays 8); new saved field `pins[name].pending`.
   `tools/test_keys.lua` sections 7 to 7d cover it.
+
+## 2026-12-10: key-vault wording matches what it protects (#46)
+
+- The Fair.lua comment, the "Is it safe?" page, the README and the addon's AGENTS.md now say
+  the key vault hides signing keys from casual reads only. WoW can't stop an addon written to
+  steal them (one that loads first and wraps shared functions, or one that copies them at
+  logout). The recovery is `/bilgewater rotate-key revoke`, then `/bilgewater deny`.
+- Text only: no code, protocol, fingerprint or saved-data change. The optional hardening in
+  #46 (local copies of shared string functions) is not done; it would only help against
+  addons that load after this one.

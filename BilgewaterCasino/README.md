@@ -306,7 +306,10 @@ which any other addon can read while WoW runs, so use only addons you trust and 
   until they show one key (`/bilgewater rotate-key confirm`). A key change with no handover
   shows **new key, unverified** for 30 days.
 - While WoW runs the key's seed is kept out of the saved data; it's written back at logout (a
-  crash keeps the last saved copy). New keys mix in extra randomness.
+  crash keeps the last saved copy). New keys mix in extra randomness. This hides the key from
+  casual reads only: WoW can't stop an addon written to steal it (one that loads first, or one
+  that copies it at logout). Run only addons you trust; if one may have had your key, use
+  `/bilgewater rotate-key revoke` and then `/bilgewater deny`.
 
 ### Max payout
 

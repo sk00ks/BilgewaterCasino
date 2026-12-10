@@ -46,7 +46,8 @@ root `LICENSE` so the licence ships in the friends' zip; the two must stay ident
   `ns.InitDB`) and writes them back on `PLAYER_LOGOUT` (`F.RestoreKeys`, its own frame). Read a
   seed only through `F.SeedFor` / `F.MyKey` / `F.NextKey`; never copy one into `ns`, a log, a
   message or any other saved field. New keys come from `F.NewKeySeed` (the stirred pool), not
-  `F.NewSecret`.
+  `F.NewSecret`. The vault hides seeds from casual reads only, not from a malicious addon (#46):
+  docs and in-game text must never promise more. The recovery is rotate-key revoke, then deny.
 - **Key changes never erase money records, and never change what an old signature proves**
   (owner, 2026-12-09, #44). A rotation (`Keys.lua`) only moves the pin: the old key goes into
   `pins[name].changes` (never trimmed) so `F.WasKey` keeps every signature it made valid,

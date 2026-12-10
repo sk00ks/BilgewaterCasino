@@ -2463,9 +2463,11 @@ local TRUST = {
     .. " unpaid one public at once. If your books and the house's disagree, play between you freezes until you both accept"
     .. " a fix (BOOKS). Play at houses you trust and keep deposits small with new ones." },
   { "Your signing key: keep your saved data to yourself",
-    "Your key proves your balances and debts are yours. It lives in your SavedVariables file (WTF folder), and any other addon you"
-    .. " install can read it while WoW runs, so only use addons you trust. Never share that file. If you have (or think your key"
-    .. " leaked), type /bilgewater rotate-key revoke: your old key hands over to a new one and your gold and debts stay as they are.",
+    "Your key proves your balances and debts are yours. It lives in your SavedVariables file (WTF folder). The addon keeps it out"
+    .. " of sight while WoW runs, which stops a casual look, but it can't lock out an addon written to steal it: only use addons you"
+    .. " trust, and never share that file. If you have (or think your key leaked), type /bilgewater rotate-key revoke: your old key"
+    .. " hands over to a new one and your gold and debts stay as they are. Then /bilgewater deny lists anything the old key signed"
+    .. " that you can deny.",
     wide = true },
 }
 
