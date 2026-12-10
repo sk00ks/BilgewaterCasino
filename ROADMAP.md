@@ -1284,3 +1284,32 @@ The owner's list from the polish pass and issue #30, with his leaderboard choice
   rotation within a day, passed on" contest is gone. The owner's alarm is unchanged.
 - No protocol bump (ns.PROTOCOL stays 8); new saved field `pins[name].pending`.
   `tools/test_keys.lua` sections 7 to 7d cover it.
+
+## 2026-12-10: v0.21.0, a test build (everything since v0.20.0, harness only)
+
+`## Version: 0.21.0`. Protocol stays 8 and the build fingerprint is unchanged (`fa232a00`, the
+same as v0.20.0), so v0.20.0 and v0.21.0 can sit at one table. Update anyway: most of the fixes
+protect whoever has them. Harness-tested only; none of it has been seen in game yet, so it
+ships as a pre-release.
+
+What's in it, in order (each has its own dated section above):
+- Gold safety: cash-out requests say whether the host received them (signed receipts, relayed
+  over the net); automatic corrections need the player's own book; no seat without the host's
+  yes; CLEAR SETTLED keeps money records; correction popups only from our own hosts.
+- Signing keys: a revoke disputes records and never erases them (`/bilgewater deny`, #44); only
+  the character can change their own key, relayed changes stay pending (#45).
+- Trade flags need signed proof of a trade, name their reporters and can be answered
+  (`/bilgewater flags answer`).
+- Privacy: the /say beacon is gone; linking characters and exporting the website say what
+  becomes public (#13).
+- Watch a seat from My house; the signed leaderboard (LEADERS tab, counts only what both sides
+  signed); equity curve on the Stats page.
+- Polish: the host NPC at every machine, own bonus effects and big-win ladders, fuller voices,
+  your race's cheer, unique icons, star sparkles, alert sounds, seat portraits and bars,
+  Deathroll seat models and death pose, trade helper status colours.
+- All rights reserved licence (`LICENSE`, `BilgewaterCasino/LICENSE.txt`); luacheck in the
+  preflight.
+- New file `Leaderboard.lua`: fully restart WoW after installing.
+- `tools/make_zip.ps1` leaves the AGENTS.md files out of the friends' zip, as the cloud-built
+  zips already did.
+- The guide PDF in the zip still needs reprinting with Edge (it is the old 0.17 one).

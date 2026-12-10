@@ -12,9 +12,10 @@ Please report anything odd (see "Something broke?" below).
 3. On the character screen, open **AddOns** and make sure **Bilgewater Casino** is ticked. If it says "out of date", tick **Load out of date AddOns**.
 
 Everyone at a table needs **the same build**. Type `/bilgewater version`: it should match the
-host's (for this release, `v0.20.0`). This build renames the addon and its network messages,
-so a v0.19 client (still called Gallywix's Emporium) can't sit at a v0.20 house or the other way round. If a house
-turns you away for a "different build", grab the latest zip.
+host's (for this release, `v0.21.0`). v0.20.0 and v0.21.0 share a build fingerprint, so they
+can still sit together, but update anyway: the newer fixes protect whoever has them. A v0.19
+client (still called Gallywix's Emporium) can't sit with either. If a house turns you away for
+a "different build", grab the latest zip.
 
 ## 2. Try it with pretend gold first
 

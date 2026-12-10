@@ -1,5 +1,5 @@
 ﻿# Friends' zip: powershell -ExecutionPolicy Bypass -File tools\make_zip.ps1 [-Root <project folder>]
-# Writes dist\BilgewaterCasino-<version>.zip: the addon folder plus "READ ME FIRST - Bilgewater Casino.md" and the guide PDF.
+# Writes dist\BilgewaterCasino-<version>.zip: the addon folder plus "READ ME FIRST - Bilgewater Casino.md" and the guide PDF. AGENTS.md files (agent rules) and load_long.txt are left out.
 # -Root defaults to the folder above tools\. A relative -Root (like "." or "..") is fine.
 param([string]$Root)
 $ErrorActionPreference = 'Stop'
@@ -21,7 +21,7 @@ $ver = $m.Matches[0].Groups[1].Value.Trim()
 $stage = Join-Path $env:TEMP "gk_zip_stage"
 if (Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage -Recurse -Force -Confirm:$false }
 New-Item -ItemType Directory -Force "$stage\BilgewaterCasino" | Out-Null
-robocopy "$Root\BilgewaterCasino" "$stage\BilgewaterCasino" /E /XF load_long.txt /NJH /NJS /NDL /NP /NFL | Out-Null
+robocopy "$Root\BilgewaterCasino" "$stage\BilgewaterCasino" /E /XF load_long.txt AGENTS.md /NJH /NJS /NDL /NP /NFL | Out-Null
 if ($LASTEXITCODE -ge 8) { throw "make_zip: robocopy failed (exit $LASTEXITCODE)" }
 Copy-Item -LiteralPath $readme "$stage\READ ME FIRST - Bilgewater Casino.md"
 Copy-Item -LiteralPath $pdf "$stage\Bilgewater Casino Guide.pdf"
