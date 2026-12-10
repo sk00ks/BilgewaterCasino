@@ -90,7 +90,16 @@ function F.CanSign() return ns.Ed25519 ~= nil and ns.db ~= nil end
 -- waiting to take over after /bilgewater rotate-key: .nextSeed) are moved into this
 -- file-local table as soon as the saved data loads, and written back at
 -- PLAYER_LOGOUT, just before WoW saves the file. Nothing else here can reach
--- `vault`, and nothing outside the addon can reach ns.
+-- `vault`.
+--
+-- What this is NOT (#46): a lock against a malicious addon. It stops casual reads of
+-- the saved table (another addon dumping it, a WTF folder copied while you play), but
+-- WoW has no real isolation between addons. An addon that loads first can wrap the
+-- shared globals a seed passes through (table.concat, string functions, tostring)
+-- and log it when a key is made or used, and any addon's own PLAYER_LOGOUT handler
+-- that runs after F.RestoreKeys can copy the seeds into its own saved data. The
+-- recovery for a key that may have leaked is /bilgewater rotate-key revoke (Keys.lua),
+-- then /bilgewater deny for anything the old key signed that you didn't (Board.lua).
 --
 -- Why a crash can't lose a key: WoW writes SavedVariables only on a clean logout,
 -- /reload or quit (after PLAYER_LOGOUT). A crash or disconnect writes nothing, so
