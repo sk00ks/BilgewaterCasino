@@ -477,6 +477,15 @@ local function applyClaim(r)
   -- cash-out request our addon never got (we were offline when they asked) brings it to
   -- us, if it's signed by the player's own key (the net checked that: r.direct)
   if host == ns.Me() then
+    -- we know the keys we signed with: one that isn't any of them came with the claim
+    -- itself (made up, or from before a reinstall wiped our keys). Say so (#57).
+    if F.CanSign() then
+      local _, cur = F.MyKey()
+      local ours = key == cur
+      local k = ns.db.keys and ns.db.keys[host]
+      for _, x in ipairs(not ours and k and k.retired or {}) do if x.pk == key then ours = true end end
+      claim.notMine = not ours or nil
+    end
     if r.direct and req and req > 0 and reqId and reqId > 0 and ns.HouseNetCash then ns.HouseNetCash(player, req, reqId) end
     B.Answer(claim)
   end
@@ -677,6 +686,12 @@ function B.Answer(c)
   local a = H.accounts[player] or (H.proofs and H.proofs[player])
   if c.bal <= 0 then return end
   if c.mailed then return end -- the player already shows it as mailed by us
+  if c.notMine then
+    -- not signed by any key this addon knows as ours: no answer to post, and no "pay them"
+    ns.Print("|cffff8040%s says you owe them %s|r, but it isn't signed with any key of yours this addon knows. If you never reinstalled or wiped your saved data, it's made up: don't pay gold for it. (After a reinstall it may be real: check your own records.)",
+      ns.ShortName(c.player), ns.Money(c.bal))
+    return
+  end
   local ps = a and a.psig
   if ps and ps.lc > c.lc then
     local _, _, _, lc, lh, bal = strsplit("|", ps.text)

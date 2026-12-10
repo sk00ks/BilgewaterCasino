@@ -119,4 +119,25 @@ for _ = 1, 20 do
 end
 check(hits == 20, "every pick of 6 includes a first-hand peer")
 
+print("6. a claim against the host under a key that was never the host's (#57)")
+local hc = house.db().board.claims[id]
+check(hc and not hc.notMine, "Sassy's real claim, under the host's own key, isn't marked as made up on the host")
+-- Wit makes up a statement that the host owes Wit 77g and signs it with Wit's own key,
+-- carrying that key in the claim as if it were the host's
+local wF = w.ns.Fair
+local wPk = select(2, wF.MyKey())
+local lh = ("ab"):rep(32)
+local fsig = wF.SignHex(wF.Statement(HOST, w.name, 5, lh, 77 * GOLD))
+local body = table.concat({ 5, lh, 77 * GOLD, fsig, wPk, w.ns.Board.Now() - 86400, 0, 77 * GOLD, 1, "" }, "~")
+local n0 = #house.out
+house.ns.Net.kinds["owed:" .. HOST]({ origin = w.name, kind = "owed:" .. HOST, body = body, exp = w.ns.Board.Now() + 86400, direct = true })
+local warned, told = false, false
+for i = n0 + 1, #house.out do
+  if house.out[i]:find("isn't signed with any key of yours") then warned = true end
+  if house.out[i]:find("Pay them out") then told = true end
+end
+check(warned and not told, "the host is warned it's not its signature, and not told to pay it")
+local fc = house.db().board.claims[w.name .. "/" .. HOST]
+check(fc and fc.notMine and house.ns.Board.Status(fc) == "other key", "the host's own board shows it as another key, owing nothing")
+
 print("ALL BOARD SECURITY TESTS PASSED")

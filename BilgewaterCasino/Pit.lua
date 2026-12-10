@@ -110,6 +110,20 @@ end
 local function seatOf(r, name)
   for i, s in ipairs(r.seats) do if s.name == name then return i, s end end
 end
+local function railOf(r, name)
+  for k, b in ipairs(r.rail or {}) do if b.name == name then return k, b end end
+end
+
+-- Has a round's clock run out? GetTime() is the computer's uptime: it starts again from 0
+-- when the computer restarts, so a round saved before a restart would never run out by it
+-- alone and its stakes would stay held. The computer's clock (time(), saved with the
+-- round) covers that case (#57).
+local function overdue(at, t, secs)
+  local now = GetTime()
+  if at and (now - at > secs or now < at) then return true end
+  return t ~= nil and time() - t > secs
+end
+P.Overdue = overdue
 
 -- Everyone who should hear about the pit: the table's seated players and the round's seats.
 local function audience(H, r)
@@ -153,8 +167,10 @@ function HP.Q(H, name)
   tableMsg(H, name)
   -- a seat that reloaded mid-round: send the lock (and the result) again
   local r = P.HouseState(H).round
-  if r and (r.state == "locked" or r.state == "done") and seatOf(r, name) then P.SendLock(H, r, name) end
-  if r and r.state == "done" and seatOf(r, name) then P.SendResult(H, r, name) end
+  -- (a rail bettor too: its client checks its payout against the lock and result, #57)
+  local inIt = r and (seatOf(r, name) or railOf(r, name))
+  if inIt and (r.state == "locked" or r.state == "done") then P.SendLock(H, r, name) end
+  if inIt and r.state == "done" then P.SendResult(H, r, name) end
 end
 
 local function refuse(name, why) psend(name, "NO", why) end
@@ -304,7 +320,7 @@ function P.HouseLock(H)
     else r.rail[#r.rail + 1] = { name = name, seat = i, amount = b.amount } end
   end
   G.SortBets(r.rail)
-  r.state, r.lockAt, r.reveals = "locked", GetTime(), {}
+  r.state, r.lockAt, r.lockT, r.reveals = "locked", GetTime(), time(), {}
   r.lockText = G.LockText(H.practice and ns.PRACTICE_HOST or ns.Me(), r.id, r.mode, r.start, r.stake, r.rake, r.seats, r.rail)
   r.lockHash = sha256(r.lockText)
   r.lockSig = (not H.practice and F.CanSign()) and F.SignHex(r.lockText) or ""
@@ -387,12 +403,12 @@ local function tidy()
   local H = house()
   local st = H and P.HouseState(H)
   local r = st and st.round
-  if r and r.state == "open" and GetTime() - (r.at or 0) > P.OPEN_SECONDS then
+  if r and r.state == "open" and overdue(r.at or 0, r.t, P.OPEN_SECONDS) then
     st.round = nil
     broadcast(H)
   end
   -- a round locked before a reload settles now (its reveal clock started over)
-  if r and r.state == "locked" and GetTime() - (r.lockAt or 0) > P.REVEAL_SECONDS then P.HouseFinish(H) end
+  if r and r.state == "locked" and overdue(r.lockAt or 0, r.lockT, P.REVEAL_SECONDS) then P.HouseFinish(H) end
   C_Timer.After(30, tidy)
 end
 
@@ -439,6 +455,19 @@ local function history()
   return ns.db.pitRounds[me]
 end
 
+-- File a round in the history: the record we already have for it if the lock came again
+-- (after a /reload the house sends it once more), else a new one (#57).
+local function record(host, rid, rec)
+  local h = history()
+  for i = #h, 1, -1 do
+    local x = h[i]
+    if x.host == host and x.id == rid then return x end
+  end
+  h[#h + 1] = rec
+  while #h > 100 do table.remove(h, 1) end
+  return rec
+end
+
 local function flag(v, why)
   v.fault = why
   v.faults = v.faults or {}
@@ -482,7 +511,7 @@ function PH.LS(host, rid, i, name, commit)
   local v = P.view
   if not v or v.host ~= host or v.id ~= rid or v.lock then return end
   i = tonumber(i)
-  if not i or i < 1 or i > G.MAX_SEATS or not isHex(commit, 64) or not F.ValidName(name) then return end
+  if not i or i ~= floor(i) or i < 1 or i > G.MAX_SEATS or not isHex(commit, 64) or not F.ValidName(name) then return end
   v.ls[i] = { name = name, commit = commit }
 end
 
@@ -501,7 +530,9 @@ function PH.LB(host, rid, k, name, seat, amount)
   local v = P.view
   if not v or v.host ~= host or v.id ~= rid or v.lock then return end
   k, seat, amount = tonumber(k), tonumber(seat), tonumber(amount)
-  if not k or k < 1 or k > 200 or not seat or not amount or not F.ValidName(name) then return end
+  -- whole numbers only: a seat of 0 or 1.5 would break the lock text (%d) on this client (#57)
+  if not k or k ~= floor(k) or k < 1 or k > 200 or not seat or seat ~= floor(seat) or seat < 1 or seat > G.MAX_SEATS
+    or not amount or amount ~= floor(amount) or amount <= 0 or not F.ValidName(name) then return end
   v.lb = v.lb or {}
   v.lb[k] = { name = name, seat = seat, amount = amount }
 end
@@ -557,17 +588,11 @@ function PH.LOCK(host, rid, n, sig, nb)
       return
     end
     P.Send(host, "REV", rid, secret)
-    local h = history()
-    h[#h + 1] = { host = host, id = rid, mode = v.mode, start = v.start, stake = v.stake, rake = v.rake, seats = #seats,
-      seat = v.mySeat, lockHash = v.lockHash, t = time() }
-    while #h > 100 do table.remove(h, 1) end
-    v.rec = h[#h]
+    v.rec = record(host, rid, { host = host, id = rid, mode = v.mode, start = v.start, stake = v.stake, rake = v.rake, seats = #seats,
+      seat = v.mySeat, lockHash = v.lockHash, t = time() })
   elseif v.myRail then
-    local h = history()
-    h[#h + 1] = { host = host, id = rid, mode = v.mode, start = v.start, stake = rail[v.myRail].amount, rake = v.rake, seats = #seats,
-      rail = rail[v.myRail].seat, lockHash = v.lockHash, t = time() }
-    while #h > 100 do table.remove(h, 1) end
-    v.rec = h[#h]
+    v.rec = record(host, rid, { host = host, id = rid, mode = v.mode, start = v.start, stake = rail[v.myRail].amount, rake = v.rake, seats = #seats,
+      rail = rail[v.myRail].seat, lockHash = v.lockHash, t = time() })
   end
   if ns.Fire then ns.Fire("PIT_LOCKED", v) end
   changed()
@@ -611,6 +636,11 @@ function PH.DONE(host, rid, sig)
     end
   end
   local want = v.mySeat and pays[v.mySeat] or v.myRail and railPays[v.myRail] or nil
+  -- the result came again after a /reload, and we checked its payout entry before it: done
+  if want and v.rec and v.rec.booked and v.rec.pay == want then
+    v.paid, v.expect = want, want -- (no PIT_RESULT: the round was shown and announced already)
+    return changed()
+  end
   if v.rec and want then
     v.rec.pay, v.rec.rake, v.rec.seed, v.rec.resultSig = want, rake + railRake, seed, v.resultSig
     v.rec.won = want > 0
@@ -758,6 +788,9 @@ frame:SetScript("OnEvent", function(_, _, prefix, text, channel, sender)
 end)
 
 ns.On("LOADED", function() C_Timer.After(30, tidy) end)
+-- after a login or /reload: ask the house we sit at what's on, so a round we are in (or
+-- backed from the rail) is checked to the end (HP.Q sends its lock and result again, #57)
+ns.On("LOGIN", function() C_Timer.After(10, P.Ask) end)
 
 -- /bilgewater pit            what's on at the pit
 -- /bilgewater pit rake 0-3   your house's rake (default 0%)
