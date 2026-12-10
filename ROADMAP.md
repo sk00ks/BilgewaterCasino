@@ -1337,3 +1337,21 @@ amounts under 2^31 the text is byte-for-byte what it was, so receipts from older
 check out. No protocol or fingerprint change. `tools/test_bigsums.lua` checks the signed texts,
 the wire and the sums with amounts past 2^31 (in the harness's float path: it can't show what
 the game's own `%d` does, which is why the fix removes it).
+
+## 2026-12-10: Deathroll and debt-board audit fixes (#57, harness only)
+
+No protocol or fingerprint change; v0.20.0/v0.21.0 clients still sit at the same table.
+- A Deathroll round held over a house's computer restart now settles. The reveal and open
+  clocks used `GetTime()` (the computer's uptime, which starts again at 0 after a restart),
+  so a round saved before one stayed "locked" with every stake held until the uptime caught
+  up. Rounds now also save the wall-clock time (`lockT`) and settle by either clock.
+- After a login or `/reload` a seated player asks the house what's on at the pit (`Q`), as
+  the protocol always meant: nothing sent it before. The house now sends the lock and result
+  again to a rail bettor too, not only to seats. A result that comes again for a round whose
+  payout was already checked doesn't raise a false "the house hasn't booked it" (which would
+  have frozen the pair), and the round isn't filed twice in the player's history.
+- A player's client drops a lock's rail bet with a seat that isn't a whole number from 1 to 8
+  or an amount that isn't a positive whole number (a seat of 1.5 broke the lock text).
+- A claim on the debt board against us, signed with a key that is neither our current key nor
+  one of our old ones, no longer tells the host "pay them out". It says it isn't signed with
+  any key of ours and not to pay gold for it (unless they reinstalled and lost their keys).
