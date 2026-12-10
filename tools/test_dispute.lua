@@ -124,9 +124,12 @@ player.fire("CHAT_MSG_ADDON", "BWDISPUTE", "R|H|-100|x", "WHISPER", host.name)
 check(next(PD.db().asks) == nil, "a player can't be asked for a house correction")
 
 print("8. automatic resolution: both addons find the same trades on their own")
--- earlier sections ran in the same wall-clock second: put their entries before the records began
-for _, e in ipairs(hs.ledger) do e.t = e.t - 100 end
-local now0 = os.time() - 5
+-- put the earlier sections' entries before the trade records began (time() is the harness clock)
+local now0 = host.env.time() - 5
+local last = 0
+for _, e in ipairs(hs.ledger) do if (e.t or 0) > last then last = e.t end end
+local shift = math.max(100, last - now0 + 100)
+for _, e in ipairs(hs.ledger) do e.t = e.t - shift end
 PD.db().tradesSince, HD.db().tradesSince = now0, now0
 PD.db().trades, HD.db().trades = {}, {}
 local hb0 = hs.balance

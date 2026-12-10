@@ -64,8 +64,8 @@ pump() run(10)
 print("2. host offline: warned at once (the whisper bounced), with the net count")
 -- two more net members online (signed presence records)
 local Cm = player.ns.Community
-Cm.online["Fizzle Sprocket"] = { level = 60, class = "MAGE", house = false, clubs = {}, exp = os.time() + 600 }
-Cm.online["Zappa Coilwhirl"] = { level = 60, class = "ROGUE", house = false, clubs = {}, exp = os.time() + 600 }
+Cm.online["Fizzle Sprocket"] = { level = 60, class = "MAGE", house = false, clubs = {}, exp = T.time() + 600 }
+Cm.online["Zappa Coilwhirl"] = { level = 60, class = "ROGUE", house = false, clubs = {}, exp = T.time() + 600 }
 local online = B.NetOnline(host.name)
 check(online >= 2, "net members online, not counting us or the host: " .. online)
 host.offline = true
@@ -156,7 +156,7 @@ check(WB.Receipt({ req = 0, bal = 5 }, "unpaid") == nil and WB.Receipt({ bal = 5
 local F = player.ns.Fair
 local body = table.concat({ ("%.0f"):format(real.lc), real.lh, ("%.0f"):format(real.bal), real.sig, real.hostPk, ("%.0f"):format(real.asked or 0), "0",
   ("%.0f"):format(5 * GOLD), ("%.0f"):format(real.reqId), c.req.ack }, "~") -- the 4g receipt, the amount changed to 5g
-wit.ns.Net.kinds["owed:" .. host.name]({ origin = player.name, kind = "owed:" .. host.name, body = body, exp = os.time() + 3600, direct = true, seq = 1 })
+wit.ns.Net.kinds["owed:" .. host.name]({ origin = player.name, kind = "owed:" .. host.name, body = body, exp = T.time() + 3600, direct = true, seq = 1 })
 local fake = wit.db().board.claims[player.name .. "/" .. host.name]
 check(fake.req == 5 * GOLD and not fake.acked and WB.Receipt(fake) == "no", "a receipt for a different amount doesn't count: not yet")
 
@@ -169,12 +169,12 @@ local saved = c.req.ack
 c.req.ack = nil
 local wF = wit.ns.Fair
 local forged = ("%d~%d~%s"):format(id, 4 * GOLD, wF.SignHex(wF.CashText(host.name, player.name, id, 4 * GOLD)))
-player.ns.Net.kinds[rk]({ origin = host.name, kind = rk, body = forged, seq = 99, exp = os.time() + 3600 })
+player.ns.Net.kinds[rk]({ origin = host.name, kind = rk, body = forged, seq = 99, exp = T.time() + 3600 })
 check(not c.req.ack, "signed by someone else (Wit): ignored")
 local wc2 = (wit.db().myClaims or {})[host.name]
-wit.ns.Net.kinds[rk]({ origin = host.name, kind = rk, body = good.body, seq = 99, exp = os.time() + 3600 })
+wit.ns.Net.kinds[rk]({ origin = host.name, kind = rk, body = good.body, seq = 99, exp = T.time() + 3600 })
 check(not (wc2 and wc2.req and wc2.req.ack), "Wit (not the player) does nothing with it")
-player.ns.Net.kinds[rk]({ origin = host.name, kind = rk, body = good.body, seq = 99, exp = os.time() + 3600 })
+player.ns.Net.kinds[rk]({ origin = host.name, kind = rk, body = good.body, seq = 99, exp = T.time() + 3600 })
 check(c.req.ack == saved, "the host's own receipt: accepted")
 
 for _, x in ipairs(T.list) do

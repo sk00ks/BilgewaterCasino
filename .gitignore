@@ -31,3 +31,4 @@ tools/upload_site.config.json
 !.claude/skills/variant-analysis/
 !.claude/skills/vulnerability-triage-brocards/
 .claude/settings.local.json
+tools/suite-logs/

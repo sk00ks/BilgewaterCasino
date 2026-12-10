@@ -150,7 +150,7 @@ check(w.ns.Board.Describe(w.db().board.claims[fid]):find("Hobart denies signing 
 print("7. many quick revokes can't push an old key off the list")
 local p = w.db().pins[ME]
 for i = 1, 40 do
-  table.insert(p.changes, { old = w.ns.sha256("filler" .. i), new = w.ns.sha256("filler" .. (i + 1)), t = os.time() })
+  table.insert(p.changes, { old = w.ns.sha256("filler" .. i), new = w.ns.sha256("filler" .. (i + 1)), t = T.time() })
 end
 local a1 = E.KeyFromSeed(E.FromHex(a.ns.sha256("one more")))
 local t1 = w.ns.Net.Clock()

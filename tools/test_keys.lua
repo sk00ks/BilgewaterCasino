@@ -166,7 +166,7 @@ check(w.ns.Fair.PinKey(ME, xNew, false) == "same", "Sassy shows Wit that key her
 check(wp.pk == xNew and w.ns.Fair.WasKey(ME, pk1) and not wp.unlinked and not wp.pending, "Wit switches, linked to her old key, not 'unverified'")
 check(w.ns.Fair.KeyNote(ME) == "rotated key", "shown as 'rotated key'")
 -- (put Wit back on her real key for the later steps)
-wp.pk, wp.changes, wp.rots, wp.rotatedAt, wp.lastMode, wp.lastRot = pk1, { { old = pk0, new = pk1, t = os.time() } }, nil, nil, nil, nil
+wp.pk, wp.changes, wp.rots, wp.rotatedAt, wp.lastMode, wp.lastRot = pk1, { { old = pk0, new = pk1, t = T.time() } }, nil, nil, nil, nil
 
 print("7b2. the same Net record, passed on first and then whispered by Sassy herself, switches")
 do
@@ -181,7 +181,7 @@ do
   check(wp.pk == pk1 and wp.pending and wp.pending[nNew], "passed on by the house: pending")
   w.ns.NetHandlers.NR(ME, 0, ME, kindN, seq, exp, body, rsig)
   check(wp.pk == nNew and not wp.pending and w.ns.Fair.WasKey(ME, pk1), "the same record from Sassy herself: switched")
-  wp.pk, wp.changes, wp.rots, wp.rotatedAt, wp.lastMode, wp.lastRot = pk1, { { old = pk0, new = pk1, t = os.time() } }, nil, nil, nil, nil
+  wp.pk, wp.changes, wp.rots, wp.rotatedAt, wp.lastMode, wp.lastRot = pk1, { { old = pk0, new = pk1, t = T.time() } }, nil, nil, nil, nil
 end
 
 print("7c. two different handovers whispered by Sassy herself (her account, not just her key): contested")
@@ -216,7 +216,7 @@ check(said(house, "Someone has your signing key"), "and tells the host")
 
 print("8. a freeze over the books is not lifted by a key contest ending")
 house.ns.DisputeMark(HOST, ME, "books differ")
-p.contested = { old = pk1, keys = {}, t = os.time() }
+p.contested = { old = pk1, keys = {}, t = T.time() }
 house.ns.Keys.Resolve(ME, pk1)
 check(house.acct(a).dispute and house.acct(a).dispute.why == "books differ", "the books dispute stays until the books agree")
 house.ns.DisputeClear(HOST, ME, "test")
@@ -224,7 +224,7 @@ house.ns.DisputeClear(HOST, ME, "test")
 print("8b. a contest over a key that never rotated: the owner's plain 'this is my key' settles it")
 local saved = a.db().keys[ME].handovers
 a.db().keys[ME].handovers = nil
-p.contested = { old = pk1, keys = {}, t = os.time() }
+p.contested = { old = pk1, keys = {}, t = T.time() }
 house.ns.Keys.Freeze(ME, true)
 check(house.acct(a).dispute, "frozen again")
 a.env.SlashCmdList.BILGEWATERCASINO("rotate-key confirm")
