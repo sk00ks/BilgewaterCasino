@@ -1355,3 +1355,24 @@ No protocol or fingerprint change; v0.20.0/v0.21.0 clients still sit at the same
 - A claim on the debt board against us, signed with a key that is neither our current key nor
   one of our old ones, no longer tells the host "pay them out". It says it isn't signed with
   any key of ours and not to pay gold for it (unless they reinstalled and lost their keys).
+
+## 2026-12-10: a missed Deathroll reveal cancels the round (#72, harness only)
+
+Owner's decision (2026-12-10): "Cancel + warning". Before, a seat whose secret never came in
+was out first and the round was played from the other secrets. The house sees every secret
+before relaying them, so a house with two of its own characters seated could check the result
+and hold one back to get a second, different round (in a 3-seat round, a winning option about 11
+times in 12). A lone player can't: nobody else sees a secret before sending their own.
+- Now a missing secret **cancels** the round: no roll; every seat that revealed gets its stake
+  back plus an even share of the missing stakes (odd coppers to the first seats in order); rail
+  bets come back; no rake (`PitEngine` `res.cancel`, `G.Settle`, `G.SettleRail`). Holding a
+  secret back can only cancel, at the cost of that seat's whole stake. It can't be removed
+  entirely without a trusted party (whoever stops last always has some choice), so:
+- Each client counts, from rounds it checked itself, whose secrets went missing and at which
+  houses (`db.pitMissed`, `P.Missed`, `P.MissedAt`), and warns at the table. Wording says "didn't
+  reveal (or the house didn't pass it on)".
+- Pit rules version `P.RULES = 2`: OPEN/JOIN/BET carry it, the T message announces the house's.
+  A house turns away clients without it, and a client won't sit at a house without it, so
+  nobody is paid by rules their client doesn't check. **Every Deathroll player and host needs
+  the new build**; slots and table games are unaffected (protocol 8 and fingerprint unchanged).
+- README, guide HTML and the friends' wiki page updated (the guide PDF needs reprinting, #59).

@@ -85,8 +85,8 @@ check(host.ns.Pit.Overdue(T.now + 1e6, nil, host.ns.Pit.REVEAL_SECONDS), "and an
 run(31) pump()
 check(host.ns.Pit.HouseState().round.state == "done", "the house's tidy settled it (before the fix it stayed locked, stakes held)")
 check(host.ns.PitHeld(host.house()) == 0, "nothing held any more")
-check(view(a1).result and view(a1).result.res.losers[2], "Sprocket never revealed: out")
-check(a1.session().balance == before[a1] + GOLD and host.acct(a1).balance == before[a1] + GOLD, "Pitboss took the pot on both books")
+check(view(a1).result and view(a1).result.res.cancel and view(a1).result.res.losers[2], "Sprocket never revealed: the round is cancelled")
+check(a1.session().balance == before[a1] + GOLD and host.acct(a1).balance == before[a1] + GOLD, "Pitboss got his stake back plus Sprocket's, on both books")
 
 print("4. a lock with a malformed rail bet: ignored, the lock is reported incomplete")
 local P1 = a1.ns.Pit
@@ -101,5 +101,19 @@ check(P1.view.lb and P1.view.lb[1] and P1.view.lb[1].seat == 1, "a well-formed o
 PH.LS(host.name, "9-test", "1.5", a2.name, ("a"):rep(64))
 check(not P1.view.ls[1.5], "a seat number of 1.5 is dropped")
 P1.view = nil
+
+print("5. old and new rules don't mix (#72)")
+local function said(c, pat) for i = #c.out, 1, -1 do if tostring(c.out[i]):find(pat) then return true end end end
+-- an older client opens without saying which rules it plays: the house turns it away
+a1.ns.Pit.Send(host.name, "OPEN", "last", 100, GOLD, 2, ("c"):rep(64))
+pump()
+check(said(a1, "Update Bilgewater Casino"), "an OPEN with no rules version is refused with an update note")
+check(not host.ns.Pit.HouseState().round or host.ns.Pit.HouseState().round.state ~= "open", "and no round was opened")
+-- a house on the old rules (its T carries no rules field): the player's client won't sit
+a1.ns.Pit.PlayerHandlers.T(host.name, "", "none", "", "", "", "0", "", "", "", "0")
+local ok, why = a1.ns.Pit.Open("last", 100, GOLD, 2)
+check(not ok and why:find("older Deathroll rules"), "an old-rules house: the player's client won't open a round there")
+a1.ns.Pit.Ask() pump()
+check(view(a1).rules == a1.ns.Pit.RULES, "the real house says it's on the new rules")
 
 print("test_pit_audit PASSED")

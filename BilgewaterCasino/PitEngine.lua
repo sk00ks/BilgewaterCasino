@@ -12,6 +12,13 @@
 -- (sends its hash), and the rolls come from the hash of the round id and every secret in
 -- seat order. No client, the house's included, can pick a number. Play() is deterministic:
 -- every client computes the same rolls from the same secrets (Pit.lua runs the protocol).
+--
+-- A seat whose secret never comes in CANCELS the round (owner, 2026-12-10, #72): nobody rolls,
+-- every seat that revealed gets its stake back plus an even share of the missing seats'
+-- stakes, rail bets come back, and there is no rake. (Before, the round was played without
+-- that seat. That gave a second, different round to whoever could see the other secrets
+-- first and hold one back: the house, with two of its own characters seated. Now holding a
+-- secret back can only cancel, at the cost of that seat's whole stake.)
 local ADDON, ns = ...
 local floor = math.floor
 local sha256 = ns.sha256
@@ -70,8 +77,8 @@ function G.Seed(rid, secrets)
   return sha256(table.concat(parts, "|"))
 end
 
--- Play a round. n seats (in seat order), alive[i] = false for seats that never revealed
--- (they are out before the first roll). Returns
+-- Play a round. n seats (in seat order), alive[i] = false for seats that never revealed: if
+-- any did, the round is cancelled with no roll (res.cancel, res.revealed). Returns
 --   { steps = { {type="roll", seat, max, roll}, {type="out", seat, place}, {type="reset", start} ... },
 --     winners = { seat = true }, losers = { seat = true }, order = { seats in the order they went out },
 --     rolls = count, opener = seat }
@@ -90,9 +97,10 @@ function G.Play(rng, n, mode, start, alive)
   local res = { steps = steps, winners = {}, losers = {}, order = order, rolls = 0 }
   for _, i in ipairs(order) do res.losers[i] = true end
   if #live == 0 then res.void = true return res end
-  if #live == 1 then
-    res.winners[live[1]] = true
-    steps[#steps + 1] = { type = "win", seats = { live[1] } }
+  if #order > 0 then
+    -- someone's secret is missing: no roll, the round is cancelled (see the top of this file)
+    res.cancel, res.revealed = true, live
+    steps[#steps + 1] = { type = "cancel", seats = live }
     return res
   end
   -- the opener is drawn from the seed, so sitting first is no edge
@@ -129,13 +137,25 @@ end
 -- The pot is n stakes; the rake (percent, rounded down to the copper) comes off it, and
 -- the rest is split evenly among the winners; the odd coppers go one each to the first
 -- winners in seat order. Returns payouts[seat] (0 for losers), rake, pot.
--- A void round (nobody revealed) refunds every stake and takes no rake.
+-- A void round (nobody revealed) refunds every stake and takes no rake. A cancelled one (some
+-- secrets missing) pays each seat that revealed its stake plus a share of the missing stakes.
 function G.Settle(stake, n, res, rake)
   local pot = stake * n
   local pay = {}
   for i = 1, n do pay[i] = 0 end
   if res.void then
     for i = 1, n do pay[i] = stake end
+    return pay, 0, pot
+  end
+  if res.cancel then
+    -- each seat that revealed: its stake back, plus an even share of the missing stakes
+    -- (odd coppers one each to the first in seat order); no rake
+    local back = {}
+    for i = 1, n do if not res.losers[i] then back[#back + 1] = i end end
+    local forfeit = stake * (n - #back)
+    local share = floor(forfeit / #back)
+    local odd = forfeit - share * #back
+    for k, i in ipairs(back) do pay[i] = stake + share + (k <= odd and 1 or 0) end
     return pay, 0, pot
   end
   local cut = floor(pot * G.CleanRake(rake) / 100)
@@ -151,7 +171,7 @@ end
 -- Rail bets: players at the table who aren't in a Last Man round can back one seat. The
 -- rail pool is shared out among everyone who backed the winner, in proportion to what they
 -- put in, less the same rake; odd coppers go one each to the first backers by name. If
--- nobody backed the winner (or the round is void) every rail bet is handed back, no rake.
+-- nobody backed the winner (or the round is void or cancelled) every rail bet is handed back, no rake.
 -- bets: { { name, seat, amount } ... } sorted by name. Returns pays[k] (by bet), rake.
 G.RAIL_MODES = { last = true }
 function G.SortBets(bets)
@@ -165,7 +185,7 @@ function G.SettleRail(bets, res, rake)
     pool = pool + b.amount
     if res.winners[b.seat] then backed = backed + b.amount end
   end
-  if res.void or backed == 0 then
+  if res.void or res.cancel or backed == 0 then
     for k, b in ipairs(bets) do pays[k] = b.amount end
     return pays, 0, pool
   end

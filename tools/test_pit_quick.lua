@@ -46,11 +46,22 @@ do
   local c = G.Play(F.Stream(G.Seed("1-x", { "a", "b", "d" }), "1-x", 1), 3, "last", 1000)
   check(#a.steps == #b.steps and a.steps[2].roll == b.steps[2].roll, "same secrets, same round")
   check(#a.steps ~= #c.steps or a.steps[2].roll ~= c.steps[2].roll or a.opener ~= c.opener, "one secret changed, another round")
-  -- a seat that never revealed is out before the first roll
+  -- a seat that never revealed cancels the round: no roll, the others get their stake back
+  -- plus a share of the missing one (#72)
   local w = G.Play(F.Stream("ab", "x", 1), 3, "last", 100, { true, false, true })
-  check(w.steps[1].type == "out" and w.steps[1].seat == 2 and w.losers[2] and not w.winners[2], "a seat that never revealed is out first")
+  check(w.cancel and w.rolls == 0 and w.losers[2] and not w.winners[1] and w.steps[#w.steps].type == "cancel", "a seat that never revealed cancels the round, nobody rolls")
+  local cp, cr = G.Settle(100, 3, w, 3)
+  check(cp[1] == 150 and cp[2] == 0 and cp[3] == 150 and cr == 0, "3 x 1s, one missing: the other two get 1s 50c each, no rake")
+  local w2 = G.Play(F.Stream("ab", "x", 1), 4, "sudden", 100, { true, false, false, true })
+  cp = G.Settle(101, 4, w2, 0)
+  check(cp[1] == 202 and cp[4] == 202 and cp[2] == 0 and cp[3] == 0, "two missing of four: the 202c split evenly")
+  cp = G.Settle(100, 4, G.Play(F.Stream("ab", "x", 1), 4, "last", 100, { true, false, true, true }), 0)
+  check(cp[1] == 134 and cp[3] == 133 and cp[4] == 133, "an odd copper goes to the first seat in order")
+  local rp, rr = G.SettleRail({ { name = "a", seat = 1, amount = 500 }, { name = "b", seat = 3, amount = 70 } }, w, 3)
+  check(rp[1] == 500 and rp[2] == 70 and rr == 0, "rail bets on a cancelled round are handed back, no rake")
   local solo = G.Play(F.Stream("ab", "x", 1), 2, "sudden", 100, { false, true })
-  check(solo.winners[2] and solo.losers[1] and solo.rolls == 0, "heads-up and the other never revealed: you take the pot without a roll")
+  cp = G.Settle(100, 2, solo, 3)
+  check(solo.cancel and solo.rolls == 0 and cp[2] == 200 and cp[1] == 0, "heads-up and the other never revealed: you get both stakes, no roll, no rake")
 end
 
 -- seat n players at the house with 20g each
@@ -222,7 +233,7 @@ check(said(p4, "Last Man Standing"), "no rail bets on Sudden Death")
 a2.ns.Pit.Leave()
 pump()
 
-print("4. the opener starts a 3-of-8 round early; a seat that never reveals is out and its stake stays in the pot")
+print("4. the opener starts a 3-of-8 round early; a seat that never reveals cancels it and its stake is shared out")
 for _, p in ipairs(players) do before[p] = p.session().balance end
 a1.ns.Pit.Open("last", 100, GOLD, 8)
 pump()
@@ -246,10 +257,12 @@ check(host.ns.HouseOwed() > 0 and host.ns.PitHeld(host.house()) == 3 * GOLD, "th
 run(host.ns.Pit.REVEAL_SECONDS + 1)
 T.deliverOne = deliver
 v = view(a1)
-check(v.result and v.result.res.losers[3] and v.result.res.steps[1].type == "out", "after a minute it played without Fizzlebang, out first")
+check(v.result and v.result.res.cancel and v.result.res.losers[3] and v.result.res.rolls == 0, "after a minute it's cancelled without a roll")
 check(bal(a3) == before[a3] - GOLD, "Fizzlebang lost the 1g stake")
-local w2 = v.result.res.winners[1] and a1 or a2
-check(bal(w2) == before[w2] + 2 * GOLD, "the winner took the whole 3g pot (+2g)")
+check(bal(a1) == before[a1] + GOLD / 2 and bal(a2) == before[a2] + GOLD / 2, "Pitboss and Sprocket got their stakes back plus 50s each")
+check(not view(a1).fault and not view(a2).fault, "no fault: both clients worked out the same cancellation")
+check(a1.ns.Pit.Missed(a3.name) == 1 and a1.ns.Pit.MissedAt(host.name) == 1, "Pitboss's client counts Fizzlebang's missing secret, and the house's cancelled round")
+check(said(a1, "cancelled"), "and says the round was cancelled")
 
 print("5. a house that books the wrong winnings is caught by the player's client")
 for _, p in ipairs(players) do before[p] = p.session().balance end

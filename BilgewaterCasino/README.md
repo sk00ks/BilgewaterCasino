@@ -1077,10 +1077,13 @@ the pot is everyone's stakes, the house only holds it and referees, and it risks
   number, and every client plays the round itself. Stakes, rail bets and winnings are entries on your
   signed ledger with the house, and your client checks each one against the round. A wrong or missing
   one freezes your books with that house until it's resolved.
-- A seat that never sends its secret (offline, or walking away) is out first and its stake stays in the
-  pot, so walking away costs exactly what losing does. Known limit: in a round of 3 or more, a dishonest
-  house working with two seats could drop one of them to redraw a round they're losing, at the cost of
-  that seat's stake. Heads-up rounds can't be gamed this way.
+- A seat that never sends its secret (offline, or walking away) **cancels the round**: nobody rolls,
+  and every seat that revealed gets its stake back plus an even share of the missing stake. Rail bets
+  are handed back and there's no rake. Walking away costs that seat its stake and can never buy anyone a
+  second, different round. (In v0.21.0 and earlier the round was played without that seat, which let a house with
+  two seats of its own redraw a round it was losing.) Your client counts the rounds it saw cancelled like
+  this, by player and by house, and warns you at the table. A house still on the old rules can't take
+  your seat, and you can't sit at one: update when the table says so.
 - At the practice table, ROLL plays a round against goblin bots for show. No gold moves.
 
 ## Table games
