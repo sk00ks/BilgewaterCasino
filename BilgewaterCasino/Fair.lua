@@ -328,8 +328,18 @@ function F.PinKey(name, pkHex, relayed)
     return "new"
   end
   if p.pk == pkHex then
-    if not relayed then p.relayed = nil end
+    if not relayed then
+      p.relayed = nil
+      -- they showed us the key we hold, so a handover passed on to some other key isn't theirs
+      if p.pending then p.pending = nil if ns.Fire then ns.Fire("KEYS_CHANGED", name) end end
+    end
     return "same"
+  end
+  -- a handover to this key that reached us second-hand (Keys.lua, #45): the character
+  -- showing it to us themselves makes it first-hand, linked to the old key
+  if not relayed and p.pending and p.pending[pkHex] and ns.Keys then
+    local st = ns.Keys.FromPending(name, pkHex)
+    if p.pk == pkHex then return st == "contested" and "changed" or "same" end
   end
   if relayed then
     ns.Log("A player passed on a key for %s that doesn't match the one you hold; ignored.", name)
@@ -421,6 +431,7 @@ function F.KeyNote(name)
   if not p then return "" end
   local t = time()
   if p.contested then return "signing key contested" end
+  if p.pending and next(p.pending) then return "key change pending, unconfirmed" end
   if p.unlinked and t - p.unlinked < F.UNLINKED_SHOW then return "new key, unverified" end
   if p.rotatedAt and t - p.rotatedAt < F.ROTATED_SHOW then
     return p.lastMode == "revoke" and "replaced a leaked key" or "rotated key"

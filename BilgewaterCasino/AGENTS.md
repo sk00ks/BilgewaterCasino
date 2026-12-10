@@ -53,9 +53,15 @@ root `LICENSE` so the licence ships in the friends' zip; the two must stay ident
   revoke included. There is no "revoked at" time. Someone whose old key was stolen denies the
   specific records they didn't sign (`/bilgewater deny`, `B.Deny` in Board.lua, kind
   `deny:<other>`): a denial counts only under their own first-hand key and only for a record
-  signed by an older key of theirs, and it shows the record as disputed, never unpaid. Two
-  handovers from one old key freeze money with that character until they show their key
-  themselves. Don't add a path where a key change clears a debt, a dispute or a cash-out.
+  signed by an older key of theirs, and it shows the record as disputed, never unpaid.
+  Don't add a path where a key change clears a debt, a dispute or a cash-out.
+- **Only the character can change their own key** (owner, 2026-12-09, #45). A pin switches
+  only on a handover the WoW server stamped as from the character (KR whisper, their own
+  keyrot Net record whispered by them, or their key shown first-hand matching a handover we
+  hold: `K.FromPending`). A handover passed on by anyone else is checked and stored in
+  `pins[name].pending`, shown "key change pending, unconfirmed", and we ask them (N.AskKey):
+  it changes no pin, starts no contest and freezes nothing. Only two different handovers from
+  one old key that the character whispered themself make a contest and freeze.
 - **Every inbound addon message goes through `ns.Admit`** (Core.lua) before it is parsed. A new
   prefix or handler calls it first; a new kind of table partner (someone we have a seat, gold or
   a book with) registers in `ns.PartnerChecks` so it is delayed, never dropped. Don't lower the

@@ -1268,3 +1268,19 @@ The owner's list from the polish pass and issue #30, with his leaderboard choice
   key. Before, it named the player's current key and failed after any honest key change.
 - No protocol bump (ns.PROTOCOL stays 8): older builds ignore the new `deny:` kind.
   `tools/test_denials.lua` covers it.
+
+## 2026-12-09: only the character can change their own key (#45, harness only)
+
+- A peer switches a character's signing key only on the character's own word, which the WoW
+  server stamps: a KR whisper, their keyrot Net record whispered by them, or their key shown
+  first-hand (seat, trade, KC, NK answer) that matches a handover it holds.
+- A handover passed on by anyone else is checked (both signatures) and kept as pending:
+  "key change pending, unconfirmed" by the name, and the peer asks the character for their
+  key. It changes no pin, starts no contest and freezes nothing. Net records signed by a
+  pending key are held until the character answers.
+- A stolen old key can no longer move an identity or freeze tables from afar. Only two
+  different handovers from one old key whispered by the character themself (their account,
+  not just their key) still mark them contested and freeze money with them. The "a second
+  rotation within a day, passed on" contest is gone. The owner's alarm is unchanged.
+- No protocol bump (ns.PROTOCOL stays 8); new saved field `pins[name].pending`.
+  `tools/test_keys.lua` sections 7 to 7d cover it.

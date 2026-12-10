@@ -117,10 +117,12 @@ are sized so you can always pay every seat's top win.
   `/reload`. Your old key hands over to a new one; your balances, debts and cash-outs stay as
   they are. What the old key signed still counts: type `/bilgewater deny` to see debt-board
   records under it and deny any you didn't sign (they show as disputed). (`/bilgewater rotate-key` swaps keys without the hurry, once a day.)
-- **"Signing key contested"** beside someone means two different key changes came from their
-  old key: someone else may have it. Gold with them freezes until they show you their key
-  themselves (being seated, or `/bilgewater rotate-key confirm` on their side). "New key,
-  unverified" means their key changed with no handover from the old one: be careful.
+- **"Key change pending, unconfirmed"** beside someone means another player passed on a key change
+  for them. It counts only once they show you the new key themselves (a whisper, a seat, a trade);
+  until then nothing changes and nothing freezes. **"Signing key contested"** means they sent you
+  two different key changes themselves: gold with them freezes until they show you one key
+  (`/bilgewater rotate-key confirm` on their side). "New key, unverified" means their key changed
+  with no handover from the old one: be careful.
 - **Linked characters are public.** If you tick Link my characters, the addon signs and posts
   every character on this account (both factions) to Bilgewater Net, and everyone on the Net
   can see they belong together. Debt claims and host records travel the net too.
