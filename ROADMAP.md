@@ -1376,3 +1376,19 @@ times in 12). A lone player can't: nobody else sees a secret before sending thei
   nobody is paid by rules their client doesn't check. **Every Deathroll player and host needs
   the new build**; slots and table games are unaffected (protocol 8 and fingerprint unchanged).
 - README, guide HTML and the friends' wiki page updated (the guide PDF needs reprinting, #59).
+
+## 2026-12-17: v0.21.1 docs for a wider test, guide PDF reprinted (#59, no code change)
+
+- `## Version: 0.21.1` (#78). Lua is unchanged since main 28c4643, so protocol 8 and the build
+  fingerprint are the same as v0.21.0: `/bilgewater version` tells the two apart only by the
+  version number. Gadgetzan Deathroll needs v0.21.1 on every seat and the house (pit rules 2, #72).
+- The guide prints with the addon's own Inter font (`@font-face` to `BilgewaterCasino/Media/fonts`),
+  so Edge and Chrome on any OS lay it out the same. Reprinted with headless Chrome: 35 pages, no
+  page left with a stray line.
+- Guide brought up to date: CurseForge install (set the app to the Forever game version), the
+  v0.21.1 compatibility note, key changes as they work since #44/#45 (a revoke disputes, never
+  erases; `/bilgewater deny`; relayed handovers stay pending), `/bilgewater flags answer` and
+  `deny` in the command list, the Lua 5.1 runner and CI, the new suites, the file map
+  (Pit, PitEngine, PitUI, Leaderboard) and what has been seen in game.
+- `FRIENDS_GUIDE.md` (the zip's READ ME FIRST): CurseForge install, v0.21.1, bug reports can go to
+  GitHub issues.
