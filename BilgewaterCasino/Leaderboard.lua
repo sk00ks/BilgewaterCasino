@@ -228,9 +228,21 @@ local function match(house, player)
   end
 end
 
+-- A pair counts only while we hold BOTH characters' keys first-hand: a key passed on by a
+-- third player costs nothing to make up, so one character could invent a house and a player
+-- that "both signed" (security audit, 2026-12-18). Checked when the board is drawn, so a key
+-- that becomes first-hand later brings the pair in.
+local function firstHand(name)
+  if name == ns.Me() then return true end
+  local _, direct = ns.Fair.PinnedKey(name)
+  return direct and true or false
+end
+LB.FirstHand = firstHand
+
 local function apply(r)
   local p = LB.Parse(r.kind, r.body)
   if not p then return end
+  if not firstHand(r.origin) and ns.Net and ns.Net.AskKey then ns.Net.AskKey(r.origin) end -- ask them themselves
   p.origin, p.exp = r.origin, r.exp
   if r.kind == LB.PLAYER then
     LB.players[r.origin] = p
@@ -265,13 +277,15 @@ function LB.Rows(kind)
   local players, houses = {}, {}
   for key, v in pairs(LB.agreed) do
     local house, player = key:match("^(.-)\n(.*)$")
-    local P = players[player] or { origin = player, n = 0, wager = 0, won = 0, best = 0, houses = 0 }
-    players[player] = P
-    local H = houses[house] or { origin = house, n = 0, wager = 0, won = 0, players = 0 }
-    houses[house] = H
-    P.n, P.wager, P.won, P.houses = P.n + v.n, P.wager + v.wager, P.won + v.won, P.houses + 1
-    if v.best > P.best then P.best = v.best end
-    H.n, H.wager, H.won, H.players = H.n + v.n, H.wager + v.wager, H.won + v.won, H.players + 1
+    if firstHand(house) and firstHand(player) then
+      local P = players[player] or { origin = player, n = 0, wager = 0, won = 0, best = 0, houses = 0 }
+      players[player] = P
+      local H = houses[house] or { origin = house, n = 0, wager = 0, won = 0, players = 0 }
+      houses[house] = H
+      P.n, P.wager, P.won, P.houses = P.n + v.n, P.wager + v.wager, P.won + v.won, P.houses + 1
+      if v.best > P.best then P.best = v.best end
+      H.n, H.wager, H.won, H.players = H.n + v.n, H.wager + v.wager, H.won + v.won, H.players + 1
+    end
   end
   local list = {}
   if kind == "net" or kind == "best" then

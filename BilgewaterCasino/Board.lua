@@ -37,6 +37,7 @@ B.CLAIM_TTL = 30 * 86400 -- the longest the net carries a record; renewed daily 
                          -- debt we hold never expires from our own board while something is owed.
 B.GRACE = 0              -- (was a day's "pending" notice; now none)
 B.PER_PLAYER = 10        -- claims one player can have on our board
+B.MAX_SECONDHAND = 200   -- claims kept from players whose key we only have second-hand
 B.ACK_WAIT = 8           -- seconds a new cash-out request waits for the host's receipt before we warn
 B.RCPT_TTL = 7 * 86400   -- a host's receipt passed along Bilgewater Net (rcpt:<player>)
 B.stats = { claims = 0, invalid = 0, rebuttals = 0 }
@@ -503,9 +504,14 @@ local function applyClaim(r)
     return
   end
   if not old then
-    local n = 0
-    for _, c in pairs(bdb().claims) do if c.player == player then n = n + 1 end end
+    local n, second = 0, 0
+    for _, c in pairs(bdb().claims) do
+      if c.player == player then n = n + 1 end
+      if not c.direct then second = second + 1 end
+    end
     if n >= B.PER_PLAYER then return end
+    -- claims from players whose key was only passed on to us: any number of those can be made up
+    if not r.direct and second >= B.MAX_SECONDHAND then return end
   end
   -- when we first saw this debt (kept through renewals, reset once it was paid)
   claim.first = old and old.bal > 0 and old.first or now()
@@ -1049,8 +1055,10 @@ function B.Tidy()
   if ns.db.archive then return end -- the owner's archive keeps everything until pruned
   local t = now()
   for id, c in pairs(bdb().claims) do
-    local _, owed = B.Status(c)
-    if (c.exp or 0) < t and (owed or 0) <= 0 then bdb().claims[id] = nil end
+    local st, owed = B.Status(c)
+    -- (a claim whose host key we never had first-hand proves nothing on our board: once the
+    -- player stops renewing it, it goes, or made-up hosts would fill the saved data forever)
+    if (c.exp or 0) < t and ((owed or 0) <= 0 or st == "unconfirmed") then bdb().claims[id] = nil end
   end
   for id, rb in pairs(bdb().rebuttals) do
     if t - (rb.seen or 0) > 30 * 86400 and not bdb().claims[id] then bdb().rebuttals[id] = nil end
