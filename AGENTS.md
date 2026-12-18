@@ -67,6 +67,8 @@ Repo-wide rules (folder details are in the child files):
 - **Games copy real slots' rules and published stats** (RTP, volatility, max win, features,
   buys) but use only original Warcraft names, icons and art; never the original's names,
   characters, art or look. Tune only hidden math; never invent visible mechanics to fix it.
+  **Never name the original slot, its studio or the site its tables come from** anywhere in
+  the repo (code comments, README, docs, tests, commit and PR text): write "the original" (#81).
 - **Don't build new games** unless the owner asks. Pachinko is shelved. Always-online relay
   characters are ruled out. No tax or fee to the author. Prefer warnings over hard limits.
 - **Only secure, verifiable designs** (owner, 2026-12-09). No single client may be able to

@@ -1391,3 +1391,20 @@ times in 12). A lone player can't: nobody else sees a secret before sending thei
   (Pit, PitEngine, PitUI, Leaderboard) and what has been seen in game.
 - `FRIENDS_GUIDE.md` (the zip's READ ME FIRST): CurseForge install, v0.21.1, bug reports can go to
   GitHub issues.
+
+## 2026-12-18: ready for CurseForge (#80, #81, #82, #83; harness only)
+
+Owner's calls (2026-12-18): Forever only for now, don't name real slots, fix the flag cap,
+clear the old sim output.
+- **Zip (#80):** `tools/make_zip.ps1` puts only `BilgewaterCasino/` at the zip root; READ ME FIRST
+  and the guide PDF go inside it, so the CurseForge app unpacks it cleanly into AddOns. The
+  `.toc` lists `## Interface: 16001, 16000`: Classic Era (11508) is off until it's tested there.
+- **No real slot names (#81):** comments, READMEs, ROADMAPs, the guide and tests say "the
+  original" instead of a commercial slot, its studio or the Plinko site. A rule in AGENTS.md.
+  Comments and text only, so the fingerprint is unchanged.
+- **Trade-flag copies capped (#82):** proven flags (the subject's signed trade offer to the
+  reporter) are kept for good, as before. Unproven Net copies go once 30 days old (by when
+  they reached us), past 20 per reporter and 1,000 in all; flag answers past 20 per player and
+  1,000 in all. `test_tradewatch.lua` section 8.
+- **tools/ tidy (#83):** 141 old sim output files removed; `tools/*.txt` ignored.
+- All 71 suites pass on Lua 5.1 (harness only). Protocol 8, fingerprint unchanged.
