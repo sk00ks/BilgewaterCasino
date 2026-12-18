@@ -166,11 +166,18 @@ chat, and your communities. You only see players, houses and communities on your
 
 ## Something broke?
 
-Type `/bilgewater bug what you saw`, e.g. `/bilgewater bug reels froze on Onyxia after free spins`.
-A box opens with the report already selected: **Ctrl+C**, then paste it to the host on
-Discord or in a whisper, or into a new issue at
-https://github.com/sk00ks/BilgewaterCasino/issues. It includes your build, the table, your
-last spins and any Lua errors from the addon. Nothing is sent automatically.
+Type `/bilgewater bug what you saw` (or `/casino bug`), e.g. `/bilgewater bug reels froze on Onyxia after free spins`,
+or click the **!** button at the top right of the casino window. A box opens with:
+
+1. The report, already selected: press **Ctrl+C**.
+2. Two links to copy (click one, Ctrl+C): a **new GitHub issue** (it opens a bug report form)
+   and the **CurseForge page**. WoW can't open a browser, so paste the link into yours.
+3. In the form, say what you did, what you expected and what happened, then paste the report.
+
+The report has your build and fingerprint, client, table, last ledger entries and log lines,
+and any Lua errors from the addon. It never holds keys or seeds; it does name the house you sit
+at, so blank names out if you'd rather. You can also paste it to the host on Discord or in a
+whisper. Nothing is sent automatically.
 
 Useful commands (`/casino` works the same as `/bilgewater`):
 `/bilgewater` (machine), `/bilgewater menu`, `/bilgewater leave`, `/bilgewater cashout <host>`,

@@ -36,3 +36,11 @@ one; update it.
 that can't use GraphQL ask the owner to pin it in the web page's sidebar.
 
 Never put personal data, secrets or private messages in an issue, comment or PR.
+
+## Bug reports from players
+
+`.github/ISSUE_TEMPLATE/bug_report.yml` is the form players reach from the in-game report box
+(`/bilgewater bug`, `ns.BUG_LINKS` in Report.lua). It labels new reports `bug` and
+`needs-triage`. Reports with "gold went missing: Yes" go first (gold safety). Ask for the
+`/bilgewater bug` text before anything else; never ask a player for their SavedVariables file
+(it holds their signing key).

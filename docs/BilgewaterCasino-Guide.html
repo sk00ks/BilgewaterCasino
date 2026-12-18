@@ -153,7 +153,7 @@
 <h2>Find other players</h2>
 <p>Menu › <b>Bilgewater Net</b> (<code>/bilgewater net</code>) shows everyone online with the addon, a net chat and your communities. The first time you log in you'll be offered a Bilgewater community to join: join it, that's how other players find you. A <b>Join Bilgewater Net</b> popup means a member's addon invited you.</p>
 <h2>Something broke?</h2>
-<p><code>/bilgewater bug what you saw</code> opens a report that's already selected: <b>Ctrl+C</b> and paste it to the host, or into a new issue at <code>github.com/sk00ks/BilgewaterCasino/issues</code>. Nothing is sent automatically.</p>
+<p><code>/bilgewater bug what you saw</code> (or <code>/casino bug</code>, or the <b>!</b> button at the top right of the casino window) opens a report that's already selected, with how to send it. <b>Ctrl+C</b>, then copy the <b>GitHub issue</b> link (a bug report form) or the <b>CurseForge</b> page link into your browser, say what you did, what you expected and what happened, and paste the report. It has your build, fingerprint, client, last ledger entries and any addon Lua errors, never keys or seeds. Nothing is sent automatically.</p>
 </div>
 </div>
 
@@ -931,7 +931,7 @@
   <tr><td><code>test_leaderboard.lua</code> · <code>test_watch.lua</code> · <code>test_bigsums.lua</code></td><td>The leaderboard counts only figures both sides signed; watching a seat changes nothing; signed amounts past 214,748g.</td></tr>
   <tr><td><code>test_ui_crawl.lua</code></td><td>Clicks every button on every page and machine and fails on any Lua error.</td></tr>
   <tr><td><code>test_community.lua</code></td><td>Presence, chat, communities, auto-invite, the welcome popup, the directory and relay nudges.</td></tr>
-  <tr><td><code>test_version_quick.lua</code></td><td>Different builds refuse to play together; <code>/bilgewater bug</code> reports.</td></tr>
+  <tr><td><code>test_version_quick.lua</code></td><td>Different builds refuse to play together; <code>/bilgewater bug</code> reports (fingerprint, ledger, links, no secrets, the <b>!</b> button).</td></tr>
   <tr><td><code>test_blackjack_speed.lua</code></td><td>Blackjack deals land in under half a second.</td></tr>
   <tr><td><code>test_ed25519.js</code></td><td>The Lua Ed25519 against OpenSSL.</td></tr>
   <tr><td><code>test_*_quick.lua</code></td><td>Per-game smoke tests of every engine and feature.</td></tr>
@@ -1022,7 +1022,7 @@
   <tr><th style="width:36%">Command</th><th>Does</th></tr>
   <tr><td><code>/bilgewater</code></td><td>Opens the machine.</td></tr>
   <tr><td><code>/bilgewater version</code></td><td>Your build and its maths fingerprint (everyone at a table needs the same).</td></tr>
-  <tr><td><code>/bilgewater bug [what happened]</code></td><td>A report to copy and paste to the host.</td></tr>
+  <tr><td><code>/bilgewater bug [what happened]</code></td><td>A report to copy, with links to post it (GitHub issue or CurseForge). The <b>!</b> button on the casino window does the same.</td></tr>
   <tr><td><code>/bilgewater net</code> · <code>/bilgewater communities</code></td><td>The Bilgewater Net page / the communities directory.</td></tr>
   <tr><td><code>/bilgewater chat &lt;text&gt;</code> · <code>/bilgewater mute|unmute Name</code></td><td>Net chat.</td></tr>
   <tr><td><code>/bilgewater autoinvite on|off</code> · <code>/bilgewater invite &lt;code&gt;</code></td><td>Community invites (for leaders).</td></tr>

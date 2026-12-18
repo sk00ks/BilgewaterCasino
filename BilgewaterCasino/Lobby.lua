@@ -257,6 +257,30 @@ function L:Build()
   cx:SetPoint("CENTER", 0, 1)
   cx:SetText("|cffe8e0cc" .. "\195\151" .. "|r")
   close:SetScript("OnClick", function() FX.Sound("click") f:Hide() end)
+  -- report a bug: same round button as close, with a "!"; opens the report window (Report.lua)
+  local bug = CreateFrame("Button", nil, top)
+  bug:SetSize(30, 30)
+  bug:SetPoint("RIGHT", close, "LEFT", -8, 0)
+  local bbg = bug:CreateTexture(nil, "BACKGROUND")
+  bbg:SetTexture(FX.Tex("ui_circle"))
+  bbg:SetAllPoints()
+  bbg:SetVertexColor(0.16, 0.165, 0.185)
+  local bhl = bug:CreateTexture(nil, "HIGHLIGHT")
+  bhl:SetTexture(FX.Tex("ui_circle"))
+  bhl:SetAllPoints()
+  bhl:SetVertexColor(GOLDC[1], GOLDC[2], GOLDC[3], 0.35)
+  local bx = text(bug, BOLD, 15, "")
+  bx:SetPoint("CENTER", 0, 1)
+  bx:SetText("|cfff2c14e!|r")
+  bug:SetScript("OnClick", function() FX.Sound("click") ns.ShowBugReport("") end)
+  bug:SetScript("OnEnter", function(b)
+    GameTooltip:SetOwner(b, "ANCHOR_BOTTOMLEFT")
+    GameTooltip:AddLine("Report a bug")
+    GameTooltip:AddLine("Opens a report to copy, with how and where to post it. Same as /bilgewater bug.", 0.8, 0.8, 0.8, true)
+    GameTooltip:Show()
+  end)
+  bug:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  self.bugBtn = bug
   self.pills = { bal = infoPill(top), at = infoPill(top), house = infoPill(top) }
   self.closeBtn = close
 
@@ -383,7 +407,7 @@ function L:Refresh()
   P.bal:Set(s and ("|cff7ed957" .. ns.Money(s.balance or 0) .. "|r") or nil, { "Interface\\Icons\\INV_Misc_Coin_01" })
   P.at:Set(s and (s.practice and "|cff7cc8ffPractice table|r" or ("At " .. ns.ShortName(s.partner) .. "'s")) or "|cff9a927eNot at a table|r")
   P.house:Set((hs.open and ns.db.allowHosting) and ("|cff7ed957House open|r  " .. seated .. "/" .. hs.seats) or nil)
-  local prev = self.closeBtn
+  local prev = self.bugBtn
   for _, k in ipairs({ "bal", "at", "house" }) do
     local p = P[k]
     if p:IsShown() then

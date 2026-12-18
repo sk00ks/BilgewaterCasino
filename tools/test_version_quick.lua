@@ -61,4 +61,47 @@ check(r:find("the reels froze", 1, true) and r:find(fp, 1, true) and r:find("at 
 check(r:find("VaultUI.lua:10: oops", 1, true) and r:find("x2", 1, true), "report has our Lua errors")
 check(not r:find("|c", 1, true), "no color codes in the report")
 
+print("6. the report: fingerprint, client, ledger, links, and no secrets")
+T.trade(player, host)
+player.ns.RequestDeposit(10 * 10000)
+pump() T.run(0.3, true)
+T.completeTrade()
+check(player.session().balance == 100000, "deposited 10g")
+check(player.ns.Spin(100, "kettles"), "one spin")
+pump() T.run(5, true) pump()
+r = player.ns.BugReport("the reels froze")
+check(r:find("fingerprint " .. fp, 1, true), "report names the fingerprint")
+check(r:find("client ", 1, true) and r:find("interface ", 1, true), "report has client info")
+check(r:find("ledger at this table", 1, true) and r:find("#1 ", 1, true), "report has the last ledger entries")
+local secrets = {}
+local seed = player.ns.Fair.SeedFor(player.ns.Me())
+if seed then secrets[#secrets + 1] = seed end
+local s = player.session()
+for _, k in ipairs({ "seed", "serverSeed", "clientSeed", "secret", "nextSeed" }) do
+  if type(s[k]) == "string" and #s[k] >= 16 then secrets[#secrets + 1] = s[k] end
+end
+check(#secrets > 0, "found a secret to look for (" .. #secrets .. ")")
+-- even if a log line held one, it comes out cut
+player.ns.Log("test line with a seed %s", secrets[1])
+local r2 = player.ns.BugReport("seed " .. secrets[1])
+local leaked = false
+for _, x in ipairs(secrets) do
+  if r2:find(x, 1, true) or r2:find(x:sub(1, 16), 1, true) then leaked = true end
+end
+check(not leaked, "no key seed or table secret in the report, even from a log line or the note")
+check(not r2:find(("%x"):rep(16)), "no hex run of 16+ characters at all")
+local hr = host.ns.BugReport("")
+local hledger = hr:match("house ledger, seat A.-\n\n") or ""
+check(hledger:find("spin no. 1, cost", 1, true) and not hledger:find("Sassy", 1, true), "house ledger shows seats by letter, not names")
+check(player.ns.BUG_LINKS.github:find("^https://github.com/sk00ks/BilgewaterCasino/issues/new") and player.ns.BUG_LINKS.curseforge:find("^https://www.curseforge.com/"), "links: GitHub issue form and CurseForge")
+player.ns.ShowBugReport("x")
+local f = player.ns.bugBox
+check(f and f.links and f.links[1]:GetText() == player.ns.BUG_LINKS.github and f.links[2]:GetText() == player.ns.BUG_LINKS.curseforge, "window shows both links to copy")
+check(f.edit:GetText():find("fingerprint " .. fp, 1, true), "window holds the report")
+player.ns.Lobby:Build()
+check(player.ns.Lobby.bugBtn and player.ns.Lobby.bugBtn.scripts.OnClick, "the casino window has a bug button")
+player.ns.bugBox.report = nil
+player.ns.Lobby.bugBtn.scripts.OnClick()
+check(player.ns.bugBox.report and player.ns.bugBox.report:find("not given", 1, true), "the button opens a fresh report")
+
 print("QUICK VERSION TESTS PASSED")
