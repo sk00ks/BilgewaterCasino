@@ -643,6 +643,14 @@ function ns.BookPayWait(s)
   if s.mismatch == s.balance then s.mismatch = nil end
   ns.Log("Trade with %s: payout %s booked by the house. Balance %s.", s.partner, ns.Money(pw.amount, true), ns.Money(s.balance, true))
   ns.Print("Paid out %s. Balance: %s", ns.Money(pw.amount), ns.Money(s.balance))
+  if not s.practice then
+    local c = ns.db.myClaims and ns.db.myClaims[s.partner]
+    if c then c.payOK = nil end -- used up: it can't vouch for a later payout
+    if ns.Board then ns.Board.Paid(s.partner, pw.amount) end
+    -- the house's statement for it may have been checked before our "Trade complete": the
+    -- debt board's copy takes it now that both books agree
+    if s.hostSig and s.hostSig.bal == s.balance then ns.Fire("HOST_SIGNED", s) end
+  end
 end
 
 -- The house announced a balance. If it isn't ours, look again once things settle.
@@ -845,6 +853,7 @@ function playerHandlers.BAL(s, balance, kind, amount, lh, lc)
     adj.state = "complete"
     send(s.partner, "ADJK", adj.id)
     if kind == "pay" and s.payWait and s.payWait.amount == amount then s.payWait = nil end -- the trade it corrects
+    if kind == "pay" and not s.practice and ns.Board then ns.Board.Paid(s.partner, amount) end
     if s.dispute then
       s.balance = balance or math.max(0, s.dispute.host + adj.delta) -- the figure both just agreed to
       s.dispute = nil
@@ -875,16 +884,23 @@ function playerHandlers.BAL(s, balance, kind, amount, lh, lc)
     -- whose "Trade complete" hasn't reached this client yet (it books on arrival)
     if s.payWait and s.payWait.amount == amount then ns.BookPayWait(s)
     elseif not s.practice then s.payEarly = { amount = amount, t = GetTime() } end
+  elseif kind == "mpay" and not ns.TABLE_MAIL then
+    -- table mail is off: no mail payout was ever agreed, so nothing is taken off. The
+    -- house's lower figure then shows as a disagreement (security audit, 2026-12-18)
+    ns.Log("%s says it mailed you %s, but table mail is off and you agreed no mail payout. Not booked.", s.partner, ns.Money(amount, true))
+    ns.Print("|cffff8040%s says it mailed you %s.|r Table gold only moves by trade, so it isn't taken off your balance.", ns.ShortName(s.partner), ns.Money(amount))
   elseif kind == "mpay" then
     s.balance = math.max(0, s.balance - amount)
     if not s.practice then ns.Fire("MAIL_PAID_TO_ME", s.partner, amount) end
+    if not s.practice and ns.Board then ns.Board.Paid(s.partner, amount) end
     ns.Log("%s mailed you %s. Balance %s.", s.partner, ns.Money(amount, true), ns.Money(s.balance, true))
     ns.Print("%s mailed you %s. Check your mailbox (mail with gold can take up to an hour).", ns.ShortName(s.partner), ns.Money(amount))
   end
   compare(s, balance, "after " .. (kind == "mdep" and "mail deposit" or kind == "mpay" and "mail payout" or kind == "late" and "late settlement" or (kind == "pits" or kind == "pitb" or kind == "pitw") and "deathroll" or "trade"))
   if amount ~= 0 then noteAnn(s, lc, lh, balance, kind) end
   local st = not s.practice and amount ~= 0 and hostStat(s.partner)
-  if not s.practice and (kind == "pay" or kind == "mpay") and ns.Board then ns.Board.Paid(s.partner, amount) end
+  -- (a cash-out request goes down only for a payout this client saw: ns.BookPayWait for an
+  -- agreed trade, the correction branch above, or a mail payout when table mail is on)
   if st then
     if kind == "dep" or kind == "mdep" then st.deposited = (st.deposited or 0) + amount end
     if kind == "pay" or kind == "mpay" then
@@ -1634,6 +1650,12 @@ local function tradeComplete()
   end
   t.tt.agreed = true
   t.tt.booked = kind ~= "player pay" -- (a payout to us counts once the house books it)
+  if kind == "player pay" then
+    -- this client saw the agreed payout go through: only that lets a host's later "paid"
+    -- figure lower what we hold with it (Board.lua AwayMessage, CashAck; audit 2026-12-18)
+    local c = ns.db.myClaims and ns.db.myClaims[t.partner]
+    if c and c.payOK and c.payOK.amount == amount then c.payOK.traded = true end
+  end
   if kind == "house dep" then return ns.HouseTradeDone(t.partner, amount) end
   if kind == "house pay" then return ns.HouseTradeDone(t.partner, -amount) end
   -- our own seat (or a host that still holds our gold after we left)
