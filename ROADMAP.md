@@ -1376,3 +1376,22 @@ times in 12). A lone player can't: nobody else sees a secret before sending thei
   nobody is paid by rules their client doesn't check. **Every Deathroll player and host needs
   the new build**; slots and table games are unaffected (protocol 8 and fingerprint unchanged).
 - README, guide HTML and the friends' wiki page updated (the guide PDF needs reprinting, #59).
+
+## 2026-12-18: a host's word alone never pays a debt down (#85, harness only)
+
+From the pre-CurseForge security audit. A tampered house addon could whisper a signed "paid"
+balance for gold it never sent, and the player's client went along with it: away from the
+table it cut the cash-out request and replaced the debt-board claim (the debt vanished from
+the board), and seated a mail payout (`mpay`, with table mail off) came off the balance with
+no dispute. Now:
+- A host's lower figure counts only for a payout this client saw: the agreed trade finished
+  here, or a correction the player accepted. A trade offer that was accepted but then
+  cancelled no longer vouches for anything (also in cash-out receipts).
+- `mpay` is never booked while table mail is off.
+- The debt board's copy of the host's statement only goes down when the player's own book
+  says the same figure.
+- A signed "paid" statement with no payout behind it is kept and shown ("says it paid you,
+  but your addon saw no such payout"), never adopted.
+- A payout trade that finishes while the player's addon is off is no longer taken on the
+  host's word: the host proposes a correction, as for any unbooked trade.
+Protocol and fingerprint unchanged. Test: `tools/test_forgedpay.lua`.
