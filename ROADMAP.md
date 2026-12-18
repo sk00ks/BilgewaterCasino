@@ -1376,11 +1376,12 @@ times in 12). A lone player can't: nobody else sees a secret before sending thei
   the new build**; slots and table games are unaffected (protocol 8 and fingerprint unchanged).
 - README, guide HTML and the friends' wiki page updated (the guide PDF needs reprinting, #59).
 
-## 2026-12-17: v0.21.1 docs for a wider test, guide PDF reprinted (#59, no code change)
+## 2026-12-17: v0.21.1 docs for a wider test, guide PDF reprinted (#59)
 
-- `## Version: 0.21.1` (#78). Lua is unchanged since main 28c4643, so protocol 8 and the build
-  fingerprint are the same as v0.21.0: `/bilgewater version` tells the two apart only by the
-  version number. Gadgetzan Deathroll needs v0.21.1 on every seat and the house (pit rules 2, #72).
+- `## Version: 0.21.1` (#78). This entry changed no Lua; the v0.21.1 build does (see the
+  v0.21.1 summary below). Protocol 8 and the build fingerprint are the same as v0.21.0:
+  `/bilgewater version` tells the two apart only by the version number. Gadgetzan Deathroll
+  needs v0.21.1 on every seat and the house (pit rules 2, #72).
 - The guide prints with the addon's own Inter font (`@font-face` to `BilgewaterCasino/Media/fonts`),
   so Edge and Chrome on any OS lay it out the same. Reprinted with headless Chrome: 35 pages, no
   page left with a stray line.
@@ -1462,3 +1463,20 @@ GitHub issues or the CurseForge page.
 - No wire or fingerprint change: anyone can update without the rest of their table.
 - The CurseForge address is a guess at the project's slug until the page exists: correct
   `ns.BUG_LINKS.curseforge` before release if it differs.
+
+## 2026-12-18: v0.21.1, the CurseForge test build (everything since v0.21.0, harness only)
+
+Built from main 6bb1bca. Protocol 8 and the build fingerprint are unchanged from v0.20.0 and
+v0.21.0, so slots and table games still mix; **Gadgetzan Deathroll needs v0.21.1 on every seat
+and the house** (pit rules 2). Everything below is harness-tested only (all suites on Lua 5.1).
+- Deathroll: a missed reveal cancels the round (#72); rounds survive a house restart, a seated
+  player asks what's on after a login, rail bettors get updates (#57).
+- Debt board: a claim against you under a key that was never yours says not to pay (#57); a
+  host's word alone never pays a debt down (#85); made-up Net identities can't pile up or fake
+  the boards and leaderboard (#88).
+- Cash-out receipts sign amounts over 214,748g correctly (#58).
+- Unproven trade-flag copies and flag answers are capped in saved data (#82).
+- Bug reports for outside testers: a **!** button and `/bilgewater bug` with how-to steps,
+  GitHub and CurseForge links, and secrets cut from the report (#84).
+- Packaging and docs: only `BilgewaterCasino/` at the zip root, Forever-only .toc (#80); no real
+  slot names (#81); guide brought up to date and reprinted (#59); old sim output gone (#83).
