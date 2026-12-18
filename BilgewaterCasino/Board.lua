@@ -85,6 +85,9 @@ ns.On("HOST_SIGNED", function(s)
   local c = mine()[s.partner] or {}
   mine()[s.partner] = c
   if c.lc and c.lc >= hs.lc then return end
+  -- a lower figure is taken only when our own book says the same: a host can sign anything,
+  -- and a statement we disagree with must not shrink the claim we publish (audit, 2026-12-18)
+  if c.bal and hs.bal < c.bal and hs.bal ~= s.balance then return end
   c.lc, c.lh, c.bal, c.sig, c.hostPk, c.t = hs.lc, hs.lh, hs.bal, hs.sig, F.PinnedKey(s.partner), now()
   if c.req and c.req.amount > c.bal then c.req.amount = c.bal end
   if c.bal <= 0 and not c.mailed then c.asked, c.req = nil, nil end
@@ -131,15 +134,41 @@ function B.AwayMessage(host, cmd, a1, a2, a3, a4, a5)
   if cmd == "BAL" then
     local bal, kind, amount, lh, lc = tonumber(a1), a2, tonumber(a3) or 0, a4, tonumber(a5)
     if not bal or not lc or not lh then return end
-    if kind == "mpay" then B.NoteMailed(host, amount) end
-    if kind == "pay" or kind == "mpay" then B.Paid(host, amount) end
-    c.next = { bal = bal, lh = lh, lc = lc }
+    -- A host's word alone never pays a debt down (security audit, 2026-12-18). A lower
+    -- figure counts only for a payout this client saw: the agreed trade finished here
+    -- (payOK.traded, Session.lua), or a correction we accepted (booked by ns.SettleBooked).
+    local ok = not c.bal or bal >= c.bal
+    if kind == "mpay" and ns.TABLE_MAIL then
+      B.NoteMailed(host, amount)
+      B.Paid(host, amount)
+      ok = true
+    elseif kind == "pay" then
+      local po, st = c.payOK, c.settle
+      if po and po.traded and po.amount == amount and now() - (po.t or 0) < 86400 then
+        if not po.reqDone then B.Paid(host, amount) end
+        c.payOK, ok = nil, true
+      elseif st and st.state == "accepted" and not st.booked and st.delta == -amount then
+        ok = true
+      end
+    end
+    c.next = { bal = bal, lh = lh, lc = lc, ok = ok, kind = kind, amount = amount }
   elseif cmd == "SIG" then
     local lc, sig = tonumber(a1), a2
     local nx = c.next
     if not nx or nx.lc ~= lc or (c.lc and c.lc >= lc) then return end
     local key, direct = F.PinnedKey(host)
     if not direct or not F.VerifyHex(key, F.Statement(host, ns.Me(), nx.lc, nx.lh, nx.bal), sig) then return end
+    if not nx.ok then
+      -- signed, but for gold this client never saw paid: kept to show, never adopted
+      c.next = nil
+      c.hostSaysBal = { lc = nx.lc, lh = nx.lh, bal = nx.bal, sig = sig, t = now() }
+      ns.Log("%s signed that your balance with it is now %s (%s %s), but this client saw no such payout. Your claim stays at %s.",
+        host, ns.Money(nx.bal, true), tostring(nx.kind), ns.Money(nx.amount or 0, true), ns.Money(c.bal or 0, true))
+      ns.Print("|cffff8040%s says it paid you %s, but your addon saw no such payout.|r Your balance there and any cash-out stay as they were. If you really got the gold, accept a correction from them.",
+        ns.ShortName(host), ns.Money(nx.amount or 0))
+      ns.Fire("BOARD_CHANGED", host)
+      return
+    end
     c.lc, c.lh, c.bal, c.sig, c.hostPk, c.t, c.next = nx.lc, nx.lh, nx.bal, sig, key, now(), nil
     if c.req and c.req.amount > c.bal then c.req.amount = c.bal end
     if c.bal <= 0 and not c.mailed then c.asked, c.req = nil, nil end
@@ -321,8 +350,8 @@ function B.CashAck(host, id, amount, sig)
     -- payout of exactly the difference (its trade finished while we weren't looking) is
     -- that taken as paid; otherwise both figures are kept and we ask the player.
     local gap, ok = c.req.amount - amount, c.payOK
-    if ok and ok.amount == gap and now() - (ok.t or 0) < 86400 then
-      c.payOK = nil
+    if ok and ok.traded and not ok.reqDone and ok.amount == gap and now() - (ok.t or 0) < 86400 then
+      ok.reqDone = true -- (the host's signed balance for the same payout may still follow: AwayMessage)
       ns.Log("%s says your cash-out #%d was paid down by %s: your addon had accepted that payout. Booked.", host, id, ns.Money(gap, true))
       ns.Print("%s paid you %s of your cash-out (a payout your addon accepted).", ns.ShortName(host), ns.Money(gap))
       if amount <= 0 then

@@ -1,4 +1,4 @@
--- Drek'thar's Spirit Wolves: game math, on Wolf Run Eclipse's rules.
+-- Drek'thar's Spirit Wolves: game math, on the original's rules.
 --
 -- 5 reels x 4 rows, 40 fixed lines, left to right. Every symbol sits on the
 -- reel strips in tall stacks, the Howling Wolf wild included.
@@ -11,7 +11,7 @@
 -- full wild reel 4 adds 10 more (up to 300 a round).
 -- Totems with the Spirit Wheel spin it: a meter's free spins, 5 free spins with
 -- 0-3 wild stacks a spin, or the 5,000x Grand.
--- The wheel can also be bought (BUY_COST x bet), which Wolf Run Eclipse doesn't offer.
+-- The wheel can also be bought (BUY_COST x bet), which the original doesn't offer.
 --
 -- Spin() is deterministic: given the same rng stream and meters it returns the
 -- same result on both clients, so everything below draws rng() in a fixed order.

@@ -1,4 +1,4 @@
--- Nat Pagle's Big Splash: game math, on Big Bass Splash's rules.
+-- Nat Pagle's Big Splash: game math, on the original's rules.
 --
 -- 5 reels x 3 rows, 10 fixed lines, left to right. Nat Pagle is wild.
 -- STRANGLETHORN FISH carry a cash value (2x to 1,000x the bet). In the base game
@@ -100,7 +100,7 @@ G.LINES = {
   { 2, 1, 1, 1, 2 }, { 2, 3, 3, 3, 2 }, { 1, 1, 2, 3, 3 }, { 3, 3, 2, 1, 1 }, { 2, 3, 2, 1, 2 },
 }
 
--- Tuned with tools/sim_bass.lua to Big Bass Splash (96.71%, high volatility, 5,000x).
+-- Tuned with tools/sim_bass.lua to the original (96.71%, high volatility, 5,000x).
 G.Tune = {
   payScale = 21,     -- multiplies every line pay
   -- symbol weights per cell: WILD, SCAT, FISH, H1..H4, L1..L5

@@ -23,7 +23,7 @@ root `LICENSE` so the licence ships in the friends' zip; the two must stay ident
   `StaticPopupDialogs`), and named frames, which must start with `Bilgewater` (for example
   `BilgewaterCasinoFrame`). Anything else at global scope is a bug. `luacheck BilgewaterCasino` (repo
   root, `.luacheckrc`) catches any other global write; add a new allowed global to both.
-- **.toc:** keep `## Interface: 16001, 16000, 11508` current with the Forever client. Add every
+- **.toc:** keep `## Interface: 16001, 16000` current with the Forever client (Forever only until Era is tested, #80). Add every
   new `.lua` file in load order. New files and new media need a full WoW restart, not `/reload`.
 - **SavedVariables (`BilgewaterCasinoDB`) need a migration path.** Existing players keep their
   data: add new fields with `x = x or default` in `ns.InitDB` / `charRec` (Core.lua), never

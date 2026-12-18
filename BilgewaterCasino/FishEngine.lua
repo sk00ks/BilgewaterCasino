@@ -1,4 +1,4 @@
--- Old Murk-Eye's Rainbow Catch: game math, on Le Fisherman's rules.
+-- Old Murk-Eye's Rainbow Catch: game math, on the original's rules.
 --
 -- 6 columns x 5 rows, cluster pays: 5+ matching symbols touching up/down/left/
 -- right pay. Every win is a SUPER CASCADE: every symbol of the winning kind

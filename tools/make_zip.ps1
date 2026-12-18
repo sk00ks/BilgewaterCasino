@@ -1,5 +1,7 @@
 ﻿# Friends' zip: powershell -ExecutionPolicy Bypass -File tools\make_zip.ps1 [-Root <project folder>]
-# Writes dist\BilgewaterCasino-<version>.zip: the addon folder plus "READ ME FIRST - Bilgewater Casino.md" and the guide PDF. AGENTS.md files (agent rules) and load_long.txt are left out.
+# Writes dist\BilgewaterCasino-<version>.zip with ONLY the BilgewaterCasino folder at its root (the CurseForge app
+# unpacks a zip straight into Interface\AddOns, #80). "READ ME FIRST - Bilgewater Casino.md" and the guide PDF go
+# inside the addon folder. AGENTS.md files (agent rules) and load_long.txt are left out.
 # -Root defaults to the folder above tools\. A relative -Root (like "." or "..") is fine.
 param([string]$Root)
 $ErrorActionPreference = 'Stop'
@@ -23,8 +25,8 @@ if (Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage -Recurse -F
 New-Item -ItemType Directory -Force "$stage\BilgewaterCasino" | Out-Null
 robocopy "$Root\BilgewaterCasino" "$stage\BilgewaterCasino" /E /XF load_long.txt AGENTS.md /NJH /NJS /NDL /NP /NFL | Out-Null
 if ($LASTEXITCODE -ge 8) { throw "make_zip: robocopy failed (exit $LASTEXITCODE)" }
-Copy-Item -LiteralPath $readme "$stage\READ ME FIRST - Bilgewater Casino.md"
-Copy-Item -LiteralPath $pdf "$stage\Bilgewater Casino Guide.pdf"
+Copy-Item -LiteralPath $readme "$stage\BilgewaterCasino\READ ME FIRST - Bilgewater Casino.md"
+Copy-Item -LiteralPath $pdf "$stage\BilgewaterCasino\Bilgewater Casino Guide.pdf"
 New-Item -ItemType Directory -Force "$Root\dist" | Out-Null
 $zip = "$Root\dist\BilgewaterCasino-$ver.zip"
 if (Test-Path -LiteralPath $zip) { Remove-Item -LiteralPath $zip -Force -Confirm:$false }
@@ -34,7 +36,7 @@ $tar = "$env:SystemRoot\System32\tar.exe"
 if (-not (Test-Path -LiteralPath $tar)) { throw "make_zip: $tar not found (needs Windows 10 1803 or later)" }
 Push-Location $stage
 try {
-  & $tar -a -c -f $zip BilgewaterCasino "READ ME FIRST - Bilgewater Casino.md" "Bilgewater Casino Guide.pdf"
+  & $tar -a -c -f $zip BilgewaterCasino
   if ($LASTEXITCODE -ne 0) { throw "make_zip: tar.exe failed (exit $LASTEXITCODE)" }
 } finally { Pop-Location }
 "{0}  {1:N1} MB" -f $zip, ((Get-Item -LiteralPath $zip).Length / 1MB)

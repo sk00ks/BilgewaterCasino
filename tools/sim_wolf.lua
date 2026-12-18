@@ -1,4 +1,4 @@
--- Monte Carlo RTP check for WolfEngine.lua (Wolf Run Eclipse rules).
+-- Monte Carlo RTP check for WolfEngine.lua (the original's rules).
 -- The meters carry over from spin to spin, as they do at one bet size in play.
 -- node run.js sim_wolf.lua [spins] [seed] [buys] [KEY=VALUE ...]
 local root = "../BilgewaterCasino/"

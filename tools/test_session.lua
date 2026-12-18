@@ -373,7 +373,7 @@ UIp:SetBoarPick("free")
 check(player.ns.db.boarPick == "free" and UIp:BoarPick() == "free", "pick is remembered")
 UIp:SetBoarPick("lock")
 do
-  -- Piggy Bankin' rules: idols open the pick, 6+ gems lock, a picked lock starts with 6+
+  -- The original's rules: idols open the pick, 6+ gems lock, a picked lock starts with 6+
   local okLock, okPick, okStart, sawLock, sawPick = true, true, true, false, false
   for k = 1, 4000 do
     local res = B.Spin(lcg, nil, false, (k % 2 == 0) and "free" or "lock")
