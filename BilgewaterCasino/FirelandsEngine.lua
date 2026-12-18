@@ -1,4 +1,4 @@
--- Ragnaros's Firelands 1000: game math, on Gates of Olympus 1000's rules.
+-- Ragnaros's Firelands 1000: game math, on the original's rules.
 --
 -- 6 columns x 5 rows, PAY ANYWHERE: 8 or more of a symbol anywhere on the grid
 -- pay (8-9 / 10-11 / 12+). Every win TUMBLES: the winning symbols burn away, the
@@ -100,7 +100,7 @@ function G.CleanMode(m) return G.MODES[m] and m or "base" end
 function G.BuyCost(m) return G.MODES[G.CleanMode(m)].cost end
 
 -- Tuned with tools/sim_firelands.lua (2.4M base spins, 1.2M Double Chance spins and
--- 32k buys over 8 seeds) to Gates of Olympus 1000 (96.50%, high volatility, 15,000x):
+-- 32k buys over 8 seeds) to the original (96.50%, high volatility, 15,000x):
 --   base ~95.5-96.5%: hit rate ~28%, free spins 1 in ~410, averaging ~85-95x
 --   Double Chance ~96-97%: free spins 1 in ~200
 --   free spins buy ~96% (avg ~96x at 100x)

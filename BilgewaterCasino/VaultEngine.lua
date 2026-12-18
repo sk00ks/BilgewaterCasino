@@ -1,6 +1,6 @@
 -- Ironforge Vault: game math.
 --
--- Double Diamond's rules. 3 reels, 1 line across the middle, classic stepper strips
+-- The original's rules. 3 reels, 1 line across the middle, classic stepper strips
 -- with a blank between every symbol.
 -- The AZEROTHIAN DIAMOND is wild for everything. One in a win doubles it, two make it
 -- x4, and three Diamonds pay the top award (1000x).

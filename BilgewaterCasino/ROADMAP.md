@@ -21,12 +21,12 @@
 
 ## Wave 2 slots (2026-12-04)
 - Built to the slot minimum standard, harness-tested, not yet seen in the live client:
-  Firelands 1000 (Gates of Olympus 1000), Smokywood Sweets 1000 (Sugar Rush 1000, with the 500x
-  Super Free Spins) and Lunar Fortunes (88 Fortunes: 243 ways, Moonkin jackpot pick, gong free spins).
+  Firelands 1000, Smokywood Sweets 1000 (with the 500x Super Free Spins) and Lunar Fortunes
+  (243 ways, Moonkin jackpot pick, gong free spins).
 - Firelands and Smokywood swing hard (x1,000 orbs, x1,024 ornaments): their RTPs are within a few
   points of 96.5%; they belong in the final variance-reduced tuning pass.
 
 ## Plinko and pachinko (2026-12-04)
-- Darkmoon Drop (Plinko, table game): Stake's 27 tables, ~99%, up to 1,000x.
+- Darkmoon Drop (Plinko, table game): 27 published tables, ~99%, up to 1,000x.
 - Darkmoon Drop is not seen in the live client yet. Blood God Pachinko was built and then shelved
   (2026-12-04); it lives in `archive/pachinko/` with restore steps.

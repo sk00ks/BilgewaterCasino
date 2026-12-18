@@ -63,7 +63,7 @@ do
     end
   end
   check(tablesOk, "all 27 tables are mirrored, edge-topped and return 98.5-99.3%")
-  check(P.TABLE[16].H[1] == 1000 and P.TABLE[8].L[5] == 0.5 and P.TABLE[16].M[1] == 110, "Stake's printed values (16 High edge 1000x, 8 Low middle 0.5x, 16 Medium edge 110x)")
+  check(P.TABLE[16].H[1] == 1000 and P.TABLE[8].L[5] == 0.5 and P.TABLE[16].M[1] == 110, "published values (16 High edge 1000x, 8 Low middle 0.5x, 16 Medium edge 110x)")
   check(P.CleanMode("16H") == "16H" and P.CleanMode("17H") == P.DEFAULT and P.CleanMode("7L") == P.DEFAULT and P.CleanMode("12X") == P.DEFAULT, "only 8-16 rows and L/M/H are accepted")
 end
 -- the picks

@@ -1,4 +1,4 @@
--- Ravenholdt's Golden Heist: game math, on Le Bandit's rules (Hacksaw Gaming).
+-- Ravenholdt's Golden Heist: game math, on the original's rules.
 --
 -- 6 columns x 5 rows, CLUSTER PAYS: 5 or more of a symbol touching up/down/left/right
 -- pay. The Wanted Poster is wild. SUPER CASCADES: a win removes its symbols AND every
@@ -74,7 +74,7 @@ G.Reveal = {
 }
 
 -- Cluster pays, x bet, by size 5, 6, 7, 8, 9, 10, 11, 12, 13+.
--- Le Bandit's paytable gives 5 and 13+; the sizes between are filled in geometrically.
+-- The original's paytable gives 5 and 13+; the sizes between are filled in geometrically.
 G.Pays = {
   [H1] = { 1, 1.5, 2.5, 4, 6, 10, 20, 40, 100 },
   [H2] = { 0.5, 0.8, 1.2, 2, 3, 5, 10, 20, 50 },
@@ -115,7 +115,7 @@ function G.CleanMode(m) return G.MODES[m] and m or "base" end
 function G.BuyCost(m) return G.MODES[G.CleanMode(m)].cost end
 G.BUY_COST = 100
 
--- Tuned with tools/sim_heist.lua to Le Bandit (96.34%, medium volatility, 10,000x).
+-- Tuned with tools/sim_heist.lua to the original (96.34%, medium volatility, 10,000x).
 G.Tune = {
   payScale = 0.8,
   w = { 3, 4, 4, 5, 5, 20, 20, 21, 21, 22 },  -- paying symbol weights per cell

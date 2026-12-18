@@ -1,4 +1,4 @@
--- Drek'thar's Spirit Wolves (Wolf Run Eclipse rules): the machine's reel window,
+-- Drek'thar's Spirit Wolves (the original's rules): the machine's reel window,
 -- the four moon meters, the Spirit Wheel, paytable and spin playback. It sits in
 -- the shared cabinet built by UI.lua and swaps in when the game is picked.
 local ADDON, ns = ...

@@ -1,6 +1,6 @@
 -- Queen Azshara: game math.
 --
--- Cleopatra's rules. 5 reels x 3 rows, 20 fixed lines paying left to right.
+-- The original's rules. 5 reels x 3 rows, 20 fixed lines paying left to right.
 -- QUEEN AZSHARA is wild on every reel and stands in for everything but the scatter.
 -- A win she stands in for pays double. Lines of only Azshara pay her own (top) pays.
 -- The WELL OF ETERNITY is the scatter: 2 / 3 / 4 / 5 anywhere pay 2x / 5x / 20x / 100x

@@ -1,4 +1,4 @@
--- Al'Akir's Four Winds: game math, on Gates of Olympus's rules.
+-- Al'Akir's Four Winds: game math, on the original's rules.
 --
 -- 6 columns x 5 rows, PAY ANYWHERE: 8 or more of a symbol anywhere on the grid
 -- pay (8-9 / 10-11 / 12+). Every win TUMBLES: the winning symbols blow away, the
@@ -97,7 +97,7 @@ G.MODE_ORDER = { "base", "ante", "buy" }
 function G.CleanMode(m) return G.MODES[m] and m or "base" end
 function G.BuyCost(m) return G.MODES[G.CleanMode(m)].cost end
 
--- Tuned with tools/sim_winds.lua (720k spins over 12 seeds) to Gates of Olympus
+-- Tuned with tools/sim_winds.lua (720k spins over 12 seeds) to the original
 -- (96.50%, high volatility, 5,000x):
 --   base ~96.5%: tumbles ~49.5%, orb boosts ~23.5%, sigil pays ~0.9%, free spins ~22.5%;
 --     hit rate ~28%, free spins 1 in ~430, averaging ~96x

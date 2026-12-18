@@ -259,13 +259,13 @@ Known limits (not fixable in an addon):
 
 ## New machine: Booty Bay Boys: Fully Loaded (2026-12-03)
 
-Seamen's rules (Nolimit City) with a Booty Bay theme: Bloodsail sailors on shore leave.
+An original's rules with a Booty Bay theme: Bloodsail sailors on shore leave.
 4 reels of 3-5-5-3 (225 ways), a multiplier on every position, win respins, Hot Spots,
-Message in a Bottle (xWays), Flaming Grog (molotov), coconuts / powder kegs / naval mines,
+Message in a Bottle (expanding ways), Flaming Grog (molotov), coconuts / powder kegs / naval mines,
 Shore Leave (5 spins) and Shipwrecked & Loaded (7 spins), the Extra Spin after a round,
 Riding the Kraken at 20,000x, Bonus Booster / Big Load / Bigger Load and four buys.
 
-- Choices where Seamen's public rules are silent: a way pays its positions' multipliers
+- Choices where the original's public rules are silent: a way pays its positions' multipliers
   **multiplied** (adding them can't make Big Load pay back), and the Extra Spin price is a
   fitted function of how loaded the board is.
 - Built: `BootyEngine.lua`, `BootyUI.lua`, its own skin, voices (Bloodsail pirates,
@@ -294,8 +294,8 @@ Riding the Kraken at 20,000x, Bonus Booster / Big Load / Bigger Load and four bu
 ## Plan to the soft launch (decided 2026-12-03)
 
 Order chosen by the owner:
-1. **The 4 remaining Vegas slots:** Dragon Link, Buffalo Gold, Cleopatra, Double Diamond /
-   Blazing 7s (each to the slot minimum standard).
+1. **The 4 remaining Vegas slots:** a hold-and-spin, a 1024-ways game, a 20-line game and a
+   three-reel classic (each to the slot minimum standard).
 2. **Launch prep:** host/player version check (refuse to play across builds), `/gallywix bug`
    (copyable report), a one-page friends' guide and a zip, a real two-account test.
 3. **Table games:** Blackjack, Roulette, Keno, Deathroll + Hi-Lo dice.
@@ -307,9 +307,8 @@ After this list, stop and wait for the owner to pick more slots.
 - **Undermine Blackjack** (6 decks, 6:5, dealer hits soft 17): dealt card by card (protocol 7),
   the seed revealed at the end of the hand. A reload mid-hand settles the hand on rejoin; a
   refused action rolls back. `tools/test_blackjack_quick.lua`.
-- **Firelands 1000** (Gates of Olympus 1000), **Smokywood Sweets 1000** (Sugar Rush 1000, plus
-  the 500x Super Free Spins) and **Lunar Fortunes** (88 Fortunes; Lightning Link skipped as a
-  duplicate of Dragon Link). Each has its skin, icons, voices, anticipation, overlays,
+- **Firelands 1000**, **Smokywood Sweets 1000** (plus the 500x Super Free Spins) and **Lunar
+  Fortunes** (a second hold-and-spin was skipped as a duplicate of Onyxia's Hoard). Each has its skin, icons, voices, anticipation, overlays,
   paytable, sim and quick test.
 - Still needs the owner: an in-game look at all four new machines and a two-account test of a
   blackjack hand.
@@ -319,7 +318,7 @@ After this list, stop and wait for the owner to pick more slots.
   its SPIN, the house dropped it, and the hand only started on the 8-second retry. The house now
   keeps an early reveal for the SPIN it belongs to, and the practice table's pretend wire delivers
   in send order. Deals now land in 0.3s (`tools/test_blackjack_speed.lua`).
-- **Darkmoon Drop** (Plinko, table game): Stake's 27 tables, 8-16 rows x Low/Medium/High, ~99%,
+- **Darkmoon Drop** (Plinko, table game): 27 published tables, 8-16 rows x Low/Medium/High, ~99%,
   up to 1,000x. Board, pegs, pockets, history, skin, sounds, voices, test.
 - Next, owner-approved: **Japanese pachinko** (start pocket lottery, kakuhen, attacker rounds;
   a common modern spec: 1 in 319, 65% kakuhen, 10-round jackpots). Built below.
@@ -415,7 +414,7 @@ Everything on the phase lists is built and tested; what's left needs the owner i
   saved-data files were copied to `GallywixEmporium.lua` when the folder was renamed.
 - If an old `GallywixKettles` folder is still installed, the new addon switches it off at
   login and asks the player to delete it.
-- Darkmoon Drop stays at ~99% (owner's call; Stake and BGaming Plinko are 99%, Spribe 97%).
+- Darkmoon Drop stays at ~99% (owner's call; the common online Plinko tables return 97% to 99%).
 - The Blackjack quick test now redeals when a natural ends a hand it needs open (deals come
   from clock-based seeds, so it failed now and then).
 
@@ -444,7 +443,7 @@ to check spins, "you rigged it / it'll steal my gold" worries):
 
 ## 2026-12-06, later: Gurubashi Brawl (v0.17.0)
 
-A new slot on Fist of Destruction's Megamultiplier rules, reskinned as a Horde-against-Alliance
+A new slot on an original's multiplier-edition rules, reskinned as a Horde-against-Alliance
 brawl in the Gurubashi Arena (Short John Mithril's): 5x4, 14 lines, gauntlets that rise into
 wild reels and punch the other side for x2-x200, three chests for the 15,000x top win, Arena
 Brawl / Grand Brawl free spins with Glory and Champion's Charges, the chest edition's roar,
