@@ -1407,4 +1407,6 @@ clear the old sim output.
   they reached us), past 20 per reporter and 1,000 in all; flag answers past 20 per player and
   1,000 in all. `test_tradewatch.lua` section 8.
 - **tools/ tidy (#83):** 141 old sim output files removed; `tools/*.txt` ignored.
+- The stale `BilgewaterCasino/ROADMAP.md` (last written around v0.14, shipped in the zip) is removed:
+  this root ROADMAP.md is the changelog and isn't shipped.
 - All 71 suites pass on Lua 5.1 (harness only). Protocol 8, fingerprint unchanged.
