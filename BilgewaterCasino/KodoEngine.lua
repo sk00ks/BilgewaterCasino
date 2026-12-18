@@ -1,6 +1,6 @@
 -- Mulgore Gold: game math.
 --
--- Buffalo Gold's rules. 5 reels x 4 rows, 1024 ways: a symbol pays when it lands on
+-- The original's rules. 5 reels x 4 rows, 1024 ways: a symbol pays when it lands on
 -- adjacent reels from the left, anywhere on each reel; every combination is a way.
 -- The SUNSET is wild on reels 2, 3 and 4.
 -- GOLD COINS are the scatter: 3 / 4 / 5 anywhere pay 2x / 10x / 20x the bet and start

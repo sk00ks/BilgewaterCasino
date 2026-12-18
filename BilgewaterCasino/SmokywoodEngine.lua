@@ -1,4 +1,4 @@
--- Greatfather Winter's Smokywood Sweets 1000: game math, on Sugar Rush 1000's rules.
+-- Greatfather Winter's Smokywood Sweets 1000: game math, on the original's rules.
 --
 -- 7 columns x 7 rows, CLUSTER PAYS: 5+ matching sweets touching up, down, left or
 -- right pay. Every win TUMBLES: the winning sweets are unwrapped, the rest drop and
@@ -87,7 +87,7 @@ function G.CleanMode(m) return G.MODES[m] and m or "base" end
 function G.BuyCost(m) return G.MODES[G.CleanMode(m)].cost end
 
 -- Tuned with tools/sim_smokywood.lua (900k spins and ~60k buys of each kind over 6 seeds)
--- to Sugar Rush 1000 (96.50%, high volatility, 25,000x):
+-- to the original (96.50%, high volatility, 25,000x):
 --   base ~94-97%: hit rate ~32%, free spins 1 in ~400
 --   free spins buy ~95-96%; Super Free Spins ~95%
 -- The x1,024 ornaments snowball: runs of 6,000 buys swing +-10%, and the free spins

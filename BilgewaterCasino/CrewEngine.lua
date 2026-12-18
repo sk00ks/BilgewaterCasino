@@ -1,4 +1,4 @@
--- Kel'Thuzad's Plague Crew: game math, on Chaos Crew 2's rules (Hacksaw Gaming).
+-- Kel'Thuzad's Plague Crew: game math, on the original's rules.
 --
 -- 5 reels x 5 rows, 19 fixed lines, 3+ of a kind from the left.
 -- MR. BIGGLESWORTH is wild and carries a multiplier (x2-x20); several in one win
@@ -116,7 +116,7 @@ function G.CleanMode(m) return G.MODES[m] and m or "base" end
 function G.BuyCost(m) return G.MODES[G.CleanMode(m)].cost end
 G.BUY_COST = 100
 
--- Tuned with tools/sim_crew.lua to Chaos Crew 2 (96.27%, high volatility, 20,000x).
+-- Tuned with tools/sim_crew.lua to the original (96.27%, high volatility, 20,000x).
 G.Tune = {
   payScale = 1.62,
   w = { 2, 3, 3, 4, 4, 9, 9, 10, 10, 10 },

@@ -1,4 +1,4 @@
--- Westfall's Most Wanted: game math, on Wanted Dead or a Wild's rules.
+-- Westfall's Most Wanted: game math, on the original's rules.
 --
 -- 5 reels x 5 rows, 15 fixed paylines, 3+ of a kind from the leftmost reel pay.
 -- WILDS stand in for every paying symbol.
@@ -113,7 +113,7 @@ G.VS_MULTS = { { 2, 30 }, { 3, 22 }, { 4, 16 }, { 5, 12 }, { 10, 8 }, { 15, 5 },
 -- Dead Man's Hand multiplier coins: { +value, weight }
 G.DMH_MULTS = { { 1, 60 }, { 2, 25 }, { 3, 10 }, { 5, 5 } }
 
--- Tuned with tools/sim_wanted.lua to Wanted Dead or a Wild (96.38%, high, 12,500x;
+-- Tuned with tools/sim_wanted.lua to the original (96.38%, high, 12,500x;
 -- buys 80x / 200x / 400x at 96.27% / 96.33% / 96.43%), 1.9M spins and 72k buys over 24 seeds:
 --   base ~96.5% (two 960k-spin runs: 95.0% and 98.0%; the 12,500x tail swings):
 --     lines ~61% (duel reels ~44%), heist ~14.5%, duel ~11.5%, dead ~9%; hit rate ~22%

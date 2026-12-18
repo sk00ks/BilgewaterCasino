@@ -32,3 +32,5 @@ tools/upload_site.config.json
 !.claude/skills/vulnerability-triage-brocards/
 .claude/settings.local.json
 tools/suite-logs/
+# Simulator and sweep output redirected to files (#83): keep results out of the repo.
+tools/*.txt

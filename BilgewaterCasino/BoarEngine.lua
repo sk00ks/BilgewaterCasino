@@ -1,6 +1,6 @@
 -- Charlga's Blood Hoard: game math.
 --
--- Piggy Bankin' Super Lock's rules. 5 reels x 3 rows, 20 fixed lines.
+-- The original's rules. 5 reels x 3 rows, 20 fixed lines.
 -- Bristleback Tusk is wild on reels 2-5.
 -- RAZORFEN IDOLS are the scatter: 3 / 4 / 5 pay 2x / 15x / 100x the bet and open
 -- the Blood Hoard, where the player's chosen bonus plays:
