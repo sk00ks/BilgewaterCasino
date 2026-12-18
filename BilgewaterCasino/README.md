@@ -115,15 +115,19 @@ Commands:
 | `/bilgewater rotate-key [revoke\|confirm\|cancel]` | A new signing key handed over by the old one; `revoke` if it may have leaked |
 | `/bilgewater deny [name entry reason]` | List debt-board records under your old keys, or deny one you didn't sign (shown as disputed) |
 | `/bilgewater models`, `/bilgewater models preview`, `/bilgewater models host on\|off` | Which 3D models and spell effects this client has; preview them on the open machine; the host standing beside the machine |
-| `/bilgewater voices on\|off`, `/bilgewater log`, `/bilgewater version`, `/bilgewater bug [what happened]` | Voices; the security log; your build; a bug report to copy |
+| `/bilgewater voices on\|off`, `/bilgewater log`, `/bilgewater version`, `/bilgewater bug [what happened]` | Voices; the security log; your build; a bug report to copy, with where to post it |
 
 **Same build only.** A house only seats players running exactly the same build: the same
 version and the same game math (`/bilgewater version` shows both, e.g. `v0.17.0 (795abc00)`). If
 you're turned away for a different build, one of you needs to update.
 
-**Found a bug?** `/bilgewater bug the reels froze on Onyxia` opens a box with your build, client,
-table, last spins and any of the addon's Lua errors, already selected: Ctrl+C and paste it to
-the house owner. Nothing is sent for you.
+**Found a bug?** `/bilgewater bug the reels froze on Onyxia` (or `/casino bug`, or the **!** button at the
+top right of the casino window) opens a box with how to report it, two links to copy (a new
+GitHub issue, which has a bug report form, and the CurseForge page) and the report itself, already
+selected: your build and fingerprint, client, table, last ledger entries and log lines, and any of
+the addon's Lua errors. Ctrl+C, open a link in your browser, say what you did, what you expected
+and what happened, and paste the report. It never holds keys or seeds (long codes are cut to 8
+characters); it does name the house you sit at. Nothing is sent for you.
 
 ## Running a house
 

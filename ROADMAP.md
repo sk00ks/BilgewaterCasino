@@ -1376,3 +1376,21 @@ times in 12). A lone player can't: nobody else sees a secret before sending thei
   nobody is paid by rules their client doesn't check. **Every Deathroll player and host needs
   the new build**; slots and table games are unaffected (protocol 8 and fingerprint unchanged).
 - README, guide HTML and the friends' wiki page updated (the guide PDF needs reprinting, #59).
+
+## 2026-12-18: bug reports for outside testers (#84, harness only)
+
+For the CurseForge test build. The project website isn't shipping with it, so reports go to
+GitHub issues or the CurseForge page.
+- `/bilgewater bug [what you saw]` (also `/casino bug`) and a new **!** button at the top right
+  of the casino window open the report box. It now starts with three how-to steps and two
+  one-line boxes to copy (WoW can't open a browser): a new GitHub issue on the bug report form
+  (`.github/ISSUE_TEMPLATE/bug_report.yml`) and the CurseForge page (`ns.BUG_LINKS`, Report.lua).
+- The report adds the fingerprint on its own line, the client's locale, the last 8 entries of
+  the player's ledger at the table and, for a house, the last 4 entries of its 3 most recent
+  accounts, by seat letter rather than name.
+- No secrets: every run of 16+ hex characters (a seed, key, commitment or hash) is cut to its
+  first 8, in the note, the log lines and the Lua errors too. `test_version_quick.lua` checks
+  the real key seed and the table's secrets never appear.
+- No wire or fingerprint change: anyone can update without the rest of their table.
+- The CurseForge address is a guess at the project's slug until the page exists: correct
+  `ns.BUG_LINKS.curseforge` before release if it differs.

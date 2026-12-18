@@ -83,6 +83,9 @@ function T.newClient(name, money)
   -- time() follows the harness clock (T.now), so suites don't depend on how fast the runner is:
   -- two events a T.run(2) apart are 2 s apart, as in game. time(tbl) still converts a date.
   env.date = os.date
+  -- the Forever client (Classic 1.15-based); numbers here are only shaped like it
+  env.GetBuildInfo = function() return "1.15.8", "60000", "Nov 20 2026", 11508 end
+  env.GetLocale = function() return "enUS" end
   env.time = function(t) if t ~= nil then return os.time(t) end return T.time() end
   env.GetTime = function() return T.now end
   env.debugprofilestop = function() return T.now * 1000 end

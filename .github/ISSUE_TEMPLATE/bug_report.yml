@@ -1,0 +1,72 @@
+name: Bug report
+description: Something in Bilgewater Casino didn't work. Start with /bilgewater bug in game.
+title: "[Bug] "
+labels: ["bug", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! The quickest way to give us everything we need:
+
+        1. In game, type `/bilgewater bug what you saw` (or `/casino bug`, or click the **!** button at the top right of the casino window).
+        2. The report in that box is already selected: press **Ctrl+C**.
+        3. Fill in the fields below and paste the report into the last one.
+
+        The report holds your build and fingerprint, client, table, last ledger entries and log lines, and the addon's own Lua errors. It never holds signing keys or seeds (long codes are cut to 8 characters). It does name the house you sit at and players in your log: blank names out if you'd rather.
+        **Never paste anything from your SavedVariables file** (`BilgewaterCasino.lua`): it holds your signing key.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you saw, in a sentence or two. Screenshots help.
+      placeholder: The reels froze on Onyxia after free spins ended.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: What were you doing?
+      description: The steps right before it, as far as you remember.
+      placeholder: |
+        1. Sat at a house (or the practice table)
+        2. Bought free spins on ...
+        3. ...
+    validations:
+      required: false
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect instead?
+    validations:
+      required: false
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where were you?
+      options:
+        - Practice table
+        - Sitting at someone else's house (real gold)
+        - Running my own house
+        - Gadgetzan Deathroll
+        - Not at a table (menu, Net, debt board, ...)
+    validations:
+      required: true
+  - type: dropdown
+    id: gold
+    attributes:
+      label: Did gold go missing or a balance look wrong?
+      description: These get looked at first.
+      options:
+        - "No"
+        - "Yes"
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: The /bilgewater bug report
+      description: Paste the whole box here (Ctrl+V).
+      render: text
+    validations:
+      required: true
