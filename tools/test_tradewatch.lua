@@ -160,4 +160,49 @@ do
   check(said(player, "Nobody by that name has flagged you"), "can't answer someone who never flagged you")
 end
 
+print("8. Net copies of unproven flags and answers stay bounded; proven ones stay (#82)")
+do
+  local TWh, d = host.ns.TradeWatch, host.ns.TradeWatch.db()
+  local kinds = host.ns.Net.kinds
+  local function flagFrom(origin, who, extra)
+    local body = table.concat({ 1, "x", host.ns.Board.Now(), "open", "player", "dep", 0, 0, 0, 0, 0, "self", 0, "Somebody" }, "~")
+    if extra then body = body .. "~" .. extra end
+    kinds["flag:" .. who]({ kind = "flag:" .. who, body = body, origin = origin, seq = 1 })
+  end
+  local function count(origin)
+    local n = 0
+    for _, list in pairs(d.net) do for o in pairs(list) do if not origin or o == origin then n = n + 1 end end end
+    return n
+  end
+  -- a proven copy: the house's own flag about the player, carrying the player's signed trade offer
+  local f1 = flags(host)[1]
+  flagFrom(host.name, player.name, table.concat({ f1.pcmd, f1.pkind, f1.pamt, f1.pt, f1.psig }, "~"))
+  local proven = d.net[player.name] and d.net[player.name][host.name]
+  check(proven and TWh.Proven(proven), "a flag with the player's own signed trade offer is proven")
+  for i = 1, 30 do flagFrom("Spammer-Realm", "Madeup" .. i) run(1) end
+  check(count("Spammer-Realm") == TWh.NET_PER_ORIGIN, "one reporter keeps at most " .. TWh.NET_PER_ORIGIN .. " unproven flags (" .. count("Spammer-Realm") .. ")")
+  check(d.net.Madeup30 and d.net.Madeup30["Spammer-Realm"] and not d.net.Madeup1, "the oldest went first")
+  -- an unproven copy that outlived its Net record goes at the next prune
+  d.net.Madeup30["Spammer-Realm"].seen = host.ns.Board.Now() - TWh.TTL - 1
+  flagFrom("Other-Realm", "Someone")
+  check(not d.net.Madeup30, "an unproven flag older than the Net record's life is dropped")
+  -- many reporters: the total stays capped, and the proven flag survives
+  for o = 1, 55 do for i = 1, 20 do flagFrom("Sock" .. o .. "-Realm", "Name" .. o .. "x" .. i) end end
+  check(count() <= TWh.NET_MAX + 1, "saved copies stay capped (" .. count() .. ")")
+  check(d.net[player.name] and d.net[player.name][host.name] == proven, "the proven flag is never dropped")
+  -- answers: one player answering made-up reporters
+  for i = 1, 30 do
+    kinds["flagre:Rep" .. i]({ kind = "flagre:Rep" .. i, body = "ab~sorry", origin = "Chatty-Realm", seq = i })
+  end
+  local n = 0
+  for _ in pairs(d.answers["Chatty-Realm"] or {}) do n = n + 1 end
+  check(n == TWh.ANSWERS_PER_ORIGIN, "one player keeps at most " .. TWh.ANSWERS_PER_ORIGIN .. " answers (" .. n .. ")")
+  for o = 1, 55 do for i = 1, 20 do
+    kinds["flagre:Rep" .. i]({ kind = "flagre:Rep" .. i, body = "ab~sorry", origin = "Ans" .. o .. "-Realm", seq = i })
+  end end
+  n = 0
+  for _, list in pairs(d.answers) do for _ in pairs(list) do n = n + 1 end end
+  check(n <= TWh.ANSWERS_MAX, "answers stay capped in all (" .. n .. ")")
+end
+
 print("PASSED test_tradewatch")
