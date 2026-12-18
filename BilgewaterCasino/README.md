@@ -16,7 +16,7 @@ Players deposit gold by trade and spin against it. Everyone involved needs the a
 
 1. Copy the `BilgewaterCasino` folder into your WoW Forever `Interface\AddOns` folder.
 2. In game, check the client's interface number: `/dump select(4, GetBuildInfo())`.
-   If it isn't 16001, 16000 or 11508, put that number on the `## Interface:` line
+   If it isn't 16001 or 16000, put that number on the `## Interface:` line
    of `BilgewaterCasino.toc` (or tick "Load out of date AddOns").
 3. **Fully restart the game** after installing or updating. WoW only picks up new
    texture and sound files (the `Media` folder) at startup, so `/reload` isn't enough.

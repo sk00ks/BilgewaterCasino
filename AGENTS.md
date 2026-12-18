@@ -62,7 +62,8 @@ Triage labels: [docs/agents/triage-labels.md](docs/agents/triage-labels.md).
 Repo-wide rules (folder details are in the child files):
 - **No Python.** Use node for scripts. Lua is run through the Fengari harness in `tools/`.
 - **Lua 5.1, WoW: Forever client only.** The addon targets the Forever client (Classic-based,
-  `## Interface: 16001, 16000, 11508`). There are no Retail, Wrath or Cata builds.
+  `## Interface: 16001, 16000`). There are no Retail, Classic Era, Wrath or Cata builds:
+  Era (11508) was dropped from the .toc until it is tested there (#80).
 - **Games copy real slots' rules and published stats** (RTP, volatility, max win, features,
   buys) but use only original Warcraft names, icons and art; never the original's names,
   characters, art or look. Tune only hidden math; never invent visible mechanics to fix it.

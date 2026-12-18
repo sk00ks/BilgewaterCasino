@@ -18,7 +18,7 @@ simulators, media generators, the polish audit, website export and packaging.
 - `check_toc.js`, `check_syntax.lua`, `check_limits.js` (Lua 5.1's 60-upvalue limit, which Fengari
   doesn't enforce): preflight checks.
 - `gen_ed25519.js` + `ed25519.template.lua`: build `Libs/ed25519.lua`.
-- `make_zip.ps1`: builds the friends' release zip on the owner's Windows PC.
+- `make_zip.ps1`: builds the release zip (GitHub and CurseForge) on the owner's Windows PC: only `BilgewaterCasino/` at its root.
 - `export_site.*`, `upload_site.js`: website data. `upload_site.config.json` is git-ignored and
   must stay out of the repo.
 
