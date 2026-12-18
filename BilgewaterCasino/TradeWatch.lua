@@ -39,6 +39,12 @@ TW.AFTER_DONE = 20    -- keep watching after a completed trade, until it's booke
 TW.CAPABLE = 600      -- they answered a ping this recently: their addon has the watch
 TW.KEEP = 60          -- flags kept per character
 TW.TTL = 30 * 86400   -- how long a flag record lives on Bilgewater Net
+-- Net copies kept in saved data (#82). Flags with signed proof of a trade are kept for good
+-- (owner, 2026-12-09); unproven ones are junk anyone can make up, so they are capped:
+TW.NET_PER_ORIGIN = 20  -- unproven flags kept per reporter (their oldest go first)
+TW.NET_MAX = 1000       -- unproven flags kept in all
+TW.ANSWERS_PER_ORIGIN = 20 -- answers kept per answering player
+TW.ANSWERS_MAX = 1000   -- answers kept in all
 
 ns.PER_CHAR.tradeFlags = true
 ns.PER_CHAR.tradeWatchLive = true
@@ -543,8 +549,10 @@ local function applyAnswer(r)
   local a = parseAnswer(r)
   if not a or rep == "" or rep == r.origin then return end
   local d = db()
+  a.seen = now()
   d.answers[r.origin] = d.answers[r.origin] or {}
   d.answers[r.origin][rep] = a
+  TW.PruneAnswers(r.origin)
   ns.Fire("BOARD_CHANGED")
 end
 
@@ -553,10 +561,89 @@ local function apply(r)
   local p = parseNet(r)
   if not p or who == "" then return end
   p.who = who
+  p.seen = now()
   local d = db()
   d.net[who] = d.net[who] or {}
   d.net[who][r.origin] = p
+  TW.PruneNet(r.origin)
   ns.Fire("BOARD_CHANGED")
+end
+
+-- Saved Net copies stay bounded (#82). Only flags without a valid proof are ever dropped: one
+-- older than TW.TTL since it reached us (as long as its Net record lives), and beyond that the
+-- oldest first, past TW.NET_PER_ORIGIN for one reporter or TW.NET_MAX in all. Times are when the
+-- record reached us (p.seen), never the reporter's own. A flag whose subject's key we don't know
+-- yet counts as unproven here; proven flags are never dropped. origin: check only that reporter's
+-- flags against its cap (nil: everything).
+function TW.PruneNet(origin)
+  local d, t = db(), now()
+  local all, mine = {}, {}
+  for who, list in pairs(d.net) do
+    for o, p in pairs(list) do
+      local seen = tonumber(p.seen)
+      if not seen then seen = t p.seen = t end -- kept from before #82: its clock starts now
+      local old = seen < t - TW.TTL
+      if (not origin or o == origin or old) and not TW.Proven(p) then
+        if old then list[o] = nil
+        else
+          local e = { who = who, o = o, seen = seen }
+          if o == origin then mine[#mine + 1] = e end
+          all[#all + 1] = e
+        end
+      end
+    end
+    if not next(list) then d.net[who] = nil end
+  end
+  local function drop(list, keep)
+    if #list <= keep then return end
+    table.sort(list, function(a, b) return a.seen < b.seen end)
+    for i = 1, #list - keep do
+      local e = list[i]
+      local l = d.net[e.who]
+      if l then l[e.o] = nil if not next(l) then d.net[e.who] = nil end end
+    end
+  end
+  if origin then
+    drop(mine, TW.NET_PER_ORIGIN)
+    -- the overall cap: a full pass only once the saved copies outgrow it
+    local n = 0
+    for _, list in pairs(d.net) do for _ in pairs(list) do n = n + 1 end end
+    if n > TW.NET_MAX then return TW.PruneNet(nil) end
+  else
+    drop(all, TW.NET_MAX)
+  end
+end
+
+-- Answers: one per (answering player, reporter), signed by the answering player. Capped per
+-- player and in all, oldest first by when they reached us.
+function TW.PruneAnswers(origin)
+  local d, all, n = db(), {}, 0
+  for o, list in pairs(d.answers) do
+    local mine = {}
+    for rep, a in pairs(list) do
+      if not tonumber(a.seen) then a.seen = now() end
+      local e = { o = o, rep = rep, seen = a.seen }
+      all[#all + 1] = e
+      if o == origin then mine[#mine + 1] = e end
+    end
+    if #mine > TW.ANSWERS_PER_ORIGIN then
+      table.sort(mine, function(a, b) return a.seen < b.seen end)
+      for i = 1, #mine - TW.ANSWERS_PER_ORIGIN do list[mine[i].rep] = nil end
+    end
+    if not next(list) then d.answers[o] = nil end
+  end
+  for _, list in pairs(d.answers) do for _ in pairs(list) do n = n + 1 end end
+  if n <= TW.ANSWERS_MAX then return end
+  table.sort(all, function(a, b) return a.seen < b.seen end)
+  for i = 1, #all do
+    if n <= TW.ANSWERS_MAX then break end
+    local l = d.answers[all[i].o]
+    if l and l[all[i].rep] then
+      l[all[i].rep] = nil
+      n = n - 1
+      if not next(l) then d.answers[all[i].o] = nil end
+    end
+  end
 end
 
 if ns.Net then

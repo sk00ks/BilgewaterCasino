@@ -1,4 +1,4 @@
--- Silas Darkmoon's Faire Sweets: game math, on Sweet Bonanza 1000's rules.
+-- Silas Darkmoon's Faire Sweets: game math, on the original's rules.
 --
 -- 6 columns x 5 rows, SCATTER PAYS: 8 or more of the same sweet anywhere on the
 -- screen pay. Every win TUMBLES: the winning sweets vanish, the rest drop and new
@@ -98,7 +98,7 @@ G.MODE_ORDER = { "base", "ante", "buy", "super" }
 function G.CleanMode(m) return G.MODES[m] and m or "base" end
 function G.BuyCost(m) return G.MODES[G.CleanMode(m)].cost end
 
--- Tuned with tools/sim_faire.lua to Sweet Bonanza 1000 (96.53%, very high volatility, 25,000x).
+-- Tuned with tools/sim_faire.lua to the original (96.53%, very high volatility, 25,000x).
 G.Tune = {
   payScale = 2.72,     -- multiplies every sweet pay
   w = { 3, 5, 6, 7, 9, 10, 11, 12, 13 },  -- sweet weights per cell (base game)

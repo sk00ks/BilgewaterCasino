@@ -1,4 +1,4 @@
--- The Horseman's Hallow's Treats: game math, on Sugar Rush's rules.
+-- The Horseman's Hallow's Treats: game math, on the original's rules.
 --
 -- 7 columns x 7 rows, CLUSTER PAYS: 5+ matching treats touching up, down, left or
 -- right pay. Every win TUMBLES: the winning treats are eaten, the rest drop and new
@@ -85,7 +85,7 @@ function G.CleanMode(m) return G.MODES[m] and m or "base" end
 function G.BuyCost(m) return G.MODES[G.CleanMode(m)].cost end
 
 -- Tuned with tools/sim_treats.lua (960k spins and ~60k buys over 12 seeds) to
--- Sugar Rush (96.50%, high volatility, 5,000x):
+-- The original (96.50%, high volatility, 5,000x):
 --   base ~96.5-97%: tumbles ~72.8% (candles ~1.7%), free spins ~24%; hit rate ~32%,
 --     free spins 1 in ~420
 --   free spins buy ~96.5% (runs of 24k buys still swing +-3x: the candles snowball)

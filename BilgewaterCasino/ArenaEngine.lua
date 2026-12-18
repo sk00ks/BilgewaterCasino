@@ -1,6 +1,6 @@
--- Short John Mithril's Gurubashi Brawl: game math, on the rules of Fist of
--- Destruction's Megamultiplier edition (Hacksaw Gaming), reskinned: Horde (red)
--- against Alliance (blue) in the Gurubashi Arena.
+-- Short John Mithril's Gurubashi Brawl: game math, on the original's rules (its
+-- multiplier edition), reskinned: Horde (red) against Alliance (blue) in the
+-- Gurubashi Arena.
 --
 -- 5 reels x 4 rows, 14 fixed lines, 3+ of a kind from the left. A wild-only line
 -- pays as the top champion.

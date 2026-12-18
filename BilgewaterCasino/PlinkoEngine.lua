@@ -1,4 +1,4 @@
--- Rinling's Darkmoon Drop: game math, on Plinko's rules (Stake's paytables).
+-- Rinling's Darkmoon Drop: game math, on Plinko's rules (a published set of online paytables).
 --
 -- A ball drops through a triangle of pegs, 8 to 16 rows. At every peg it goes left or
 -- right, 50/50, and lands in one of the rows + 1 pockets along the bottom. Each pocket

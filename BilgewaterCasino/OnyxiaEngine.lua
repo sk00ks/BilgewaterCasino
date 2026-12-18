@@ -1,6 +1,6 @@
 -- Onyxia's Hoard: game math.
 --
--- Dragon Link's rules. 5 reels x 3 rows, 25 fixed lines. Onyxia is wild on reels 2-5.
+-- The original's rules. 5 reels x 3 rows, 25 fixed lines. Onyxia is wild on reels 2-5.
 -- FIREBALLS land on every reel, each carrying a prize: an amount (x bet) or the MINI or
 -- MINOR jackpot.
 -- 6+ fireballs start DEEP BREATH (hold and spin): the fireballs lock and the other
