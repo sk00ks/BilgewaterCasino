@@ -1,4 +1,4 @@
--- Ahn'Qiraj's Hand of the Anubisath: game math, on Hand of Anubis's rules (Hacksaw).
+-- Ahn'Qiraj's Hand of the Anubisath: game math, on the original's rules.
 --
 -- 5 columns x 6 rows, CLUSTER PAYS: 5 or more touching up/down/left/right pay, and
 -- every win cascades (the winning symbols go, the rest drop, new ones fall in).
@@ -78,7 +78,7 @@ G.JudgeSyms = {
 }
 
 -- Cluster pays, x bet, by size 5, 6, 7, 8, 9, 10, 11+.
--- Hand of Anubis's paytable gives 5 and 11+; the sizes between are filled in.
+-- The original's paytable gives 5 and 11+; the sizes between are filled in.
 G.Pays = {
   [H1] = { 1, 1.5, 2.5, 5, 10, 25, 60 },
   [H2] = { 0.5, 1, 2, 4, 8, 15, 40 },
@@ -109,7 +109,7 @@ function G.CleanMode(m) return G.MODES[m] and m or "base" end
 function G.BuyCost(m) return G.MODES[G.CleanMode(m)].cost end
 G.BUY_COST = 129
 
--- Tuned with tools/sim_anubis.lua to Hand of Anubis (96.24%, high volatility, 10,000x).
+-- Tuned with tools/sim_anubis.lua to the original (96.24%, high volatility, 10,000x).
 G.Tune = {
   payScale = 1,
   w = { 0.6, 0.6, 0.8, 0.8, 1, 22, 24, 25, 26, 28 },

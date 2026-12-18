@@ -37,6 +37,7 @@ B.CLAIM_TTL = 30 * 86400 -- the longest the net carries a record; renewed daily 
                          -- debt we hold never expires from our own board while something is owed.
 B.GRACE = 0              -- (was a day's "pending" notice; now none)
 B.PER_PLAYER = 10        -- claims one player can have on our board
+B.MAX_SECONDHAND = 200   -- claims kept from players whose key we only have second-hand
 B.ACK_WAIT = 8           -- seconds a new cash-out request waits for the host's receipt before we warn
 B.RCPT_TTL = 7 * 86400   -- a host's receipt passed along Bilgewater Net (rcpt:<player>)
 B.stats = { claims = 0, invalid = 0, rebuttals = 0 }
@@ -84,6 +85,9 @@ ns.On("HOST_SIGNED", function(s)
   local c = mine()[s.partner] or {}
   mine()[s.partner] = c
   if c.lc and c.lc >= hs.lc then return end
+  -- a lower figure is taken only when our own book says the same: a host can sign anything,
+  -- and a statement we disagree with must not shrink the claim we publish (audit, 2026-12-18)
+  if c.bal and hs.bal < c.bal and hs.bal ~= s.balance then return end
   c.lc, c.lh, c.bal, c.sig, c.hostPk, c.t = hs.lc, hs.lh, hs.bal, hs.sig, F.PinnedKey(s.partner), now()
   if c.req and c.req.amount > c.bal then c.req.amount = c.bal end
   if c.bal <= 0 and not c.mailed then c.asked, c.req = nil, nil end
@@ -130,15 +134,41 @@ function B.AwayMessage(host, cmd, a1, a2, a3, a4, a5)
   if cmd == "BAL" then
     local bal, kind, amount, lh, lc = tonumber(a1), a2, tonumber(a3) or 0, a4, tonumber(a5)
     if not bal or not lc or not lh then return end
-    if kind == "mpay" then B.NoteMailed(host, amount) end
-    if kind == "pay" or kind == "mpay" then B.Paid(host, amount) end
-    c.next = { bal = bal, lh = lh, lc = lc }
+    -- A host's word alone never pays a debt down (security audit, 2026-12-18). A lower
+    -- figure counts only for a payout this client saw: the agreed trade finished here
+    -- (payOK.traded, Session.lua), or a correction we accepted (booked by ns.SettleBooked).
+    local ok = not c.bal or bal >= c.bal
+    if kind == "mpay" and ns.TABLE_MAIL then
+      B.NoteMailed(host, amount)
+      B.Paid(host, amount)
+      ok = true
+    elseif kind == "pay" then
+      local po, st = c.payOK, c.settle
+      if po and po.traded and po.amount == amount and now() - (po.t or 0) < 86400 then
+        if not po.reqDone then B.Paid(host, amount) end
+        c.payOK, ok = nil, true
+      elseif st and st.state == "accepted" and not st.booked and st.delta == -amount then
+        ok = true
+      end
+    end
+    c.next = { bal = bal, lh = lh, lc = lc, ok = ok, kind = kind, amount = amount }
   elseif cmd == "SIG" then
     local lc, sig = tonumber(a1), a2
     local nx = c.next
     if not nx or nx.lc ~= lc or (c.lc and c.lc >= lc) then return end
     local key, direct = F.PinnedKey(host)
     if not direct or not F.VerifyHex(key, F.Statement(host, ns.Me(), nx.lc, nx.lh, nx.bal), sig) then return end
+    if not nx.ok then
+      -- signed, but for gold this client never saw paid: kept to show, never adopted
+      c.next = nil
+      c.hostSaysBal = { lc = nx.lc, lh = nx.lh, bal = nx.bal, sig = sig, t = now() }
+      ns.Log("%s signed that your balance with it is now %s (%s %s), but this client saw no such payout. Your claim stays at %s.",
+        host, ns.Money(nx.bal, true), tostring(nx.kind), ns.Money(nx.amount or 0, true), ns.Money(c.bal or 0, true))
+      ns.Print("|cffff8040%s says it paid you %s, but your addon saw no such payout.|r Your balance there and any cash-out stay as they were. If you really got the gold, accept a correction from them.",
+        ns.ShortName(host), ns.Money(nx.amount or 0))
+      ns.Fire("BOARD_CHANGED", host)
+      return
+    end
     c.lc, c.lh, c.bal, c.sig, c.hostPk, c.t, c.next = nx.lc, nx.lh, nx.bal, sig, key, now(), nil
     if c.req and c.req.amount > c.bal then c.req.amount = c.bal end
     if c.bal <= 0 and not c.mailed then c.asked, c.req = nil, nil end
@@ -320,8 +350,8 @@ function B.CashAck(host, id, amount, sig)
     -- payout of exactly the difference (its trade finished while we weren't looking) is
     -- that taken as paid; otherwise both figures are kept and we ask the player.
     local gap, ok = c.req.amount - amount, c.payOK
-    if ok and ok.amount == gap and now() - (ok.t or 0) < 86400 then
-      c.payOK = nil
+    if ok and ok.traded and not ok.reqDone and ok.amount == gap and now() - (ok.t or 0) < 86400 then
+      ok.reqDone = true -- (the host's signed balance for the same payout may still follow: AwayMessage)
       ns.Log("%s says your cash-out #%d was paid down by %s: your addon had accepted that payout. Booked.", host, id, ns.Money(gap, true))
       ns.Print("%s paid you %s of your cash-out (a payout your addon accepted).", ns.ShortName(host), ns.Money(gap))
       if amount <= 0 then
@@ -503,9 +533,14 @@ local function applyClaim(r)
     return
   end
   if not old then
-    local n = 0
-    for _, c in pairs(bdb().claims) do if c.player == player then n = n + 1 end end
+    local n, second = 0, 0
+    for _, c in pairs(bdb().claims) do
+      if c.player == player then n = n + 1 end
+      if not c.direct then second = second + 1 end
+    end
     if n >= B.PER_PLAYER then return end
+    -- claims from players whose key was only passed on to us: any number of those can be made up
+    if not r.direct and second >= B.MAX_SECONDHAND then return end
   end
   -- when we first saw this debt (kept through renewals, reset once it was paid)
   claim.first = old and old.bal > 0 and old.first or now()
@@ -1049,8 +1084,10 @@ function B.Tidy()
   if ns.db.archive then return end -- the owner's archive keeps everything until pruned
   local t = now()
   for id, c in pairs(bdb().claims) do
-    local _, owed = B.Status(c)
-    if (c.exp or 0) < t and (owed or 0) <= 0 then bdb().claims[id] = nil end
+    local st, owed = B.Status(c)
+    -- (a claim whose host key we never had first-hand proves nothing on our board: once the
+    -- player stops renewing it, it goes, or made-up hosts would fill the saved data forever)
+    if (c.exp or 0) < t and ((owed or 0) <= 0 or st == "unconfirmed") then bdb().claims[id] = nil end
   end
   for id, rb in pairs(bdb().rebuttals) do
     if t - (rb.seen or 0) > 30 * 86400 and not bdb().claims[id] then bdb().rebuttals[id] = nil end

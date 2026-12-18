@@ -44,9 +44,9 @@ is `node run_suites.js` (about 5 minutes on Lua 5.1), in the foreground; CI also
 |---|---|---|
 | 7 | No new leaked globals | check 2c passes (or N/A with the reason if luacheck isn't installed here); new named frames start with `Bilgewater` (luacheck can't see frame names); a new allowed global goes in `.luacheckrc` and BilgewaterCasino/AGENTS.md together |
 | 8 | SavedVariables migration | any new or changed field in `BilgewaterCasinoDB` is defaulted in `ns.InitDB`/`charRec`, old shapes are converted, no money record can be dropped. N/A if untouched |
-| 9 | .toc version / protocol | `## Version` bumped for a release build; `## Interface` still `16001, 16000, 11508`; if `ns.PROTOCOL` or the fingerprint changed, the PR says the whole table needs the new build |
+| 9 | .toc version / protocol | `## Version` bumped for a release build; `## Interface` still `16001, 16000` (Forever only, #80); if `ns.PROTOCOL` or the fingerprint changed, the PR says the whole table needs the new build |
 | 10 | Change history | user-facing change has a dated `ROADMAP.md` section (the changelog) |
-| 11 | Packaging | N/A: no `.pkgmeta`. Release zips are built by the owner with `tools/make_zip.ps1` |
+| 11 | Packaging | N/A: no `.pkgmeta`. Release zips are built by the owner with `tools/make_zip.ps1`: only the `BilgewaterCasino/` folder at the zip root (READ ME FIRST and the guide PDF go inside it), so the CurseForge app can unpack it straight into AddOns (#80) |
 
 ## Manual in-game checklist (the owner runs this)
 

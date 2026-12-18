@@ -4,12 +4,18 @@
 <meta charset="utf-8">
 <title>Bilgewater Casino: How It Works</title>
 <style>
+  /* The addon ships Inter (SIL OFL 1.1): the guide prints the same with Edge, Chrome or any OS. */
+  @font-face { font-family: "Guide Sans"; font-weight: 400; src: url("../BilgewaterCasino/Media/fonts/Inter-Regular.ttf"); }
+  @font-face { font-family: "Guide Sans"; font-weight: 500; src: url("../BilgewaterCasino/Media/fonts/Inter-Medium.ttf"); }
+  @font-face { font-family: "Guide Sans"; font-weight: 600; src: url("../BilgewaterCasino/Media/fonts/Inter-SemiBold.ttf"); }
+  @font-face { font-family: "Guide Sans"; font-weight: 700; src: url("../BilgewaterCasino/Media/fonts/Inter-Bold.ttf"); }
+  @font-face { font-family: "Guide Sans"; font-weight: 800; src: url("../BilgewaterCasino/Media/fonts/Inter-ExtraBold.ttf"); }
   @page { size: Letter; margin: 0.6in 0.65in 0.7in 0.65in;
-    @bottom-center { content: "Bilgewater Casino  ·  page " counter(page); font: 8pt "Segoe UI", sans-serif; color: #8a7a5a; } }
+    @bottom-center { content: "Bilgewater Casino  ·  page " counter(page); font: 8pt "Guide Sans", "Segoe UI", sans-serif; color: #8a7a5a; } }
   @page :first { @bottom-center { content: none; } }
   :root { --ink:#1d1a16; --muted:#5f574b; --gold:#b8860b; --gold2:#e0b14a; --dark:#16130f; --line:#e3dccd; --soft:#faf6ec; --red:#a8322a; --green:#2f7d3b; --blue:#2c5d8f; }
   * { box-sizing: border-box; }
-  body { font-family: "Segoe UI", Arial, sans-serif; color: var(--ink); font-size: 9.6pt; line-height: 1.38; margin: 0; }
+  body { font-family: "Guide Sans", "Segoe UI", Arial, sans-serif; color: var(--ink); font-size: 9.6pt; line-height: 1.38; margin: 0; }
   h1 { font-size: 21pt; margin: 0 0 4pt; color: var(--dark); letter-spacing: .3pt; }
   h1 .num { color: var(--gold); margin-right: 6pt; }
   h2 { font-size: 13pt; margin: 14pt 0 4pt; color: var(--dark); border-bottom: 1.5pt solid var(--gold2); padding-bottom: 2pt; }
@@ -45,7 +51,7 @@
   .grid4 figure { margin: 0; }
   .grid4 figcaption { text-align: center; font-weight: 600; color: var(--ink); font-size: 8pt; }
   .tag { display: inline-block; font-size: 7.5pt; padding: 0 4pt; border-radius: 6pt; background: #efe6cf; color: #6b5420; margin-right: 2pt; }
-  svg text { font-family: "Segoe UI", Arial, sans-serif; }
+  svg text { font-family: "Guide Sans", "Segoe UI", Arial, sans-serif; }
   .cover { display: block; }
   .cover figure img { max-height: 3.7in; width: auto !important; }
   .cover-top { background: linear-gradient(135deg, #16130f 0%, #2b2014 60%, #4a3413 100%); color: #f3d98b; border-radius: 8pt; padding: 26pt 28pt 22pt; }
@@ -76,10 +82,10 @@
     <div class="title">Bilgewater Casino</div>
     <div class="sub">Provably fair slots and table games you play against a friend's gold. How to get started, the 28 machines and their maths, the simulations behind every payout percentage, signed ledgers, the Bilgewater Net player network, the debt board and the security model.</div>
     <div class="cover-meta">
-      <div><b>0.21.0</b>addon version</div>
+      <div><b>0.21.1</b>addon version</div>
       <div><b>8</b>wire protocol</div>
       <div><b>22 + 5 + 1</b>slots, table games, PvP</div>
-      <div><b>10 Dec 2026</b>document date</div>
+      <div><b>17 Dec 2026</b>document date</div>
     </div>
   </div>
   <figure style="margin:14pt 0 0">
@@ -116,11 +122,11 @@
 
 <h2>Install (2 minutes)</h2>
 <ol>
-  <li>Unzip. Copy the <code>BilgewaterCasino</code> folder into <code>World of Warcraft\_forever_\Interface\AddOns\</code>. Had an older test build? Delete the old <code>GallywixEmporium</code> folder first.</li>
+  <li><b>CurseForge app:</b> set the game version to <b>Forever</b> first (otherwise it looks for Retail files), then install Bilgewater Casino. <b>By hand:</b> unzip and copy the <code>BilgewaterCasino</code> folder into <code>World of Warcraft\_forever_\Interface\AddOns\</code>, so the <code>.toc</code> sits at <code>AddOns\BilgewaterCasino\BilgewaterCasino.toc</code>. Had an older test build? Delete the old <code>GallywixEmporium</code> folder first.</li>
   <li><b>Fully restart WoW</b>, not just <code>/reload</code>: the art and sounds only load at startup.</li>
   <li>On the character screen, open <b>AddOns</b> and make sure <b>Bilgewater Casino</b> is ticked. If it says "out of date", tick <b>Load out of date AddOns</b>.</li>
 </ol>
-<div class="note">Everyone at a table needs <b>the same build</b>. <code>/bilgewater version</code> should show <b>v0.21.0</b>. v0.20.0 and v0.21.0 share a build fingerprint, so they can sit together, but update anyway: the newer fixes (signing keys, trade proof, seat and correction checks) protect whoever has them. No v0.19 build (still called Gallywix's Emporium) can sit with either. A house turns away a different build, so grab the latest zip if that happens.</div>
+<div class="note">Everyone at a table needs <b>the same build</b>. <code>/bilgewater version</code> should show <b>v0.21.1</b>. v0.20.0, v0.21.0 and v0.21.1 share a build fingerprint, so slots and table games still mix, but update anyway: the newer fixes protect whoever has them. <b>Gadgetzan Deathroll needs v0.21.1 on every seat and the house</b> (its round rules changed). No v0.19 build (still called Gallywix's Emporium) can sit with any of them. A house turns away a different build, so update if that happens. This is a <b>test build</b>: English only, made for WoW: Forever.</div>
 
 <div class="two">
 <div>
@@ -158,7 +164,7 @@
 </section>
 
 <!-- ===================== 1 ===================== -->
-<section class="chapter">
+<section class="chapter tight">
 <h1><span class="num">1</span>What the addon is</h1>
 <p class="lead">Bilgewater Casino is a World of Warcraft addon for the WoW: Forever client. It runs slot machines and table games that players play against <b>another player's gold</b>, with every spin provably fair and every balance signed by both sides.</p>
 
@@ -196,16 +202,16 @@
   <li>A player can edit their own saved files; the design makes such edits <i>detectable</i>, not impossible.</li>
 </ul>
 <p>The answer to these is evidence and visibility: signed statements, receipts and a public debt board.</p>
+<h3>Under the hood</h3>
+<div class="kpi" style="flex-wrap:wrap;margin-bottom:0">
+  <div style="flex:1 1 40%"><b>~55,000</b><span>lines of Lua, 79 files</span></div>
+  <div style="flex:1 1 40%"><b>28</b><span>game engines and UIs</span></div>
+  <div style="flex:1 1 40%"><b>100</b><span>test and sim scripts</span></div>
+  <div style="flex:1 1 40%"><b>3</b><span>SHA-256, Ed25519, chains</span></div>
+</div>
 </div>
 </div>
 
-<h2>Under the hood</h2>
-<div class="kpi">
-  <div><b>~51,900</b><span>lines of Lua across 77 files</span></div>
-  <div><b>28</b><span>game engines, each with its own UI</span></div>
-  <div><b>85</b><span>test and simulation scripts</span></div>
-  <div><b>3</b><span>crypto primitives: SHA-256, Ed25519, hash chains</span></div>
-</div>
 
 </section>
 
@@ -379,29 +385,29 @@
 
 <h2>At a glance</h2>
 <table>
-  <tr><th>Machine</th><th>Based on</th><th>Layout</th><th class="r">Top win</th><th>Volatility</th><th>Feature buys</th></tr>
-  <tr><td>Goblin Gumbo Kettles</td><td>a hold-and-win kettle game (rules v9)</td><td>5×3, 243 ways</td><td class="r">5,000x</td><td>High</td><td>—</td></tr>
-  <tr><td>Spirit Wolves</td><td>Wolf Run Eclipse</td><td>5×4, 40 lines</td><td class="r">5,000x</td><td>High</td><td>Wheel 58x</td></tr>
-  <tr><td>Gilneas Moonrage</td><td>house design</td><td>5×4, 50 lines</td><td class="r">5,000x</td><td>High</td><td>Bonus 285x</td></tr>
-  <tr><td>Faire Sweets</td><td>Sweet Bonanza 1000</td><td>6×5, pay anywhere</td><td class="r">25,000x</td><td>Very high</td><td>100x, Super 500x, Ante</td></tr>
-  <tr><td>Big Splash</td><td>Big Bass Splash</td><td>5×3, 10 lines</td><td class="r">5,000x</td><td>High</td><td>100x</td></tr>
-  <tr><td>Golden Heist</td><td>Le Bandit</td><td>6×5, clusters</td><td class="r">10,000x</td><td>Medium</td><td>Hunt 3x, Prism 50x, 100x, 250x</td></tr>
-  <tr><td>Plague Crew</td><td>Chaos Crew 2</td><td>5×5, 19 lines</td><td class="r">20,000x</td><td>High</td><td>Hunt 5x, Epic 200x, 100x–500x</td></tr>
-  <tr><td>Hand of the Anubisath</td><td>Hand of Anubis</td><td>5×6, clusters</td><td class="r">10,000x</td><td>High</td><td>129x, 200x</td></tr>
-  <tr><td>Blood Hoard</td><td>Piggy Bankin' Super Lock</td><td>5×3, 20 lines</td><td class="r">10,000x</td><td>Medium</td><td>Lock 55x, Free 51x</td></tr>
-  <tr><td>Rainbow Catch</td><td>Le Fisherman</td><td>6×5, clusters</td><td class="r">15,000x</td><td>Medium</td><td>Lure 3x, Pearl 50x, Epic 500x, 60x, 250x</td></tr>
-  <tr><td>Four Winds</td><td>Gates of Olympus</td><td>6×5, pay anywhere</td><td class="r">5,000x</td><td>High</td><td>Double 1.25x, 100x</td></tr>
-  <tr><td>Hallow's Treats</td><td>Sugar Rush</td><td>7×7, clusters</td><td class="r">5,000x</td><td>High</td><td>100x</td></tr>
-  <tr><td>Most Wanted</td><td>Wanted Dead or a Wild</td><td>5×5, 15 lines</td><td class="r">12,500x</td><td>High</td><td>80x, 200x, 400x</td></tr>
-  <tr><td>Booty Bay Boys: Fully Loaded</td><td>Seamen</td><td>3-5-5-3, 225 ways</td><td class="r">20,000x</td><td>High</td><td>Pump It Up 2.5x, Big Load 9x, Bigger Load 80x, 100x, Lucky Dip 220x, 500x, Coconut Cream 2,000x</td></tr>
-  <tr><td>Onyxia's Hoard</td><td>Dragon Link</td><td>5×3, 25 lines</td><td class="r">5,000x</td><td>High</td><td>—</td></tr>
-  <tr><td>Mulgore Gold</td><td>Buffalo Gold</td><td>5×4, 1,024 ways</td><td class="r">5,000x</td><td>Medium</td><td>—</td></tr>
-  <tr><td>Queen Azshara</td><td>Cleopatra</td><td>5×3, 20 lines</td><td class="r">10,000x</td><td>Medium</td><td>—</td></tr>
-  <tr><td>Ironforge Vault</td><td>Double Diamond</td><td>3 reels, 1 line</td><td class="r">1,000x</td><td>Medium</td><td>—</td></tr>
-  <tr><td>Firelands 1000</td><td>Gates of Olympus 1000</td><td>6×5, pay anywhere</td><td class="r">15,000x</td><td>Very high</td><td>Double 1.25x, 100x</td></tr>
-  <tr><td>Smokywood Sweets 1000</td><td>Sugar Rush 1000</td><td>7×7, clusters</td><td class="r">25,000x</td><td>Very high</td><td>100x, Super 500x</td></tr>
-  <tr><td>Lunar Fortunes</td><td>88 Fortunes</td><td>5×3, 243 ways</td><td class="r">2,500x</td><td>Medium</td><td>—</td></tr>
-  <tr><td>Gurubashi Brawl</td><td>Fist of Destruction (Megamultiplier)</td><td>5×4, 14 lines</td><td class="r">15,000x</td><td>High</td><td>Hunt 3x, Haymaker 50x, Charge 250x, 110x, 275x</td></tr>
+  <tr><th>Machine</th><th>Layout</th><th class="r">Top win</th><th>Volatility</th><th>Feature buys</th></tr>
+  <tr><td>Goblin Gumbo Kettles</td><td>5×3, 243 ways</td><td class="r">5,000x</td><td>High</td><td>—</td></tr>
+  <tr><td>Spirit Wolves</td><td>5×4, 40 lines</td><td class="r">5,000x</td><td>High</td><td>Wheel 58x</td></tr>
+  <tr><td>Gilneas Moonrage</td><td>5×4, 50 lines</td><td class="r">5,000x</td><td>High</td><td>Bonus 285x</td></tr>
+  <tr><td>Faire Sweets</td><td>6×5, pay anywhere</td><td class="r">25,000x</td><td>Very high</td><td>100x, Super 500x, Ante</td></tr>
+  <tr><td>Big Splash</td><td>5×3, 10 lines</td><td class="r">5,000x</td><td>High</td><td>100x</td></tr>
+  <tr><td>Golden Heist</td><td>6×5, clusters</td><td class="r">10,000x</td><td>Medium</td><td>Hunt 3x, Prism 50x, 100x, 250x</td></tr>
+  <tr><td>Plague Crew</td><td>5×5, 19 lines</td><td class="r">20,000x</td><td>High</td><td>Hunt 5x, Epic 200x, 100x–500x</td></tr>
+  <tr><td>Hand of the Anubisath</td><td>5×6, clusters</td><td class="r">10,000x</td><td>High</td><td>129x, 200x</td></tr>
+  <tr><td>Blood Hoard</td><td>5×3, 20 lines</td><td class="r">10,000x</td><td>Medium</td><td>Lock 55x, Free 51x</td></tr>
+  <tr><td>Rainbow Catch</td><td>6×5, clusters</td><td class="r">15,000x</td><td>Medium</td><td>Lure 3x, Pearl 50x, Epic 500x, 60x, 250x</td></tr>
+  <tr><td>Four Winds</td><td>6×5, pay anywhere</td><td class="r">5,000x</td><td>High</td><td>Double 1.25x, 100x</td></tr>
+  <tr><td>Hallow's Treats</td><td>7×7, clusters</td><td class="r">5,000x</td><td>High</td><td>100x</td></tr>
+  <tr><td>Most Wanted</td><td>5×5, 15 lines</td><td class="r">12,500x</td><td>High</td><td>80x, 200x, 400x</td></tr>
+  <tr><td>Booty Bay Boys: Fully Loaded</td><td>3-5-5-3, 225 ways</td><td class="r">20,000x</td><td>High</td><td>Pump It Up 2.5x, Big Load 9x, Bigger Load 80x, 100x, Lucky Dip 220x, 500x, Coconut Cream 2,000x</td></tr>
+  <tr><td>Onyxia's Hoard</td><td>5×3, 25 lines</td><td class="r">5,000x</td><td>High</td><td>—</td></tr>
+  <tr><td>Mulgore Gold</td><td>5×4, 1,024 ways</td><td class="r">5,000x</td><td>Medium</td><td>—</td></tr>
+  <tr><td>Queen Azshara</td><td>5×3, 20 lines</td><td class="r">10,000x</td><td>Medium</td><td>—</td></tr>
+  <tr><td>Ironforge Vault</td><td>3 reels, 1 line</td><td class="r">1,000x</td><td>Medium</td><td>—</td></tr>
+  <tr><td>Firelands 1000</td><td>6×5, pay anywhere</td><td class="r">15,000x</td><td>Very high</td><td>Double 1.25x, 100x</td></tr>
+  <tr><td>Smokywood Sweets 1000</td><td>7×7, clusters</td><td class="r">25,000x</td><td>Very high</td><td>100x, Super 500x</td></tr>
+  <tr><td>Lunar Fortunes</td><td>5×3, 243 ways</td><td class="r">2,500x</td><td>Medium</td><td>—</td></tr>
+  <tr><td>Gurubashi Brawl</td><td>5×4, 14 lines</td><td class="r">15,000x</td><td>High</td><td>Hunt 3x, Haymaker 50x, Charge 250x, 110x, 275x</td></tr>
 </table>
 
 <h2>Table games</h2>
@@ -411,7 +417,7 @@
   <tr><td>Steamwheedle Roulette</td><td>European roulette, one zero. Up to 10 chips a spin, one per spot, each its own bet: a number (35 to 1), a dozen or column (2 to 1), or red/black, odd/even, 1-18/19-36 (1 to 1).</td><td class="r">97.3%</td><td class="r">36x</td></tr>
   <tr><td>Tinker Town Keno</td><td>Mark 1 to 10 of 80 numbers (or QUICK PICK); 20 balls drop. Pays by marks and catches.</td><td class="r">95.0–96.4%</td><td class="r">5,000x</td></tr>
   <tr><td>Grim Guzzler Dice</td><td><b>Hi-Lo:</b> call over or under a line on a roll of 1-100 (over 50 pays 1.92x, over 97 pays 32x). <b>Deathroll:</b> take turns rolling down from 100, 1,000 or 10,000; whoever rolls a 1 loses (a win pays 1.92x). <b>ROLL: BY HAND</b> waits for your click on each of your rolls.</td><td class="r">96%</td><td class="r">32x</td></tr>
-  <tr><td>Darkmoon Drop</td><td>Plinko on Stake's 27 tables: 8 to 16 rows of pegs, Low, Medium or High risk. The edges pay the most: High risk on 16 rows pays 1,000x, 1 drop in 32,768.</td><td class="r">98.9–99.2%</td><td class="r">1,000x</td></tr>
+  <tr><td>Darkmoon Drop</td><td>Plinko on 27 published tables: 8 to 16 rows of pegs, Low, Medium or High risk. The edges pay the most: High risk on 16 rows pays 1,000x, 1 drop in 32,768.</td><td class="r">98.9–99.2%</td><td class="r">1,000x</td></tr>
   <tr><td>Undermine Blackjack</td><td>6 decks, a fresh shoe every hand, blackjack pays 6 to 5, dealer hits soft 17 and peeks. Double on any two cards; split one pair once. Dealt card by card; the seed is revealed when the hand ends and your addon replays every card.</td><td class="r">~98% with basic strategy</td><td class="r">8x</td></tr>
 </table>
 
@@ -474,7 +480,7 @@
   <tr><td>Plague Crew</td><td class="r">96.3%</td><td class="r"><b>96.0% ± 5.6</b></td><td class="r">96.3%</td><td>Bonus 1 in 515</td></tr>
   <tr><td>Hand of the Anubisath</td><td class="r">96.2%</td><td class="r"><b>97.4% ± 4.4</b></td><td class="r">96.24%</td><td>Underworld 1 in 359</td></tr>
   <tr><td>Blood Hoard</td><td class="r">96.0%</td><td class="r">98.3% ± 2.7 (Free pick)</td><td class="r">96.02%</td><td>Some bonus 1 in ~113</td></tr>
-  <tr><td>Rainbow Catch</td><td class="r">96.3%</td><td class="r">98.4% ± 7.4</td><td class="r">Le Fisherman</td><td>Shallows 1 in ~380</td></tr>
+  <tr><td>Rainbow Catch</td><td class="r">96.3%</td><td class="r">98.4% ± 7.4</td><td class="r">~96%</td><td>Shallows 1 in ~380</td></tr>
   <tr><td>Four Winds</td><td class="r">96.5%</td><td class="r">96.8% ± 2.4</td><td class="r">96.50%</td><td>Free spins 1 in ~430</td></tr>
   <tr><td>Hallow's Treats</td><td class="r">96.5%</td><td class="r">99.3% ± 4.4</td><td class="r">96.50%</td><td>Free spins 1 in ~420</td></tr>
   <tr><td>Most Wanted</td><td class="r">96.4%</td><td class="r">97.5% ± 5.7</td><td class="r">96.38%</td><td>Heist 1 in ~520</td></tr>
@@ -620,9 +626,10 @@
 <h2>Rotating and revoking a key</h2>
 <ul>
   <li><code>/bilgewater rotate-key</code> makes a new key (once a day). It goes live after a <code>/reload</code> saves it; the old key signs a handover sent to everyone you have a seat, gold or a debt with, and across Bilgewater Net. <code>cancel</code> throws a waiting key away.</li>
-  <li><code>/bilgewater rotate-key revoke</code> does the same at once for a key that may have leaked: anything new signed with the old key still shows as owed but never counts as confirmed.</li>
+  <li><code>/bilgewater rotate-key revoke</code> does the same at once for a key that may have leaked. A revoke <b>disputes, never erases</b>: everything any of your keys ever signed keeps verifying, so a revoke can't wipe a countersigned payment off the debt board. If someone signed records with your leaked key, <code>/bilgewater deny</code> lists the debt-board records signed under your old keys and <code>/bilgewater deny &lt;name&gt; &lt;entry&gt; [reason]</code> publishes a signed denial: the record then shows as <b>disputed</b>, with your reason, never as unpaid or gone.</li>
   <li>A rotation never changes balances, debts, disputes or cash-outs; old signatures stay valid. Recent rotations show "rotated key" in host lists and on the debt board.</li>
-  <li>Two different handovers from one old key: the character shows <b>signing key contested</b> and gold with them freezes until they show their key themselves (being seated, or <code>/bilgewater rotate-key confirm</code>). A key change with no handover shows <b>new key, unverified</b> for 30 days.</li>
+  <li><b>Only the character can change their own key.</b> Other clients switch to a new key only on the character's own word, which the WoW server stamps (their whisper, their seat or trade). A handover passed on by someone else is checked and kept as <b>key change pending, unconfirmed</b>: it changes nothing and freezes nothing until the character shows the key themselves.</li>
+  <li>Two different handovers from one old key, both whispered by the character themselves: they show <b>signing key contested</b> and gold with them freezes until they show their key (being seated, or <code>/bilgewater rotate-key confirm</code>). A key change with no handover shows <b>new key, unverified</b> for 30 days.</li>
   <li>While WoW runs the seed is kept out of the saved data and written back at logout; a crash keeps the last saved copy. New keys mix in extra randomness.</li>
 </ul>
 
@@ -899,8 +906,9 @@
 
 <h2>The harness</h2>
 <p><code>tools/harness.lua</code> builds complete clients from the real addon files: WoW API stand-ins (trades, mail, money, timers, GUIDs, chat errors for offline players), message queues between clients, and simulated time. A fast fake signer is used by default; <code>test_signatures.lua</code> switches to the real Ed25519.</p>
+<p>Every suite runs on <b>real Lua 5.1</b> (the game's Lua, with doubles and its own <code>string.format</code>) as well as on Fengari, and GitHub runs the preflight checks and all suites on every pull request. None of this runs the WoW client itself.</p>
 
-<h2>Suites (57 test scripts, 8 Dec 2026)</h2>
+<h2>Suites (71 test scripts, 17 Dec 2026)</h2>
 <table>
   <tr><th style="width:24%">Test</th><th>What it proves</th></tr>
   <tr><td><code>test_verify.lua</code></td><td>Every spin is kept and re-runs to the same result; a changed seed, payout or balance is caught; the spin checker, replay, <code>/bilgewater verify</code> and the Is it safe? page.</td></tr>
@@ -918,6 +926,10 @@
   <tr><td><code>test_board.lua</code></td><td>Claims, doctored claims, payment clearing, replayed claims answered.</td></tr>
   <tr><td><code>test_names.lua</code></td><td>Names with and without a realm.</td></tr>
   <tr><td><code>test_cheats.lua</code></td><td>Each attack from the 4 December audit, played against the real code.</td></tr>
+  <tr><td><code>test_keys.lua</code> · <code>test_denials.lua</code> · <code>test_gate.lua</code> · <code>test_wire.lua</code></td><td>Key rotation, pending relayed handovers, contests; denials after a revoke; the inbound message gate; strict wire numbers and size caps.</td></tr>
+  <tr><td><code>test_pit_quick.lua</code> · <code>test_pit_audit.lua</code></td><td>Gadgetzan Deathroll: commit-reveal, rake, rail bets, a missed reveal cancelling the round, settling after a restart.</td></tr>
+  <tr><td><code>test_leaderboard.lua</code> · <code>test_watch.lua</code> · <code>test_bigsums.lua</code></td><td>The leaderboard counts only figures both sides signed; watching a seat changes nothing; signed amounts past 214,748g.</td></tr>
+  <tr><td><code>test_ui_crawl.lua</code></td><td>Clicks every button on every page and machine and fails on any Lua error.</td></tr>
   <tr><td><code>test_community.lua</code></td><td>Presence, chat, communities, auto-invite, the welcome popup, the directory and relay nudges.</td></tr>
   <tr><td><code>test_version_quick.lua</code></td><td>Different builds refuse to play together; <code>/bilgewater bug</code> reports (fingerprint, ledger, links, no secrets, the <b>!</b> button).</td></tr>
   <tr><td><code>test_blackjack_speed.lua</code></td><td>Blackjack deals land in under half a second.</td></tr>
@@ -926,12 +938,13 @@
 </table>
 
 <h2>Checked in game (WoW: Forever)</h2>
-<div class="note">Everything added since v0.18.7 (cash-out requests, the freeze and BOOKS window, corrections, trade watch, Deathroll, win models, the rehearsal) is <b>tested in the harness only</b> so far.</div>
+<div class="note">Everything added since v0.18.7 (cash-out requests, the freeze and BOOKS window, corrections, trade watch, Deathroll, signing-key changes and denials, the leaderboard, watching a seat, win models, the rehearsal) is <b>tested in the harness only</b> so far.</div>
 <ul>
   <li class="ok">No errors at login or reload after a full client restart.</li>
   <li class="ok">Signing key created; the open-house record goes out signed.</li>
   <li class="ok">Settings rows fit; practice spins play and verify on the first 13 machines; practice play signs nothing.</li>
-  <li>Still to see: the 13 machines added since in game, and everything that needs a second player: a real two-account session (deposit, spins, a blackjack hand, cash out), host-list notes and debt flags, the deposit warning popup, community invites and the welcome popup. This first weekend with friends is that test.</li>
+  <li class="ok">Two players seated on WoW: Forever's realm-less "First Surname" names (after the v0.18.2 fix); being stood up by the host (fixed in v0.18.3).</li>
+  <li>Still to see: the machines added since the first 13, and most of what needs a second player: a full two-account money session on the current build (deposit, spins, cash out, a correction), Gadgetzan Deathroll, key changes and denials, host-list notes and debt flags, the deposit warning popup, community invites and the welcome popup.</li>
 </ul>
 </section>
 
@@ -943,7 +956,7 @@
 <ul>
   <li><b>Blizzard's rules.</b> Casinos have a long history of enforcement, and advertising one is reportable. WoW: Forever watches unusual gold movement between players. The addon never advertises in public chat; moving gold for games of chance is at your own risk. A friends-only table is low-risk.</li>
   <li><b>Trial and veteran accounts</b> can't send addon messages, so they can't play or host.</li>
-  <li><b>Same or connected realms only, same faction:</b> whispers don't cross.</li>
+  <li><b>Same faction:</b> whispers don't cross factions. WoW: Forever has no realms; on a realm-based client, same or connected realms only.</li>
   <li><b>Table gold moves by trade only:</b> both addons see a trade happen; mail can't be checked from both sides.</li>
   <li><b>Every trade needs a click:</b> it's a protected action.</li>
   <li><b>Updates</b> that add files need a full client restart; <code>/reload</code> isn't enough.</li>
@@ -957,7 +970,7 @@
   <tr><td>3 · Bilgewater Net</td><td class="ok">Built: signed records, open houses, catch-up, presence, net chat with slow mode, the communities directory, auto-invite and the welcome popup.</td></tr>
   <tr><td>4 · Debt board and reputation</td><td class="ok">Built: deposit warnings, the cash-out point, host records, the debt board page, reputation on host lists, linked characters.</td></tr>
   <tr><td>5 · Public website</td><td><span class="ok">Built, not published:</span> the owner's client archives every signed record (<code>/bilgewater archive on</code>); a script on the owner's PC exports them; a static site checks every signature itself and shows who owes what. Published only by the owner.</td></tr>
-  <tr><td>Still to do</td><td>Two-account checks in game, the first community (<i>Bilgewater Net 1</i>), and choosing where the website lives.</td></tr>
+  <tr><td>Still to do</td><td>Two-account checks in game, a public test with players outside the friends group, the first community (<i>Bilgewater Net 1</i>), and choosing where the website lives.</td></tr>
 </table>
 
 <h2>Ruled out, and why</h2>
@@ -1024,7 +1037,8 @@
   <tr><td><code>/bilgewater cashout [host] [copper]</code></td><td>Ask for your gold back, seated or not. <code>cancel &lt;host&gt;</code> takes it back; <code>confirm &lt;host&gt;</code> agrees the host paid part.</td></tr>
   <tr><td><code>/bilgewater dispute Name</code></td><td>The BOOKS window with that house or player.</td></tr>
   <tr><td><code>/bilgewater debts</code> · <code>/bilgewater paid &lt;host&gt;</code></td><td>Print the debt board / accept a host's signed word that it paid you.</td></tr>
-  <tr><td><code>/bilgewater flags [name]</code></td><td>Signed mid-trade warnings.</td></tr>
+  <tr><td><code>/bilgewater flags [name]</code> · <code>/bilgewater flags answer Name &lt;text&gt;</code></td><td>Signed mid-trade warnings / answer a flag someone put on you (100 characters).</td></tr>
+  <tr><td><code>/bilgewater deny</code> · <code>/bilgewater deny Name entry [reason]</code></td><td>List debt-board records signed under your old keys / dispute one after a leaked key.</td></tr>
   <tr><td><code>/bilgewater models [preview]</code> · <code>/bilgewater models host on|off</code></td><td>Check which models and effects this client has / preview the big-win look / show or hide the host beside the machine.</td></tr>
   <tr><td><code>/bilgewater stats [house]</code> · <code>/bilgewater safe</code> · <code>/bilgewater verify [n]</code></td><td>Stats / Is it safe? / check a spin again.</td></tr>
   <tr><td><code>/bilgewater netchat on|off</code></td><td>Net chat in your chat window.</td></tr>
@@ -1039,12 +1053,12 @@
   <tr><td>Crypto libraries</td><td><code>Libs/sha256.lua</code>, <code>Libs/ed25519.lua</code> (generated by <code>tools/gen_ed25519.js</code>)</td></tr>
   <tr><td>Core and fairness</td><td><code>Core.lua</code> (saved data, settings, money), <code>Fair.lua</code> (hash chains, spin stream, ledger chain, signing, key and character pinning)</td></tr>
   <tr><td>Game engines</td><td><code>Engine.lua</code> (Kettles), <code>WolfEngine</code>, <code>WorgenEngine</code>, <code>FaireEngine</code>, <code>BassEngine</code>, <code>HeistEngine</code>, <code>CrewEngine</code>, <code>AnubisEngine</code>, <code>BoarEngine</code>, <code>FishEngine</code>, <code>WindsEngine</code>, <code>TreatsEngine</code>, <code>WantedEngine</code>, <code>BootyEngine</code>, <code>OnyxiaEngine</code>, <code>KodoEngine</code>, <code>AzsharaEngine</code>, <code>VaultEngine</code>, <code>FirelandsEngine</code>, <code>SmokywoodEngine</code>, <code>LunarEngine</code>, <code>ArenaEngine</code>; table games <code>RouletteEngine</code>, <code>KenoEngine</code>, <code>DiceEngine</code>, <code>PlinkoEngine</code>, <code>BlackjackEngine</code></td></tr>
-  <tr><td>Table protocol</td><td><code>Session.lua</code> (player side and wire protocol), <code>House.lua</code> (house side), <code>Dispute.lua</code> + <code>DisputeUI.lua</code> (BOOKS and corrections), <code>TradeWatch.lua</code> (mid-trade warnings), <code>Pit.lua</code> (Deathroll), <code>Keys.lua</code> (key rotation), <code>Mail.lua</code> (table mail, switched off)</td></tr>
-  <tr><td>Network</td><td><code>Net.lua</code> (Bilgewater Net), <code>Community.lua</code> (presence, chat, communities, invites), <code>Board.lua</code> (debt board), <code>Report.lua</code> (bug reports)</td></tr>
+  <tr><td>Table protocol</td><td><code>Session.lua</code> (player side and wire protocol), <code>House.lua</code> (house side), <code>Dispute.lua</code> + <code>DisputeUI.lua</code> (BOOKS and corrections), <code>TradeWatch.lua</code> (mid-trade warnings), <code>Pit.lua</code> + <code>PitEngine.lua</code> + <code>PitUI.lua</code> (Deathroll), <code>Keys.lua</code> (key rotation), <code>Mail.lua</code> (table mail, switched off)</td></tr>
+  <tr><td>Network</td><td><code>Net.lua</code> (Bilgewater Net), <code>Community.lua</code> (presence, chat, communities, invites), <code>Board.lua</code> (debt board and denials), <code>Leaderboard.lua</code> (the signed leaderboard), <code>Report.lua</code> (bug reports)</td></tr>
   <tr><td>Interface</td><td><code>UI.lua</code> (machine frame), one <code>*UI.lua</code> per game, <code>Lobby.lua</code> (the casino), <code>FX.lua</code>, <code>Models.lua</code> (win models), <code>Voices.lua</code></td></tr>
 </table>
 
-<h2>Glossary</h2>
+<div class="tight"><h2>Glossary</h2>
 <table>
   <tr><th style="width:24%">Term</th><th>Meaning</th></tr>
   <tr><td>RTP</td><td>Return to player: the long-run share of stakes paid back as wins.</td></tr>
@@ -1056,6 +1070,7 @@
   <tr><td>Pinning</td><td>Remembering the first key (or character ID) seen for a name, and flagging changes.</td></tr>
   <tr><td>Relayed key</td><td>A key learned from a third player rather than its owner; never trusted for debts.</td></tr>
 </table>
+</div>
 </section>
 
 </body>

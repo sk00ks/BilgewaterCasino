@@ -1,8 +1,8 @@
--- Booty Bay Boys: Fully Loaded: game math, on Seamen's rules (Nolimit City).
+-- Booty Bay Boys: Fully Loaded: game math, on the original's rules.
 --
 -- 4 reels of 3-5-5-3 rows, 225 ways, 3 or 4 of a kind from the leftmost reel.
 -- WILD (the Tramp Stamp Anchor) stands in for every paying symbol.
--- MESSAGE IN A BOTTLE (xWays): turns into 2 to 4 of one paying symbol; every bottle
+-- MESSAGE IN A BOTTLE (expanding ways): turns into 2 to 4 of one paying symbol; every bottle
 --   on a spin reveals the same symbol.
 -- FLAMING GROG (molotov): turns wild and sets its whole reel ablaze with Hot Spots.
 -- Every position carries a multiplier (1x to start). A way's multiplier is its
@@ -77,7 +77,7 @@ G.Symbols = {
   [MINE] = sym("Naval Mine", "INV_Misc_Bomb_02", "INV_Misc_Bomb_01"),
 }
 
--- pays for 3 / 4 of a kind, x total bet per way (Seamen's paytable)
+-- pays for 3 / 4 of a kind, x total bet per way (the original's paytable)
 G.Pays = {
   [1] = { 0.2, 0.4 },
   [2] = { 0.15, 0.25 },
@@ -116,7 +116,7 @@ function G.BuyCost(m, levels)
   return G.MODES[m].cost
 end
 
--- Tuned with tools/sim_booty.lua to Seamen (96.04%, high, 20,000x, hit rate ~20%,
+-- Tuned with tools/sim_booty.lua to the original (96.04%, high, 20,000x, hit rate ~20%,
 -- bonus 1 in ~263; buys 96%).
 G.Tune = {
   -- symbol weights per position: 1-9, WILD, XWAYS, GROG

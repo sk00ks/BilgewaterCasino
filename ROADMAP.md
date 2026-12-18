@@ -259,13 +259,13 @@ Known limits (not fixable in an addon):
 
 ## New machine: Booty Bay Boys: Fully Loaded (2026-12-03)
 
-Seamen's rules (Nolimit City) with a Booty Bay theme: Bloodsail sailors on shore leave.
+An original's rules with a Booty Bay theme: Bloodsail sailors on shore leave.
 4 reels of 3-5-5-3 (225 ways), a multiplier on every position, win respins, Hot Spots,
-Message in a Bottle (xWays), Flaming Grog (molotov), coconuts / powder kegs / naval mines,
+Message in a Bottle (expanding ways), Flaming Grog (molotov), coconuts / powder kegs / naval mines,
 Shore Leave (5 spins) and Shipwrecked & Loaded (7 spins), the Extra Spin after a round,
 Riding the Kraken at 20,000x, Bonus Booster / Big Load / Bigger Load and four buys.
 
-- Choices where Seamen's public rules are silent: a way pays its positions' multipliers
+- Choices where the original's public rules are silent: a way pays its positions' multipliers
   **multiplied** (adding them can't make Big Load pay back), and the Extra Spin price is a
   fitted function of how loaded the board is.
 - Built: `BootyEngine.lua`, `BootyUI.lua`, its own skin, voices (Bloodsail pirates,
@@ -294,8 +294,8 @@ Riding the Kraken at 20,000x, Bonus Booster / Big Load / Bigger Load and four bu
 ## Plan to the soft launch (decided 2026-12-03)
 
 Order chosen by the owner:
-1. **The 4 remaining Vegas slots:** Dragon Link, Buffalo Gold, Cleopatra, Double Diamond /
-   Blazing 7s (each to the slot minimum standard).
+1. **The 4 remaining Vegas slots:** a hold-and-spin, a 1024-ways game, a 20-line game and a
+   three-reel classic (each to the slot minimum standard).
 2. **Launch prep:** host/player version check (refuse to play across builds), `/gallywix bug`
    (copyable report), a one-page friends' guide and a zip, a real two-account test.
 3. **Table games:** Blackjack, Roulette, Keno, Deathroll + Hi-Lo dice.
@@ -307,9 +307,8 @@ After this list, stop and wait for the owner to pick more slots.
 - **Undermine Blackjack** (6 decks, 6:5, dealer hits soft 17): dealt card by card (protocol 7),
   the seed revealed at the end of the hand. A reload mid-hand settles the hand on rejoin; a
   refused action rolls back. `tools/test_blackjack_quick.lua`.
-- **Firelands 1000** (Gates of Olympus 1000), **Smokywood Sweets 1000** (Sugar Rush 1000, plus
-  the 500x Super Free Spins) and **Lunar Fortunes** (88 Fortunes; Lightning Link skipped as a
-  duplicate of Dragon Link). Each has its skin, icons, voices, anticipation, overlays,
+- **Firelands 1000**, **Smokywood Sweets 1000** (plus the 500x Super Free Spins) and **Lunar
+  Fortunes** (a second hold-and-spin was skipped as a duplicate of Onyxia's Hoard). Each has its skin, icons, voices, anticipation, overlays,
   paytable, sim and quick test.
 - Still needs the owner: an in-game look at all four new machines and a two-account test of a
   blackjack hand.
@@ -319,7 +318,7 @@ After this list, stop and wait for the owner to pick more slots.
   its SPIN, the house dropped it, and the hand only started on the 8-second retry. The house now
   keeps an early reveal for the SPIN it belongs to, and the practice table's pretend wire delivers
   in send order. Deals now land in 0.3s (`tools/test_blackjack_speed.lua`).
-- **Darkmoon Drop** (Plinko, table game): Stake's 27 tables, 8-16 rows x Low/Medium/High, ~99%,
+- **Darkmoon Drop** (Plinko, table game): 27 published tables, 8-16 rows x Low/Medium/High, ~99%,
   up to 1,000x. Board, pegs, pockets, history, skin, sounds, voices, test.
 - Next, owner-approved: **Japanese pachinko** (start pocket lottery, kakuhen, attacker rounds;
   a common modern spec: 1 in 319, 65% kakuhen, 10-round jackpots). Built below.
@@ -415,7 +414,7 @@ Everything on the phase lists is built and tested; what's left needs the owner i
   saved-data files were copied to `GallywixEmporium.lua` when the folder was renamed.
 - If an old `GallywixKettles` folder is still installed, the new addon switches it off at
   login and asks the player to delete it.
-- Darkmoon Drop stays at ~99% (owner's call; Stake and BGaming Plinko are 99%, Spribe 97%).
+- Darkmoon Drop stays at ~99% (owner's call; the common online Plinko tables return 97% to 99%).
 - The Blackjack quick test now redeals when a natural ends a hand it needs open (deals come
   from clock-based seeds, so it failed now and then).
 
@@ -444,7 +443,7 @@ to check spins, "you rigged it / it'll steal my gold" worries):
 
 ## 2026-12-06, later: Gurubashi Brawl (v0.17.0)
 
-A new slot on Fist of Destruction's Megamultiplier rules, reskinned as a Horde-against-Alliance
+A new slot on an original's multiplier-edition rules, reskinned as a Horde-against-Alliance
 brawl in the Gurubashi Arena (Short John Mithril's): 5x4, 14 lines, gauntlets that rise into
 wild reels and punch the other side for x2-x200, three chests for the 15,000x top win, Arena
 Brawl / Grand Brawl free spins with Glory and Champion's Charges, the chest edition's roar,
@@ -1376,6 +1375,75 @@ times in 12). A lone player can't: nobody else sees a secret before sending thei
   nobody is paid by rules their client doesn't check. **Every Deathroll player and host needs
   the new build**; slots and table games are unaffected (protocol 8 and fingerprint unchanged).
 - README, guide HTML and the friends' wiki page updated (the guide PDF needs reprinting, #59).
+
+## 2026-12-17: v0.21.1 docs for a wider test, guide PDF reprinted (#59, no code change)
+
+- `## Version: 0.21.1` (#78). Lua is unchanged since main 28c4643, so protocol 8 and the build
+  fingerprint are the same as v0.21.0: `/bilgewater version` tells the two apart only by the
+  version number. Gadgetzan Deathroll needs v0.21.1 on every seat and the house (pit rules 2, #72).
+- The guide prints with the addon's own Inter font (`@font-face` to `BilgewaterCasino/Media/fonts`),
+  so Edge and Chrome on any OS lay it out the same. Reprinted with headless Chrome: 35 pages, no
+  page left with a stray line.
+- Guide brought up to date: CurseForge install (set the app to the Forever game version), the
+  v0.21.1 compatibility note, key changes as they work since #44/#45 (a revoke disputes, never
+  erases; `/bilgewater deny`; relayed handovers stay pending), `/bilgewater flags answer` and
+  `deny` in the command list, the Lua 5.1 runner and CI, the new suites, the file map
+  (Pit, PitEngine, PitUI, Leaderboard) and what has been seen in game.
+- `FRIENDS_GUIDE.md` (the zip's READ ME FIRST): CurseForge install, v0.21.1, bug reports can go to
+  GitHub issues.
+
+## 2026-12-18: ready for CurseForge (#80, #81, #82, #83; harness only)
+
+Owner's calls (2026-12-18): Forever only for now, don't name real slots, fix the flag cap,
+clear the old sim output.
+- **Zip (#80):** `tools/make_zip.ps1` puts only `BilgewaterCasino/` at the zip root; READ ME FIRST
+  and the guide PDF go inside it, so the CurseForge app unpacks it cleanly into AddOns. The
+  `.toc` lists `## Interface: 16001, 16000`: Classic Era (11508) is off until it's tested there.
+- **No real slot names (#81):** comments, READMEs, ROADMAPs, the guide and tests say "the
+  original" instead of a commercial slot, its studio or the Plinko site. A rule in AGENTS.md.
+  Comments and text only, so the fingerprint is unchanged.
+- **Trade-flag copies capped (#82):** proven flags (the subject's signed trade offer to the
+  reporter) are kept for good, as before. Unproven Net copies go once 30 days old (by when
+  they reached us), past 20 per reporter and 1,000 in all; flag answers past 20 per player and
+  1,000 in all. `test_tradewatch.lua` section 8.
+- **tools/ tidy (#83):** 141 old sim output files removed; `tools/*.txt` ignored.
+- The stale `BilgewaterCasino/ROADMAP.md` (last written around v0.14, shipped in the zip) is removed:
+  this root ROADMAP.md is the changelog and isn't shipped.
+- All 71 suites pass on Lua 5.1 (harness only). Protocol 8, fingerprint unchanged.
+
+## 2026-12-18: a host's word alone never pays a debt down (#85, harness only)
+
+From the pre-CurseForge security audit. A tampered house addon could whisper a signed "paid"
+balance for gold it never sent, and the player's client went along with it: away from the
+table it cut the cash-out request and replaced the debt-board claim (the debt vanished from
+the board), and seated a mail payout (`mpay`, with table mail off) came off the balance with
+no dispute. Now:
+- A host's lower figure counts only for a payout this client saw: the agreed trade finished
+  here, or a correction the player accepted. A trade offer that was accepted but then
+  cancelled no longer vouches for anything (also in cash-out receipts).
+- `mpay` is never booked while table mail is off.
+- The debt board's copy of the host's statement only goes down when the player's own book
+  says the same figure.
+- A signed "paid" statement with no payout behind it is kept and shown ("says it paid you,
+  but your addon saw no such payout"), never adopted.
+- A payout trade that finishes while the player's addon is off is no longer taken on the
+  host's word: the host proposes a correction, as for any unbooked trade.
+Protocol and fingerprint unchanged. Test: `tools/test_forgedpay.lua`.
+
+## 2026-12-18: made-up Net identities can't pile up or fake the boards (#88, harness only)
+
+From the pre-CurseForge security audit. Whoever passes a Bilgewater Net record on can answer
+our question for its author's key with a key of their own, for any name, so one character
+could invent any number of "characters". Now:
+- At most 200 keys passed on by third players are kept (`F.MAX_RELAYED_PINS`); when full, the
+  oldest one nothing of ours depends on makes room. Keys from their owners are never dropped.
+- Only first-hand keys make a character a trusted peer at login.
+- A full net store drops records checked only under a passed-on key first.
+- The leaderboard counts a house/player pair only while both keys are first-hand (it asks the
+  characters for them), so one character can't sign both sides.
+- An expired claim whose host key we never had first-hand leaves the debt board; claims from
+  players with second-hand keys are capped at 200.
+Protocol and fingerprint unchanged. Test: `tools/test_netidentities.lua`.
 
 ## 2026-12-18: bug reports for outside testers (#84, harness only)
 

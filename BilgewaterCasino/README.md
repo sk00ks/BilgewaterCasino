@@ -16,7 +16,7 @@ Players deposit gold by trade and spin against it. Everyone involved needs the a
 
 1. Copy the `BilgewaterCasino` folder into your WoW Forever `Interface\AddOns` folder.
 2. In game, check the client's interface number: `/dump select(4, GetBuildInfo())`.
-   If it isn't 16001, 16000 or 11508, put that number on the `## Interface:` line
+   If it isn't 16001 or 16000, put that number on the `## Interface:` line
    of `BilgewaterCasino.toc` (or tick "Load out of date AddOns").
 3. **Fully restart the game** after installing or updating. WoW only picks up new
    texture and sound files (the `Media` folder) at startup, so `/reload` isn't enough.
@@ -395,7 +395,7 @@ Measured on 1,200,000 simulated spins (`tools/sim.lua`):
 
 ## Game rules: Drek'thar's Spirit Wolves
 
-Wolf Run Eclipse rules: 5 reels x 4 rows, **40 fixed lines** left to right. Every symbol sits
+The original's rules: 5 reels x 4 rows, **40 fixed lines** left to right. Every symbol sits
 on the reels in tall stacks, the wild included.
 
 - The **Howling Wolf** is wild and stacks.
@@ -419,13 +419,13 @@ on the reels in tall stacks, the wild included.
 | Fire / Earth totem | 5 | 30 | 150 |
 | Water / Air totem | 5 | 20 | 100 |
 
-(The line bet is the bet / 40; line pays are scaled by 0.47 to hit Wolf Run Eclipse's 96.46%.)
+(The line bet is the bet / 40; line pays are scaled by 0.47 to hit the original's 96.46%.)
 
 Measured on 1,000,000 simulated spins with the meters carried over (`tools/sim_wolf.lua`):
 
 | Stat | Value |
 |---|---|
-| Payout % (RTP) | ~97% (+/- 3%; Wolf Run Eclipse: 96.46%) |
+| Payout % (RTP) | ~97% (+/- 3%; original: 96.46%) |
 | Volatility | High, top win 5,000x |
 | Hit frequency | ~19% |
 | Meter free spins | Mini 1 in ~300, Minor 1 in ~390, Major 1 in ~560, Mega 1 in ~8,000 |
@@ -467,7 +467,7 @@ Measured on 1,000,000 simulated spins plus 40,000 bought rounds (`tools/sim_worg
 
 ## Game rules: Silas Darkmoon's Faire Sweets
 
-Sweet Bonanza 1000 rules: 6 columns x 5 rows, **pay anywhere**.
+The original's rules: 6 columns x 5 rows, **pay anywhere**.
 
 - **8 or more** of the same sweet anywhere on the screen pay. Every win **tumbles**: the sweets
   vanish, the rest drop and new ones fall in, until no win is left.
@@ -491,8 +491,8 @@ Sweet Bonanza 1000 rules: 6 columns x 5 rows, **pay anywhere**.
 | Faire Grapes | 1.09 | 2.45 | 10.88 |
 | Tel'Abim Banana | 0.68 | 2.04 | 5.44 |
 
-(Sweet Bonanza's pays, scaled up 2.72x because each cell is drawn on its own rather than from
-reel strips; the round still returns Sweet Bonanza 1000's 96.53% target.)
+(the original's pays, scaled up 2.72x because each cell is drawn on its own rather than from
+reel strips; the round still returns the original's 96.53% target.)
 
 Measured on 800,000 base spins, 400,000 ante spins and 40,000 bought rounds of each kind
 (`tools/sim_faire.lua`):
@@ -506,7 +506,7 @@ Measured on 800,000 base spins, 400,000 ante spins and 40,000 bought rounds of e
 
 ## Game rules: Nat Pagle's Big Splash
 
-Big Bass Splash rules: 5 reels x 3 rows, **10 fixed lines** left to right.
+The original's rules: 5 reels x 3 rows, **10 fixed lines** left to right.
 
 - **Nat Pagle** is wild. **Stranglethorn Fish** carry a cash value of **2x to 1,000x** the bet;
   in the base game they just swim past.
@@ -530,7 +530,7 @@ Big Bass Splash rules: 5 reels x 3 rows, **10 fixed lines** left to right.
 | Bright Baubles / Aquadynamic Lure | - | 0.21 | 1.05 | 4.2 |
 | Nightcrawlers / Shiny Bauble / Fishing Line | - | 0.105 | 0.525 | 2.1 |
 
-(Big Bass Splash's line pays, scaled 2.1x because the reels are drawn cell by cell.)
+(the original's line pays, scaled 2.1x because the reels are drawn cell by cell.)
 
 Measured on 1,500,000 simulated spins plus 120,000 bought rounds (`tools/sim_bass.lua`):
 
@@ -543,7 +543,7 @@ Measured on 1,500,000 simulated spins plus 120,000 bought rounds (`tools/sim_bas
 
 ## Game rules: Ravenholdt's Golden Heist
 
-Le Bandit rules: 6 columns x 5 rows, **cluster pays** (5 or more touching up, down, left or right).
+The original's rules: 6 columns x 5 rows, **cluster pays** (5 or more touching up, down, left or right).
 
 - The **Wanted Poster** is wild.
 - **Super cascades**: a win removes its symbols and every other symbol of that kind, and that
@@ -567,12 +567,12 @@ Le Bandit rules: 6 columns x 5 rows, **cluster pays** (5 or more touching up, do
 
 | Stat | Value |
 |---|---|
-| Payout % (RTP) | tuned to ~96.3% (Le Bandit: 96.34%) |
+| Payout % (RTP) | tuned to ~96.3% (original: 96.34%) |
 | Volatility | Medium, top win 10,000x |
 
 ## Game rules: Kel'Thuzad's Plague Crew
 
-Chaos Crew 2 rules: 5 reels x 5 rows, **19 fixed lines**, 3 or more of a kind from the left.
+The original's rules: 5 reels x 5 rows, **19 fixed lines**, 3 or more of a kind from the left.
 
 - **Mr. Bigglesworth** is wild with a multiplier (x2-x20); several in one win multiply.
 - **Epic Drop**: at random a base spin becomes one bonus spin with at least 5 skulls and cats.
@@ -594,12 +594,12 @@ Chaos Crew 2 rules: 5 reels x 5 rows, **19 fixed lines**, 3 or more of a kind fr
 
 | Stat | Value |
 |---|---|
-| Payout % (RTP) | tuned to ~96.3% (Chaos Crew 2: 96.3%) |
+| Payout % (RTP) | tuned to ~96.3% (original: 96.3%) |
 | Volatility | High, top win 20,000x |
 
 ## Game rules: Ahn'Qiraj's Hand of the Anubisath
 
-Hand of Anubis rules: 5 columns x 6 rows, **cluster pays** (5 or more touching) with cascades.
+The original's rules: 5 columns x 6 rows, **cluster pays** (5 or more touching) with cascades.
 
 - One **Red** and one **Blue Soul Orb** are wild with a multiplier from x1. They stay through
   the cascades and grow after every win they're in: Red by the size of the cluster, Blue by 1.
@@ -621,16 +621,16 @@ Hand of Anubis rules: 5 columns x 6 rows, **cluster pays** (5 or more touching) 
 | Eye of C'Thun / Gold Scarab | 0.3 | 2 | 20 |
 | Scarabs | 0.1 | 0.8 | 15 |
 
-(Hand of Anubis's own 5 and 11+ pays; the sizes between are filled in.)
+(the original's own 5 and 11+ pays; the sizes between are filled in.)
 
 | Stat | Value |
 |---|---|
-| Payout % (RTP) | tuned to ~96.2% (Hand of Anubis: 96.24%) |
+| Payout % (RTP) | tuned to ~96.2% (original: 96.24%) |
 | Volatility | High, top win 10,000x |
 
 ## Game rules: Charlga's Blood Hoard
 
-A Razorfen Kraul hoard of quilboar blood gems, on Piggy Bankin' Super Lock's rules.
+A Razorfen Kraul hoard of quilboar blood gems, on the original's rules.
 5 reels x 3 rows, 20 fixed lines.
 
 - **Bristleback Tusk** is wild on reels 2-5.
@@ -659,11 +659,11 @@ A Razorfen Kraul hoard of quilboar blood gems, on Piggy Bankin' Super Lock's rul
 | Averages | Hoard Lock ~52x, Free Spins ~48x |
 | Hoard Lock | Thornwheel 1 in ~6 locks, ~1.8 fused gems per lock |
 | Free Spins | about 10 spins per bonus |
-| Top win | 10,000x (Piggy Bankin' Super Lock: 96.02%, Medium, 10,000x) |
+| Top win | 10,000x (original: 96.02%, Medium, 10,000x) |
 
 ## Game rules: Old Murk-Eye's Rainbow Catch
 
-A murloc fishing trip on Le Fisherman's rules. 6 columns x 5 rows, **cluster pays**.
+A murloc fishing trip on the original's rules. 6 columns x 5 rows, **cluster pays**.
 
 - 5 or more matching symbols touching up, down, left or right pay (5, 6, 7, 8-9, 10-11, 12+).
 - Every win is a **super cascade**: every symbol of the winning kind leaves the grid, the rest
@@ -703,14 +703,14 @@ Measured with `tools/sim_fish.lua` (about 1M spins per mode):
 | Stat | Value |
 |---|---|
 | Split (base) | clusters ~55%, pearl reveals ~20%, bonuses ~20% |
-| Hit frequency | ~44% (Le Fisherman: ~42%) |
+| Hit frequency | ~44% (original: ~42%) |
 | Murky Shallows / Sticky Tide / Abyssal Depths | 1 in ~380 / ~6,000 / ~80,000 spins |
 | Bonus averages | Shallows ~58x, Tide ~245x |
 | Top win | 15,000x, Medium volatility (the bonuses swing hard) |
 
 ## Game rules: Al'Akir's Four Winds
 
-The Windlord's throne in the Skywall, on Gates of Olympus's rules. 6 columns x 5 rows,
+The Windlord's throne in the Skywall, on the original's rules. 6 columns x 5 rows,
 **pay anywhere**.
 
 - 8 or more of a symbol **anywhere** on the grid pay (8-9, 10-11, 12+); they don't have to touch.
@@ -737,11 +737,11 @@ Measured with `tools/sim_winds.lua` (720,000 spins over 12 seeds):
 | Split (base) | tumbles ~49.5%, orb multipliers ~23.5%, sigil pays ~1%, free spins ~22.5% |
 | Hit frequency | ~28% |
 | Free spins | 1 in ~430 spins (Double Chance: 1 in ~200), averaging ~96x |
-| Top win | 5,000x, High volatility (Gates of Olympus: 96.50%, High, 5,000x) |
+| Top win | 5,000x, High volatility (original: 96.50%, High, 5,000x) |
 
 ## Game rules: The Horseman's Hallow's Treats
 
-The Headless Horseman's Hallow's End candy patch, on Sugar Rush's rules. 7 columns x 7 rows,
+The Headless Horseman's Hallow's End candy patch, on the original's rules. 7 columns x 7 rows,
 **cluster pays**.
 
 - 5 or more matching treats touching **up, down, left or right** pay (5, 6, 7, 8, 9, 10-11,
@@ -768,11 +768,11 @@ Measured with `tools/sim_treats.lua` (960,000 spins and about 60,000 buys over 1
 | Split (base) | tumbles ~73% (candles ~2%), free spins ~24% |
 | Hit frequency | ~32% |
 | Free spins | 1 in ~420 spins, averaging roughly 100x (very swingy: the candles snowball) |
-| Top win | 5,000x, High volatility (Sugar Rush: 96.50%, High, 5,000x) |
+| Top win | 5,000x, High volatility (original: 96.50%, High, 5,000x) |
 
 ## Game rules: Westfall's Most Wanted
 
-The Defias Brotherhood on Westfall's wanted posters, on Wanted Dead or a Wild's rules. 5 reels x
+The Defias Brotherhood on Westfall's wanted posters, on the original's rules. 5 reels x
 5 rows, **15 fixed lines**; 3, 4 or 5 of a kind from the leftmost reel pay.
 
 - The **Wanted Poster** is wild: it stands in for every paying symbol, and 5 wilds on a line pay the top prize.
@@ -801,12 +801,12 @@ Measured with `tools/sim_wanted.lua` (1.9 million spins and 72,000 buys over 24 
 | Split (base) | line wins ~61% (duel reels ~44% of that), Heist ~14.5%, Duel ~11.5%, Dead Man's Hand ~9% |
 | Hit frequency | ~22% (the original: 19.4%) |
 | Bonuses | Heist 1 in ~520 spins, Duel 1 in ~1,700, Dead Man's Hand 1 in ~3,800 |
-| Top win | 12,500x, High volatility (Wanted Dead or a Wild: 96.38%, High, 12,500x) |
+| Top win | 12,500x, High volatility (original: 96.38%, High, 12,500x) |
 
 ## Game rules: Booty Bay Boys: Fully Loaded
 
 The Bloodsail boys have been at sea a long, long time, and Booty Bay is their first port in
-months. On Seamen's rules: 4 reels of 3-5-5-3 rows, **225 ways**; 3 or 4 of a kind from the
+months. On the original's rules: 4 reels of 3-5-5-3 rows, **225 ways**; 3 or 4 of a kind from the
 leftmost reel pay.
 
 - The **Tramp Stamp Anchor** is wild. A **Message in a Bottle** pops its cork and spills 2 to
@@ -850,11 +850,11 @@ measured trigger rates and the bonus averages, because their own results swing t
 |---|---|
 | Hit frequency | ~20.1% (the original: ~20%) |
 | Bonuses | 1 in ~253 spins; Shipwrecked & Loaded 1 in ~9,600 |
-| Top win | 20,000x, High volatility (Seamen: 96.04%, High, 20,000x) |
+| Top win | 20,000x, High volatility (original: 96.04%, High, 20,000x) |
 
 ## Game rules: Lady Katrana's Onyxia's Hoard
 
-A straight Vegas hold-and-spin, on Dragon Link's rules. 5 reels x 3 rows, **25 lines** paying
+A straight Vegas hold-and-spin, on the original's rules. 5 reels x 3 rows, **25 lines** paying
 left to right. **Onyxia** is wild on reels 2-5. No bonus buy.
 
 - Every **Fireball** carries a prize: an amount (about 1x to 24x the bet) or the **MINI** or
@@ -883,11 +883,11 @@ Gold, Ruby, Sapphire, Emerald and Amethyst.
 | Deep Breath | 1 in ~131 spins, averaging ~39x |
 | More Whelps! | 1 in ~510 spins, averaging ~64x |
 | GRAND | 1 in ~200,000 spins |
-| Top win | 5,000x, High volatility (Dragon Link: 95-96%, High) |
+| Top win | 5,000x, High volatility (original: 95-96%, High) |
 
 ## Game rules: Cairne Bloodhoof's Mulgore Gold
 
-A straight Vegas ways game, on Buffalo Gold's rules. 5 reels x 4 rows, **1024 ways**: a symbol
+A straight Vegas ways game, on the original's rules. 5 reels x 4 rows, **1024 ways**: a symbol
 pays when it lands on adjacent reels from the left, anywhere on each reel, and every combination
 is a way. The **Sunset over Mulgore** is wild on reels 2, 3 and 4. No bonus buy.
 
@@ -908,11 +908,11 @@ Totem, Spear, Horn, Feather and Arrow.
 | RTP | ~96% (`tools/sim_kodo.lua`, 3 million spins, retuned from 97.2%) |
 | Hit frequency | ~23% |
 | The Stampede | 1 in ~200 spins, averaging ~50x |
-| Top win | 5,000x, Medium volatility (Buffalo Gold: ~96%, Medium) |
+| Top win | 5,000x, Medium volatility (original: ~96%, Medium) |
 
 ## Game rules: Zin-Azshari's Queen Azshara
 
-A straight Vegas line game, on Cleopatra's rules. 5 reels x 3 rows, **20 lines** paying left to
+A straight Vegas line game, on the original's rules. 5 reels x 3 rows, **20 lines** paying left to
 right. No bonus buy.
 
 - **Queen Azshara** is wild on every reel and stands in for everything but the Well. A win she
@@ -930,11 +930,11 @@ Sea Shell, Highborne Ring, Arcane Tome, Scroll and Moonsilk.
 | RTP | ~96% (`tools/sim_azshara.lua`, 3 million spins, retuned from 96.9%) |
 | Hit frequency | ~38% |
 | Eternal Night | 1 in ~190 spins, averaging ~38x |
-| Top win | 10,000x, Medium volatility (Cleopatra: 95.02%, Medium, 10,000x) |
+| Top win | 10,000x, Medium volatility (original: 95.02%, Medium, 10,000x) |
 
 ## Game rules: The Ironforge Mint's Ironforge Vault
 
-The old three-reel classic, on Double Diamond's rules. 3 reels, **1 line** across the middle,
+The old three-reel classic, on the original's rules. 3 reels, **1 line** across the middle,
 stepper strips with blanks between the symbols. No features, no bonus buy.
 
 - The **Azerothian Diamond** is wild for every symbol. One Diamond in a win **doubles** it, two
@@ -949,11 +949,11 @@ stepper strips with blanks between the symbols. No features, no bonus buy.
 | RTP | 96.13%, exact (`tools/sim_vault.lua` counts every stop; a 1 million spin check gave 95.3%) |
 | Hit frequency | ~22% |
 | Three Diamonds | 1 in ~62,000 spins |
-| Top win | 1,000x, Medium volatility (Double Diamond: ~95%, 1,000 coins per coin on max bet) |
+| Top win | 1,000x, Medium volatility (original: ~95%, 1,000 coins per coin on max bet) |
 
 ## Game rules: Ragnaros's Firelands 1000
 
-The Firelands, on Gates of Olympus 1000's rules: the same grid as Four Winds, with bigger orbs,
+The Firelands, on the original's rules: the same grid as Four Winds, with bigger orbs,
 a higher top win and wilder free spins. 6 columns x 5 rows, **pay anywhere**.
 
 - 8 or more of a symbol **anywhere** pay (8-9, 10-11, 12+), and every win **tumbles**.
@@ -969,12 +969,12 @@ a higher top win and wilder free spins. 6 columns x 5 rows, **pay anywhere**.
 | Buy Free Spins | 100x | 15 free spins straight away | ~96% |
 
 Measured with `tools/sim_firelands.lua` (2.4 million spins and 32,000 buys over 8 seeds). Hit
-rate ~28%, free spins 1 in ~410. Top win 15,000x, High volatility (Gates of Olympus 1000:
+rate ~28%, free spins 1 in ~410. Top win 15,000x, High volatility (original:
 96.50%, High, 15,000x). The x1,000 orbs make single runs swing by several percent.
 
 ## Game rules: Greatfather Winter's Smokywood Sweets 1000
 
-Winter Veil in Smokywood Pastures, on Sugar Rush 1000's rules: Hallow's Treats' grid, with
+Winter Veil in Smokywood Pastures, on the original's rules: Hallow's Treats' grid, with
 ornaments up to x1,024. 7 columns x 7 rows, **cluster pays**.
 
 - 5 or more matching sweets touching up, down, left or right pay, and every win **tumbles**.
@@ -991,12 +991,12 @@ ornaments up to x1,024. 7 columns x 7 rows, **cluster pays**.
 | Buy Super Free Spins | 500x | 10 free spins with **every spot already lit at x2** | ~96.5% |
 
 Measured with `tools/sim_smokywood.lua`. Hit rate ~32%, free spins 1 in ~400. Top win 25,000x,
-Very High volatility (Sugar Rush 1000: 96.50%, High, 25,000x). The ornaments snowball, so even
+Very High volatility (original: 96.50%, High, 25,000x). The ornaments snowball, so even
 runs of 20,000+ buys swing by several percent.
 
 ## Game rules: The Elders' Lunar Fortunes
 
-The Lunar Festival, on 88 Fortunes' rules. 5 reels x 3 rows, **243 ways**, played at the full
+The Lunar Festival, on the original's rules. 5 reels x 3 rows, **243 ways**, played at the full
 bet (all five gold symbols live, all four jackpots in play).
 
 - A symbol pays on adjacent reels from the left, anywhere on each reel; every combination is a way.
@@ -1013,12 +1013,12 @@ bet (all five gold symbols live, all four jackpots in play).
 | Hit frequency | ~21% |
 | Jackpot pick | 1 in ~133 spins; the Grand about 1 in 30,000 |
 | Free spins | 1 in ~300 spins, averaging ~80x |
-| Top win | 2,500x, Medium volatility (88 Fortunes: ~96%, Medium) |
+| Top win | 2,500x, Medium volatility (original: ~96%, Medium) |
 
 ## Game rules: Short John Mithril's Gurubashi Brawl
 
-Horde against Alliance in the Gurubashi Arena, on Fist of Destruction's rules (the
-Megamultiplier edition). 5 reels x 4 rows, **14 fixed lines**, 3 or more of a kind from the
+Horde against Alliance in the Gurubashi Arena, on the original's rules (its
+multiplier edition). 5 reels x 4 rows, **14 fixed lines**, 3 or more of a kind from the
 left. The **Gurubashi Idol** is wild; a line of wilds alone pays as the Stormwind Champion.
 
 - Champions fight for a side: **Horde** (Orgrimmar Gladiator, Darkspear Brawler) or
@@ -1048,7 +1048,7 @@ left. The **Gurubashi Idol** is wild; a line of wilds alone pays as the Stormwin
 
 | Stat | Value |
 |---|---|
-| RTP | ~96.2% in every mode (`tools/sim_arena.lua`; Fist of Destruction: 96.23% to 96.32%) |
+| RTP | ~96.2% in every mode (`tools/sim_arena.lua`; original: 96.23% to 96.32%) |
 | Hit frequency | ~35% |
 | Free spins | Arena Brawl 1 in ~270 spins, Grand Brawl 1 in ~6,400 |
 | Buys | Arena Brawl averages ~106x, Grand Brawl ~264x |
@@ -1152,12 +1152,12 @@ Every call returns 96%. Top win 32x.
 
 ### Rinling's Darkmoon Drop
 
-Plinko at the Darkmoon Faire, on Stake's Plinko tables. A ball drops through a triangle of
+Plinko at the Darkmoon Faire, on a published set of online Plinko tables. A ball drops through a triangle of
 pegs (**8 to 16 rows**). At every peg it goes left or right, 50/50, and lands in one of the
 pockets along the bottom, which pays its multiplier of your bet. Pick the rows and **Low,
 Medium or High risk** before you drop (part of your commitment). The edges pay the most and
 are the rarest: High risk on 16 rows pays **1,000x** on either edge, 1 in 32,768 drops.
-Every one of the 27 tables is Stake's own, and returns 98.9% to 99.2%
+Every one of the 27 tables is the published one, and returns 98.9% to 99.2%
 (`tools/sim_tables.lua` works each out exactly and spins it).
 
 ### Baron Revilgaz's Undermine Blackjack

@@ -1,4 +1,4 @@
--- The Elders' Lunar Fortunes: game math, on 88 Fortunes' rules.
+-- The Elders' Lunar Fortunes: game math, on the original's rules.
 --
 -- 5 reels x 3 rows, 243 ways: a symbol pays when it lands on adjacent reels from the
 -- left, anywhere on each reel; every combination is a way.
@@ -89,7 +89,7 @@ G.JACKPOTS = {
   { key = "grand", name = "GRAND", x = 1000, color = { 1, 0.3, 0.2 } },
 }
 
--- Tuned with tools/sim_lunar.lua (1.8M spins over 6 seeds) to 88 Fortunes (~96%, medium):
+-- Tuned with tools/sim_lunar.lua (1.8M spins over 6 seeds) to the original (~96%, medium):
 --   ~95.8%: ways ~57%, jackpots ~13% (a pick 1 in ~133 spins), free spins ~26%
 --   (1 in ~300, averaging ~80x); hit rate ~21%. Grand about 1 in 30,000 spins.
 G.Tune = {

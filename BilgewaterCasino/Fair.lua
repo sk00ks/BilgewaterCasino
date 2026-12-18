@@ -319,10 +319,39 @@ end
 -- Returns "new", "same", "changed", or nil for something that isn't a key.
 -- relayed: the key came from a third player (Bilgewater Net), not from its owner.
 -- A relayed key never replaces one we already hold.
+-- Keys passed on by a third player cost that player nothing to make up: one character can
+-- answer our key questions for any number of invented names. So only so many are kept, and
+-- when that's full the oldest one nothing of ours depends on makes room (security audit,
+-- 2026-12-18). Keys we had from their owners first-hand are never dropped.
+F.MAX_RELAYED_PINS = 200
+local function pinNeeded(name, p)
+  if not p.relayed or p.changes or p.pending or p.contested or p.unlinked or p.replaced then return true end
+  local d = ns.db
+  return (d.house and d.house.accounts and d.house.accounts[name]) or (d.house and d.house.proofs and d.house.proofs[name])
+    or (d.hostStats and d.hostStats[name]) or (d.myClaims and d.myClaims[name]) or (d.session and d.session.partner == name) or false
+end
+local function roomForRelayed(pins)
+  local n, oldest, oldestAt = 0, nil, nil
+  for name, p in pairs(pins) do
+    if p.relayed then
+      n = n + 1
+      if not pinNeeded(name, p) and (not oldestAt or (p.first or 0) < oldestAt) then oldest, oldestAt = name, p.first or 0 end
+    end
+  end
+  if n < F.MAX_RELAYED_PINS then return true end
+  if not oldest then return false end
+  pins[oldest] = nil
+  return true
+end
+
 function F.PinKey(name, pkHex, relayed)
   if not isHex(pkHex, 64) then return nil end
   ns.db.pins = ns.db.pins or {}
   local p = ns.db.pins[name]
+  if relayed and not p and not roomForRelayed(ns.db.pins) then
+    if ns.Log then ns.Log("A player passed on a key for %s, but this client already keeps %d keys it didn't get from their owners. Not kept.", name, F.MAX_RELAYED_PINS) end
+    return nil
+  end
   -- two handovers signed by the same old key (Keys.lua): the key the character shows us
   -- themselves (the server stamps who sent it) settles which one is theirs
   if p and p.contested and not relayed and ns.Keys then

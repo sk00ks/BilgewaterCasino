@@ -1,5 +1,5 @@
 -- Genn Greymane's Gilneas Moonrage: game math. The house's own design (it was the
--- first Spirit Wolves, before that game moved to Wolf Run's rules).
+-- first Spirit Wolves, before that game moved to the original's rules).
 --
 -- 5 reels x 4 rows, 50 fixed lines, left to right. Every symbol sits on the reel
 -- strips in tall stacks. The Worgen is wild (stacked, reels 2-4). A Moonrage Howl

@@ -1,21 +1,23 @@
 # Bilgewater Casino: quick start for friends
 
-Thanks for testing! This is still a test build shared among friends, so expect rough edges.
+Thanks for testing! This is still a test build (English only, made for WoW: Forever), so expect rough edges.
 Please report anything odd (see "Something broke?" below).
 
 ## 1. Install (2 minutes)
 
-1. Unzip. Copy the `BilgewaterCasino` folder into
-   `World of Warcraft\_forever_\Interface\AddOns\`.
+1. **CurseForge app:** set the game version to **Forever** first (otherwise it fetches Retail
+   files), then install Bilgewater Casino. **By hand:** unzip and copy the `BilgewaterCasino`
+   folder into `World of Warcraft\_forever_\Interface\AddOns\`.
    Had an older test build? Delete the old `GallywixEmporium` folder from `AddOns` first.
 2. **Fully restart WoW** (not just `/reload`). The art and sounds only load at startup.
 3. On the character screen, open **AddOns** and make sure **Bilgewater Casino** is ticked. If it says "out of date", tick **Load out of date AddOns**.
 
 Everyone at a table needs **the same build**. Type `/bilgewater version`: it should match the
-host's (for this release, `v0.21.0`). v0.20.0 and v0.21.0 share a build fingerprint, so they
-can still sit together, but update anyway: the newer fixes protect whoever has them. A v0.19
-client (still called Gallywix's Emporium) can't sit with either. If a house turns you away for
-a "different build", grab the latest zip.
+host's (for this release, `v0.21.1`). v0.20.0, v0.21.0 and v0.21.1 share a build fingerprint,
+so slots and table games still mix, but update anyway: the newer fixes protect whoever has them.
+**Gadgetzan Deathroll needs v0.21.1 on every seat and the house** (its round rules changed). A
+v0.19 client (still called Gallywix's Emporium) can't sit with any of them. If a house turns
+you away for a "different build", update.
 
 ## 2. Try it with pretend gold first
 
