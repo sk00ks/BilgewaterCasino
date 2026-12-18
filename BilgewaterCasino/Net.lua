@@ -143,7 +143,16 @@ end
 -- Everyone we already know uses the addon.
 function N.Bootstrap()
   local d = ns.db
-  for name in pairs(d.pins or {}) do N.AddPeer(name, "pin") end
+  -- (only keys we had from their owners: a key passed on by a third player may belong to a
+  -- name someone made up, and must not count as knowing them first-hand)
+  for name, p in pairs(d.pins or {}) do
+    if p.relayed then
+      local e = db().peers[name]
+      if e and e.src == "pin" then e.src = "net" end
+    else
+      N.AddPeer(name, "pin")
+    end
+  end
   for name in pairs((d.house and d.house.accounts) or {}) do N.AddPeer(name, "house") end
   for name in pairs(d.hostStats or {}) do if not name:find("#", 1, true) then N.AddPeer(name, "host") end end
   if d.session and not d.session.practice then N.AddPeer(d.session.partner, "host") end
@@ -531,7 +540,13 @@ function N.Tidy()
   if count > N.MAX_RECORDS then
     local list = {}
     for _, r in pairs(d.records) do list[#list + 1] = r end
-    table.sort(list, function(a, b) return a.exp < b.exp end)
+    -- records checked only under a passed-on key go first (anyone can make those up, with
+    -- long lives, to push the real ones out), then whatever expires soonest (audit, 2026-12-18)
+    table.sort(list, function(a, b)
+      local da, db_ = (a.direct or a.origin == ns.Me()) and 1 or 0, (b.direct or b.origin == ns.Me()) and 1 or 0
+      if da ~= db_ then return da < db_ end
+      return a.exp < b.exp
+    end)
     for i = 1, count - N.MAX_RECORDS do
       d.records[list[i].id] = nil
       d.latest[list[i].origin .. "/" .. list[i].kind] = nil

@@ -1429,3 +1429,18 @@ no dispute. Now:
 - A payout trade that finishes while the player's addon is off is no longer taken on the
   host's word: the host proposes a correction, as for any unbooked trade.
 Protocol and fingerprint unchanged. Test: `tools/test_forgedpay.lua`.
+
+## 2026-12-18: made-up Net identities can't pile up or fake the boards (#88, harness only)
+
+From the pre-CurseForge security audit. Whoever passes a Bilgewater Net record on can answer
+our question for its author's key with a key of their own, for any name, so one character
+could invent any number of "characters". Now:
+- At most 200 keys passed on by third players are kept (`F.MAX_RELAYED_PINS`); when full, the
+  oldest one nothing of ours depends on makes room. Keys from their owners are never dropped.
+- Only first-hand keys make a character a trusted peer at login.
+- A full net store drops records checked only under a passed-on key first.
+- The leaderboard counts a house/player pair only while both keys are first-hand (it asks the
+  characters for them), so one character can't sign both sides.
+- An expired claim whose host key we never had first-hand leaves the debt board; claims from
+  players with second-hand keys are capped at 200.
+Protocol and fingerprint unchanged. Test: `tools/test_netidentities.lua`.
